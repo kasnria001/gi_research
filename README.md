@@ -1,6 +1,7 @@
 # Graph Isomorphism Research
 
-We may found **a new algorithm that can solve GI problem with O(n^O(1)) time**.
+**Research conjecture.** We conjecture that this algorithm solves graph isomorphism in polynomial worst-case time.
+
 This repository documents a deterministic algorithm for graph isomorphism. It combines an independently running general solver, color refinement, permutation-group computations, structural reductions, and a scheduler that searches for faster ways to use the same verified subroutines. On a positive input it returns an explicit vertex bijection. On a negative input it returns an exact nonisomorphism decision.
 
 | Document | Contents |
@@ -15,9 +16,9 @@ This repository documents a deterministic algorithm for graph isomorphism. It co
 
 For two $n$-vertex graphs given as explicit adjacency bits, let $W(n)$ be the worst-case bit time of the full algorithm, including input preparation and the first verified answer. The current results are
 
-$$
+~~~math
 \Omega(n^2)\ \le\ W(n)\ \le\ \exp\!\bigl(O((\log(n+2))^2)\bigr).
-$$
+~~~
 
 The upper bound uses the general solver stated in the Hajiaghayi–JafariRaviz v2 preprint cited in the original project. The quadratic lower bound is realized by explicit inputs. The full algorithm takes polynomial time on several concrete families, including some that make a particular branch enumerate $\exp(\Theta((\log n)^2))$ candidates.
 
@@ -25,9 +26,11 @@ The upper bound uses the general solver stated in the Hajiaghayi–JafariRaviz v
 
 ## Build the paper
 
-From the repository root, run the following with a standard TeX Live installation and latexmk.
+From the repository root, run the following with a standard TeX Live installation and `latexmk`.
 
-    cd paper
-    latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+~~~sh
+cd paper
+latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+~~~
 
-The command generates *paper/main.pdf*. The checked-in PDF is [gi-research.pdf](paper/gi-research.pdf). The manuscript is formatted for preprint distribution. Author attribution is **kasnria001**.
+The command generates `paper/main.pdf`. The checked-in PDF is [gi-research.pdf](paper/gi-research.pdf). The manuscript is formatted for preprint distribution. Author attribution is **kasnria001**.

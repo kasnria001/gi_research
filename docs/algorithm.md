@@ -113,7 +113,7 @@ The candidate loop in ROOT-LIBRARY is local to this branch and its entire cost i
 
 ## Algorithm 4. String transporters
 
-On input $(\Omega,K,x,y)$, define $K_x=\{k\in K:kx=x\}$. The output is the empty set or exactly $hK_x$, represented by $h$ and generators.
+On input $(\Omega,K,x,y)$, define $`K_x=\{k\in K:kx=x\}`$. The output is the empty set or exactly $hK_x$, represented by $h$ and generators.
 
 ~~~text
 procedure STRING(Ω,K,x,y)
