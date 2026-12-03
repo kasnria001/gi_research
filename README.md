@@ -6,11 +6,11 @@ This repository documents a deterministic algorithm for graph isomorphism. It co
 
 | Document | Contents |
 | --- | --- |
-| [Research paper](paper/gi-research.pdf) | Preprint with correctness proofs, complexity analysis, and comparison with prior algorithms |
+| [Research paper](paper/gi-research.pdf) | Preprint with a flowchart and main pseudocode in Section 3, plus correctness, complexity, and comparison with prior work |
 | [Complete pseudocode](docs/algorithm.md) | Inputs and outputs, all root branches, recursive calls, and the trusted subroutine interface |
 | [Complexity analysis](docs/complexity.md) | General, parameterized, and restricted-input bounds, with explicit lower-bound examples |
 | [Subroutine references](docs/library.md) | Fixed versions, entry conditions, and source references for imported subroutines |
-| [LaTeX source](paper/main.tex) | Source for the paper and the typeset algorithms in its appendix |
+| [LaTeX source](paper/main.tex) | Source for the paper, the main algorithm, and the supporting pseudocode in Appendix A |
 
 ## What is proved
 

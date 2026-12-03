@@ -1,0 +1,59 @@
+\section{Algorithm flow and main pseudocode}\label{sec:flow}
+The program starts with a single call to \(\textsc{GI}\) on the two graphs and any optional constraints. Algorithm~\ref{alg:driver} shows how this call prepares the input, creates tasks, and invokes their common scheduler. Figure~\ref{fig:flow} follows the root request from input to output.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=7mm and 22mm,
+    font=\small,
+    >={Stealth[length=1.9mm]},
+    flowbox/.style={draw, rounded corners=2pt, align=center, text width=60mm, inner sep=4pt},
+    result/.style={flowbox, text width=30mm},
+    route/.style={->, semithick}
+]
+\node[flowbox] (input) {Read input and check graph orders,\\ colors, and prescribed pairs};
+\node[flowbox, below=of input] (prepare) {Cache adjacency bits and check\\ whether both graphs are edgeless};
+\node[flowbox, below=of prepare] (start) {Start tasks \(A\)--\(F\) and the\\ decomposition task at the root};
+\node[result, right=of prepare] (early) {Return the answer\\ from preprocessing};
+\node[flowbox, below=of start] (advance) {Advance the next live task\\ by one elementary step};
+\node[flowbox, below=of advance] (test) {Inspect the result for this request\\ and verify any proposed graph map};
+\node[result, right=of test] (answer) {Return \(\Empty\)\\ or \(\Map(f)\)};
+\draw[route] (input) -- (prepare);
+\draw[route] (input.east) -| node[pos=.31,above,font=\scriptsize,align=center] {incompatible\\ metadata} (early.north);
+\draw[route] (prepare.east) -- node[midway,above,font=\scriptsize] {both edgeless} (early.west);
+\draw[route] (prepare) -- (start);
+\draw[route] (start) -- (advance);
+\draw[route] (advance) -- (test);
+\draw[route] (test) -- node[midway,above,font=\scriptsize] {accepted} (answer);
+\draw[route] (test.west) -- ++(-7mm,0) |- node[pos=.25,left,font=\scriptsize,align=center] {continue\\ scheduling} (advance.west);
+\end{tikzpicture}
+\caption{Root control flow. The edgeless check uses cached adjacency bits before tasks are started. A task that returns \(\Skip\) is removed. Verification uses the proposing task's subsequent time slots.}
+\label{fig:flow}
+\end{figure}
+
+\paragraph{How the input enables a procedure.}
+The scheduler starts the baseline for every request that reaches \(\textsc{Graph}\). Other procedures run their own entry tests on the actual input or on a verified recursive state. Several branches can apply to the same pair. The accepting branch is determined by the first valid result under the fixed schedule. Table~\ref{tab:branches} gives the entry conditions and links the branch names to their supporting pseudocode.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Task & Entry condition and work & Pseudocode \\
+\midrule
+\(A\) & Every graph request. On uncolored inputs compare degree multisets, then choose the graph or complement representation. With colors or pins use the induced string action. & Alg.~\ref{alg:baseline} \\
+\(B\) & Every graph request. Joint color refinement either rejects on different stable multiplicities or supplies the class-preserving group for string transport. & Algs.~\ref{alg:baseline}, \ref{alg:string} \\
+\(C\) & Check the entry conditions of each fixed structural routine and call it on the recovered data when the checks succeed. & Alg.~\ref{alg:library} \\
+\(D\) & Start the baseline recursion and interleave the original call with \(\textsc{String}\) at internal string requests that require the complete transporter. & Algs.~\ref{alg:library}, \ref{alg:string} \\
+\(E\) & Check the point--line representation. If source recognition succeeds, test the target and solve the remaining linear transport problem. & Alg.~\ref{alg:pointline} \\
+\(F\) & When enabled, enumerate programs and time budgets in a fixed order. A completed program must yield a validated witness or an exact library rejection for the request. & Alg.~\ref{alg:strategies} \\
+\(\textsc{Decompose}\) & When enabled, compare decomposition trees if at least one side splits into graph or complement components. & Alg.~\ref{alg:baseline} \\
+\bottomrule
+\end{tabularx}
+\caption{Task entry conditions. All root tasks share the same graph request.}
+\label{tab:branches}
+\end{table}
+
+\paragraph{What counts as a return.}
+A graph request accepts an explicit bijection only after checking the original edges, nonedges, colors, and prescribed pairs. A string request that asks for a complete transporter accepts the full coset. A certified empty result applies to the request that produced it. A negative child result reaches the root only through its checked parent continuation. A failed map verification gives the task a chance to resume or withdraw according to its continuation. Fix the input vertex order, the registry order, and the orders used for ties and enumeration. This fixes the execution, including which task advances next and which valid answer is returned.
+
+\input{driver}

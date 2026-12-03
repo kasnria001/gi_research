@@ -2,7 +2,9 @@
 \usepackage[T1]{fontenc}
 \usepackage[margin=1in]{geometry}
 \usepackage{lmodern}
-\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,tabularx}
+\usepackage{tikz,needspace,float}
+\usetikzlibrary{arrows.meta,positioning}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdftitle={Graph Isomorphism by Interleaving Certified Solvers},pdfauthor={kasnria001},pdfsubject={Deterministic algorithms and complexity of graph isomorphism}}
 \newtheorem{theorem}{Theorem}
@@ -16,11 +18,12 @@
 \newcommand{\Map}{\textsc{Map}}
 \newcommand{\Skip}{\textsc{Skip}}
 \newcommand{\Coset}{\textsc{Coset}}
-\newcommand{\algtitle}[2]{\par\medskip\noindent\textbf{Algorithm #1. #2}\par\nobreak\smallskip}
+\newcounter{algorithm}
+\newcommand{\algtitle}[2]{\par\medskip\Needspace{5\baselineskip}\refstepcounter{algorithm}\label{#1}\noindent\textbf{Algorithm \thealgorithm. #2}\par\nobreak\smallskip}
 \title{Graph Isomorphism by Interleaving Certified Solvers\\[4pt]
   \large Pseudocode, Correctness, and Worst-Case Bounds}
 \author{kasnria001}
-\date{December 3, 2026}
+\date{December 4, 2026}
 
 \begin{document}
 \maketitle
@@ -31,7 +34,7 @@ We specify a deterministic witness-producing graph isomorphism algorithm that in
 \noindent\textbf{Keywords.} Graph isomorphism, string isomorphism, deterministic algorithms, bit complexity.
 
 \section{Introduction}
-A graph isomorphism is a bijection between the vertices of two graphs that preserves every adjacency bit. The same problem with colors or prescribed images arises naturally during search. We present a single driver that can choose different certified routines at different stages. It returns a concrete vertex map on a positive input and an exact decision on a negative input. Appendix~\ref{sec:pseudocode} gives the driver and recursive procedures. The companion specification identifies the fixed routines imported by reference and gives their entry conditions \cite{release,source}.
+A graph isomorphism is a bijection between the vertices of two graphs that preserves every adjacency bit. The same problem with colors or prescribed images arises naturally during search. We present a single driver that can choose different certified routines at different stages. It returns a concrete vertex map on a positive input and an exact decision on a negative input. Section~\ref{sec:flow} gives the control flow and main pseudocode. Appendix~\ref{sec:pseudocode} gives the supporting procedures. The companion specification identifies the fixed routines imported by reference and gives their entry conditions \cite{release,source}.
 
 The central quantity is the time to the first valid answer on a fixed input. A proof that a particular search is long may be compatible with fast termination of the complete driver. This distinction matters for the lower bounds below. We give two explicit quadratic examples and record which further bounds depend on parameters of the actual input or of an actual child request.
 
@@ -39,6 +42,8 @@ The central quantity is the time to the first valid answer on a fixed input. A p
 The input consists of two simple undirected graphs on \(n\) vertices, represented by their independent upper-triangle adjacency bits. The program verifies equality of graph orders, color multiplicities, and validity of any prescribed partial bijection. A prescribed pair receives a common fresh tag in addition to its old color. Compatible adjacency data is read sequentially into a compact cache. The model is deterministic multitape bit time. Large color names have an additional read and normalization cost. For ordinary graphs no summary fields are assumed.
 
 The graph routine returns \(\Empty\) or \(\Map(f)\). The string routine takes a finite position set \(\Omega\), a permutation group \(K\) on \(\Omega\) given by generators, and label functions \(x,y\). For the left action \((g x)(v)=x(g^{-1}v)\), put \(K_x=\{g\in K:gx=x\}\). The string routine returns \(\Empty\) or \(\Coset(g,K_x)\) with \(gx=y\). Each solver may withdraw with \(\Skip\) when its entry conditions fail. A child handle includes a continuation to a specific parent request. In particular a negative answer to a child with additional prescribed images rules out precisely those images. A structural routine can propagate a negative answer when its soundness and coverage conditions establish a root rejection.
+
+\input{flow}
 
 \section{Correctness and termination}
 \begin{theorem}\label{thm:correct}
