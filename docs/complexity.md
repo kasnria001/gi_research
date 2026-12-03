@@ -16,17 +16,17 @@ The baseline receives a fixed fraction of steps. Its unrestricted string call us
 
 ## Bounds by case
 
-In the table, $L=\log(n+2)$. For encoded inputs, $N$ is the physical order. All displayed bounds include detection and lifting under the stated entry conditions.
+In the table, $L=\log(n+2)$. For encoded inputs, $N$ is the physical order. The factor $(n+2)^{O(1)}$ denotes polynomial overhead in the input order. All displayed bounds include detection and lifting under the stated entry conditions.
 
 | Case | Bound or certified conclusion |
 | --- | --- |
 | Different degree multisets on ordinary inputs | $\Theta(n^2)$ with the specified compact bit implementation. A degree mismatch rejects in the baseline after the required input scan. |
-| Graph or complement has low maximum degree | $\operatorname{poly}(n)\exp(O(L\log(d+2)))$, where $d=\min(\Delta(X),\Delta(\overline X))$ after matching degree multisets. |
-| Refined vertex colors have maximum source class size $h$ | $\operatorname{poly}(n)\exp(O(L\log(h+2)))$. The group is a product of symmetric groups of degree at most $h$. Distinct stable-color multiplicities reject before string transport. |
-| Connected-component and complement-component decomposition | $\operatorname{poly}(n)\exp(O(\log^2(b+2)))$, where $b$ is the largest leaf order on either side. There are $O(n^2)$ leaf comparisons. |
-| A chosen source pin sequence | For a prefix of length $j$, $\operatorname{poly}(n)\exp(O(\sum_{i\le j}\log h_i+\log^2(2+s_j)))$. Here $h_i$ is the stable class size of the next pin and $s_j$ bounds the size of a nonconstant position orbit at the leaf. Compute a source sequence or charge its description and discovery. |
-| Recognized point–line graph | $\operatorname{poly}(n)2^{t^2}$, where $t$ is the residual quotient dimension after forced pairs. The spanning-cycle branch and the ordinary single-edge decoration have polynomial paths. |
-| A certified same-group string recursion | $`\operatorname{poly}(n)\exp(O(\max_\ell\min\{\log^2(2+s_\ell),\log(2+m_\ell)\}))`$. Leaf $\ell$ has $s_\ell$ positions and $m_\ell$ source string images. The estimate requires polynomial tree height, representation and construction costs, and reuse of the same source group with the stated caching conditions. Independent restarts incur new costs. |
+| Graph or complement has low maximum degree | $(n+2)^{O(1)}\exp(O(L\log(d+2)))$, where $d=\min(\Delta(X),\Delta(\overline X))$ after matching degree multisets. |
+| Refined vertex colors have maximum source class size $h$ | $(n+2)^{O(1)}\exp(O(L\log(h+2)))$. The group is a product of symmetric groups of degree at most $h$. Distinct stable-color multiplicities reject before string transport. |
+| Connected-component and complement-component decomposition | $(n+2)^{O(1)}\exp(O(\log^2(b+2)))$, where $b$ is the largest leaf order on either side. There are $O(n^2)$ leaf comparisons. |
+| A chosen source pin sequence | For a prefix of length $j$, $(n+2)^{O(1)}\exp(O(\sum_{i\le j}\log h_i+\log^2(2+s_j)))$. Here $h_i$ is the stable class size of the next pin and $s_j$ bounds the size of a nonconstant position orbit at the leaf. Compute a source sequence or charge its description and discovery. |
+| Recognized point–line graph | $(n+2)^{O(1)}2^{t^2}$, where $t$ is the residual quotient dimension after forced pairs. The spanning-cycle branch and the ordinary single-edge decoration have polynomial paths. |
+| A certified same-group string recursion | $`(n+2)^{O(1)}\exp(O(\max_\ell\min\{\log^2(2+s_\ell),\log(2+m_\ell)\}))`$. Leaf $\ell$ has $s_\ell$ positions and $m_\ell$ source string images. The estimate requires polynomial tree height, representation and construction costs, and reuse of the same source group with the stated caching conditions. Independent restarts incur new costs. |
 | Encoded negatives at physical distance $0\lt\delta\lt 16$ | Distance is exactly $8$. The bottom graphs differ by inserting one edge after relabeling. Three counting variables suffice for exact rejection, and two do not distinguish the same-order regular encodings. This yields a polynomial bit-time bound. |
 | Encoded negatives at distance $16$ | The bottom graphs have distance $2$. With no consecutive degrees on one side, the three-variable rejection applies. For equal degree histograms one can use $N^{O(1)}\exp(O(\log^2(2+h)))$, with $h$ the rational codimension of the span of all adjacency-matrix powers applied to the degree-class indicators. |
 | Single exceptional bottom vertex, walk rank three | Let $d$ be the usual degree and let $\lambda,\mu$ be the common neighbor counts into the exceptional vertex's neighborhood from neighbors and nonneighbors, respectively. If $2\mu\gt d+\lambda+1$, a fixed-width counting test rejects every negative in the promised class. |
