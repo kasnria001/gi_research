@@ -1,0 +1,32 @@
+# Graph Isomorphism Research
+
+This repository documents a deterministic algorithm for graph isomorphism. It combines an independently running general solver, color refinement, permutation-group computations, structural reductions, and a scheduler that searches for faster ways to use the same verified subroutines. On a positive input it returns an explicit vertex bijection. On a negative input it returns an exact nonisomorphism decision.
+
+| Document | Contents |
+| --- | --- |
+| [Research paper](paper/gi-research.pdf) | Preprint with correctness proofs, complexity analysis, and comparison with prior algorithms |
+| [Complete pseudocode](docs/algorithm.md) | Inputs and outputs, all root branches, recursive calls, and the trusted subroutine interface |
+| [Complexity analysis](docs/complexity.md) | General, parameterized, and restricted-input bounds, with explicit lower-bound examples |
+| [Subroutine references](docs/library.md) | Fixed versions, entry conditions, and source references for imported subroutines |
+| [LaTeX source](paper/main.tex) | Source for the paper and the typeset algorithms in its appendix |
+
+## What is proved
+
+For two $n$-vertex graphs given as explicit adjacency bits, let $W(n)$ be the worst-case bit time of the full algorithm, including input preparation and the first verified answer. The current results are
+
+$$
+\Omega(n^2)\ \le\ W(n)\ \le\ \exp\!\bigl(O((\log(n+2))^2)\bigr).
+$$
+
+The upper bound uses the general solver stated in the Hajiaghayi–JafariRaviz v2 preprint cited in the original project. The quadratic lower bound is realized by explicit inputs. The full algorithm takes polynomial time on several concrete families, including some that make a particular branch enumerate $\exp(\Theta((\log n)^2))$ candidates.
+
+**Open conjectures.** The target is the uniform bound $W(n)\le \exp(o((\log n)^2))$. The stronger conjecture is $W(n)=n^{O(1)}$. Both remain unproved, and no superpolynomial lower bound for the full algorithm is known. The full algorithm matches the strongest general worst-case upper bound used in this project. Its proven improvements over that solver concern particular inputs and internal calls. The [complexity analysis](docs/complexity.md#comparison-with-prior-work) records sources, publication status, and the scope of the comparison.
+
+## Build the paper
+
+From the repository root, run the following with a standard TeX Live installation and latexmk.
+
+    cd paper
+    latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+
+The command generates *paper/main.pdf*. The checked-in PDF is [gi-research.pdf](paper/gi-research.pdf). The manuscript is formatted for preprint distribution. Author attribution is **kasnria001**.
