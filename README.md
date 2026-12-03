@@ -1,5 +1,6 @@
 # Graph Isomorphism Research
 
+We may found **a new algorithm that can solve GI problem with O(n^O(1)) time**.
 This repository documents a deterministic algorithm for graph isomorphism. It combines an independently running general solver, color refinement, permutation-group computations, structural reductions, and a scheduler that searches for faster ways to use the same verified subroutines. On a positive input it returns an explicit vertex bijection. On a negative input it returns an exact nonisomorphism decision.
 
 | Document | Contents |
