@@ -1,0 +1,374 @@
+#!/usr/bin/env python3
+"""Exhaustive small-instance checks for the connected sparse PointLine search.
+
+This is a reference test for the linear-basis extension subroutine. It is not
+the full graph-isomorphism implementation.
+"""
+
+from itertools import product
+import random
+
+
+def iter_bases(k):
+    """Yield every ordered basis of F_2^k as integer bitmasks."""
+    n = (1 << k) - 1
+
+    def visit(columns, span):
+        if len(columns) == k:
+            yield tuple(columns)
+            return
+        for value in range(1, n + 1):
+            if value not in span:
+                new_span = span | {x ^ value for x in span}
+                yield from visit(columns + [value], new_span)
+
+    yield from visit([], {0})
+
+
+def map_from_basis(columns, k):
+    """Return the linear map table induced by an ordered basis image."""
+    result = [0] * (1 << k)
+    for mask in range(1 << k):
+        value = 0
+        for j, column in enumerate(columns):
+            if (mask >> j) & 1:
+                value ^= column
+        result[mask] = value
+    return result
+
+
+def complement_graph(graph):
+    n = len(graph) - 1
+    return [
+        set() if u == 0 else {v for v in range(1, n + 1) if v != u and v not in graph[u]}
+        for u in range(n + 1)
+    ]
+
+
+def connected(graph):
+    n = len(graph) - 1
+    if n == 0:
+        return True
+    seen = {1}
+    stack = [1]
+    while stack:
+        u = stack.pop()
+        for v in graph[u]:
+            if v not in seen:
+                seen.add(v)
+                stack.append(v)
+    return len(seen) == n
+
+
+def paired_basis(k, pairs):
+    """Build the paired partial bases determined by prescribed vector images."""
+    left = [0]
+    right = [0]
+    for source, target in pairs:
+        try:
+            i = left.index(source)
+        except ValueError:
+            i = None
+        try:
+            j = right.index(target)
+        except ValueError:
+            j = None
+        if i is not None or j is not None:
+            if i != j:
+                return None
+            continue
+        old_left = left[:]
+        old_right = right[:]
+        left = old_left + [x ^ source for x in old_left]
+        right = old_right + [x ^ target for x in old_right]
+    return left, right
+
+
+def tables_agree(left, right, unary_source, unary_target, binary_source, binary_target):
+    for x in range(1, len(left)):
+        if unary_source[left[x]] != unary_target[right[x]]:
+            return False
+    for x in range(1, len(left)):
+        for y in range(x + 1, len(left)):
+            if binary_source[left[x]][left[y]] != binary_target[right[x]][right[y]]:
+                return False
+    return True
+
+
+def connected_sparse_search(k, relation_source, relation_target,
+                            unary_source, unary_target,
+                            binary_source, binary_target, initial_pairs=()):
+    """Enumerate all linear table isomorphisms using a connected sparse relation."""
+    n = (1 << k) - 1
+    maps = set()
+    nodes = 0
+
+    initial = paired_basis(k, initial_pairs)
+    if initial is None:
+        return maps, nodes
+    left, right = initial
+    fixed_dimension = len(left).bit_length() - 1
+
+    if not tables_agree(left, right, unary_source, unary_target,
+                        binary_source, binary_target):
+        return maps, nodes
+
+    def extend(left_basis, right_basis, dimension):
+        nonlocal nodes
+        nodes += 1
+
+        if dimension == k:
+            image = [0] * (n + 1)
+            for mask in range(1, n + 1):
+                image[left_basis[mask]] = right_basis[mask]
+            maps.add(tuple(image[1:]))
+            return
+
+        source_span = set(left_basis[1:])
+        target_span = set(right_basis[1:])
+        crossing = None
+        for q in sorted(source_span):
+            for r in sorted(relation_source[q]):
+                if r not in source_span:
+                    crossing = (q, r)
+                    break
+            if crossing is not None:
+                break
+
+        if crossing is None:
+            raise AssertionError("connected relation has no edge across a proper subspace")
+
+        q, r = crossing
+        q_index = left_basis.index(q)
+        q_target = right_basis[q_index]
+        new_source_basis_vector = q ^ r
+
+        for z in sorted(relation_target[q_target]):
+            new_target_basis_vector = q_target ^ z
+            if new_target_basis_vector in target_span:
+                continue
+            if unary_source[new_source_basis_vector] != unary_target[new_target_basis_vector]:
+                continue
+
+            new_left = left_basis + [
+                value ^ new_source_basis_vector for value in left_basis
+            ]
+            new_right = right_basis + [
+                value ^ new_target_basis_vector for value in right_basis
+            ]
+            if tables_agree(new_left, new_right, unary_source, unary_target,
+                            binary_source, binary_target):
+                extend(new_left, new_right, dimension + 1)
+
+    if fixed_dimension == 0:
+        first_source_basis_vector = 1
+        for target_image in range(1, n + 1):
+            if unary_source[first_source_basis_vector] != unary_target[target_image]:
+                continue
+            start_left = [0, first_source_basis_vector]
+            start_right = [0, target_image]
+            if tables_agree(start_left, start_right, unary_source, unary_target,
+                            binary_source, binary_target):
+                extend(start_left, start_right, 1)
+    else:
+        extend(left, right, fixed_dimension)
+
+    return maps, nodes
+
+
+def brute_force_linear_transports(k, unary_source, unary_target,
+                                  binary_source, binary_target, initial_pairs=()):
+    n = (1 << k) - 1
+    result = set()
+    for basis_images in iter_bases(k):
+        image = map_from_basis(basis_images, k)
+        if any(image[u] != v for u, v in initial_pairs):
+            continue
+        if any(unary_source[u] != unary_target[image[u]] for u in range(1, n + 1)):
+            continue
+        valid = True
+        for u in range(1, n + 1):
+            for v in range(u + 1, n + 1):
+                if binary_source[u][v] != binary_target[image[u]][image[v]]:
+                    valid = False
+                    break
+            if not valid:
+                break
+        if valid:
+            result.add(tuple(image[1:]))
+    return result
+
+
+def gf16_multiply(a, b):
+    """Multiply in GF(16) modulo x^4 + x + 1."""
+    result = 0
+    while b:
+        if b & 1:
+            result ^= a
+        b >>= 1
+        a <<= 1
+        if a & 16:
+            a ^= 0b10011
+    return result
+
+
+def cycle_square_over_gf16():
+    n = 15
+    powers = []
+    value = 1
+    for _ in range(n):
+        powers.append(value)
+        value = gf16_multiply(value, 2)
+    assert value == 1 and len(set(powers)) == n
+
+    graph = [set() for _ in range(n + 1)]
+    for i in range(n):
+        for offset in (1, 2, n - 1, n - 2):
+            u = powers[i]
+            v = powers[(i + offset) % n]
+            graph[u].add(v)
+            graph[v].add(u)
+    return graph
+
+
+def relabel_graph(graph, permutation):
+    n = len(graph) - 1
+    result = [set() for _ in range(n + 1)]
+    for u in range(1, n + 1):
+        for v in graph[u]:
+            result[permutation[u]].add(permutation[v])
+    return result
+
+
+def binary_table(graph, line_color=None):
+    n = len(graph) - 1
+    table = [[None] * (n + 1) for _ in range(n + 1)]
+    for u in range(1, n + 1):
+        for v in range(1, n + 1):
+            if u == v:
+                continue
+            edge = int(v in graph[u])
+            color = 0 if line_color is None else line_color(u, v)
+            table[u][v] = (edge, color)
+    return table
+
+
+def transform_binary_table(table, image):
+    n = len(table) - 1
+    result = [[None] * (n + 1) for _ in range(n + 1)]
+    for u in range(1, n + 1):
+        for v in range(1, n + 1):
+            if u != v:
+                result[image[u]][image[v]] = table[u][v]
+    return result
+
+
+def test_cycle_square_nonrigid():
+    k = 4
+    n = (1 << k) - 1
+    source_graph = cycle_square_over_gf16()
+    assert connected(source_graph)
+    assert max(map(len, source_graph[1:])) == 4
+
+    target_relabel = map_from_basis((3, 5, 9, 8), k)
+    target_graph = relabel_graph(source_graph, target_relabel)
+
+    unary_source = [None] + [0] * n
+    unary_target = [None] + [0] * n
+    binary_source = binary_table(source_graph)
+    binary_target = transform_binary_table(binary_source, target_relabel)
+
+    found, nodes = connected_sparse_search(
+        k, source_graph, target_graph,
+        unary_source, unary_target, binary_source, binary_target
+    )
+    expected = brute_force_linear_transports(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    assert found == expected
+    assert len(found) == 15
+
+    fixed_pairs = [(1, target_relabel[1])]
+    found_fixed, _ = connected_sparse_search(
+        k, source_graph, target_graph,
+        unary_source, unary_target, binary_source, binary_target,
+        fixed_pairs
+    )
+    expected_fixed = brute_force_linear_transports(
+        k, unary_source, unary_target, binary_source, binary_target,
+        fixed_pairs
+    )
+    assert found_fixed == expected_fixed
+
+    found_complement, _ = connected_sparse_search(
+        k, complement_graph(source_graph), complement_graph(target_graph),
+        unary_source, unary_target, binary_source, binary_target
+    )
+    assert found_complement == expected
+    return len(found), nodes
+
+
+def test_nonuniform_line_color_relation():
+    k = 4
+    n = (1 << k) - 1
+    source_graph = cycle_square_over_gf16()
+    target_relabel = map_from_basis((3, 5, 9, 8), k)
+    target_graph = relabel_graph(source_graph, target_relabel)
+
+    unary_source = [None] + [0] * n
+    unary_target = [None] + [0] * n
+    line_color = lambda u, v: int(v in source_graph[u])
+    binary_source = binary_table(source_graph, line_color)
+    binary_target = transform_binary_table(binary_source, target_relabel)
+
+    # The sparse relation is the line-color=1 graph, not the adjacency field.
+    found, _ = connected_sparse_search(
+        k, source_graph, target_graph,
+        unary_source, unary_target, binary_source, binary_target
+    )
+    expected = brute_force_linear_transports(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    assert found == expected
+    assert len(found) == 15
+    return len(found)
+
+
+def test_rigid_linear_transport():
+    k = 4
+    n = (1 << k) - 1
+    source_graph = cycle_square_over_gf16()
+    permutation = list(range(n + 1))
+    values = list(range(1, n + 1))
+    random.Random(11).shuffle(values)
+    for old, new in zip(range(1, n + 1), values):
+        permutation[old] = new
+    source_graph = relabel_graph(source_graph, permutation)
+
+    target_relabel = map_from_basis((3, 5, 9, 8), k)
+    target_graph = relabel_graph(source_graph, target_relabel)
+    unary_source = [None] + [0] * n
+    unary_target = [None] + [0] * n
+    binary_source = binary_table(source_graph)
+    binary_target = transform_binary_table(binary_source, target_relabel)
+
+    found, _ = connected_sparse_search(
+        k, source_graph, target_graph,
+        unary_source, unary_target, binary_source, binary_target
+    )
+    expected = brute_force_linear_transports(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    assert found == expected
+    assert len(found) == 1
+    return len(found)
+
+
+if __name__ == "__main__":
+    count, nodes = test_cycle_square_nonrigid()
+    line_color_count = test_nonuniform_line_color_relation()
+    rigid_count = test_rigid_linear_transport()
+    print(f"cycle-square: {count} linear transports, {nodes} search nodes")
+    print(f"nonuniform line-color relation: {line_color_count} linear transports")
+    print(f"rigid relabelled relation: {rigid_count} linear transport")
+    print("all exhaustive checks passed")
