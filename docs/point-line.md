@@ -85,7 +85,7 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         if a list is empty: continue
         append [L,R,a,lists] to pending
     b,b2 ← largest and second largest sizes of the physical color classes
-    fast ← ConnectedSparsePairRelationTransport(P,Q,X,pending)
+    fast ← ConnectedSparseTableRelationTransport(P,Q,X,pending)
     if fast ≠ NOT_APPLICABLE:
         if fast is nonempty: add fast to result
         return result
@@ -145,30 +145,37 @@ VisitColumns(columns,span,lists):
         if h is outside span:
             VisitColumns(columns followed by h, span union {u XOR h for u in span}, lists)
 
-ConnectedSparsePairRelationTransport(P,Q,X,pending):
+ConnectedSparseTableRelationTransport(P,Q,X,pending):
     if pending is empty: return NOT_APPLICABLE
     N ← number of nonzero vectors in P and Q
     k ← floor_log2(|pending[0].L|)
     require |pending[0].L| = 2^k and N = 2^k-1
-    group all unordered pairs {u,v} by the exact label P.binary[u,v]
-    let M = binomial(N,2)
+    M ← binomial(N,2)
+
+    families ← []
+    for bit in {0,1}:
+        append [EDGE_BIT,bit,count of pairs with P.binary[u,v].edge = bit] to families
+    for each line color λ:
+        append [LINE_COLOR,λ,count of pairs with P.binary[u,v].line_color = λ] to families
+    for each full binary label λ:
+        append [PAIR_LABEL,λ,count of pairs with P.binary[u,v] = λ] to families
 
     chosen ← NONE
-    for each label λ with frequency mλ:
-        if N-1 ≤ mλ ≤ floor(5N/2):
-            A ← the graph of pairs carrying label λ
-            if A is connected and maximum_degree(A) ≤ 5:
-                chosen ← [λ,A,DIRECT]
-                break
-        if N-1 ≤ M-mλ ≤ floor(5N/2):
-            A ← the graph of pairs not carrying label λ
-            if A is connected and maximum_degree(A) ≤ 5:
-                chosen ← [λ,A,COMPLEMENT]
-                break
+    for [field,λ,m] in families:
+        for mode in [DIRECT,COMPLEMENT]:
+            e ← m if mode = DIRECT else M-m
+            if N-1 ≤ e ≤ floor(5N/2):
+                A ← the graph on 1,...,N whose edges satisfy
+                    field(P.binary[u,v]) = λ if mode = DIRECT
+                    field(P.binary[u,v]) ≠ λ if mode = COMPLEMENT
+                if A is connected and maximum_degree(A) ≤ 5:
+                    chosen ← [field,λ,mode,A]
+                    break
+        if chosen ≠ NONE: break
     if chosen = NONE: return NOT_APPLICABLE
 
-    [λ,A,mode] ← chosen
-    B ← the analogous target graph using Q.binary and the same λ,mode
+    [field,λ,mode,A] ← chosen
+    B ← the analogous target graph using Q.binary and the same field,λ,mode
     if sorted_degree_sequence(A) ≠ sorted_degree_sequence(B):
         return []
     if B is not connected or maximum_degree(B) > 5:
@@ -229,6 +236,7 @@ TablesAgree(P,Q,L,R):
         if P.binary[L[x],L[y]] ≠ Q.binary[R[x],R[y]]:
             return false
     return true
+
 
 SparseRelationSmallIndexTransport(P,Q,X,cX,Y,cY,b,b2,pending,cases):
     if length(cases) ≠ 1 or length(pending) ≠ 1: return NOT_APPLICABLE
@@ -358,11 +366,11 @@ VertexMap(f,P,Q):
 
 循环的判据是非孤立支点都度二、队列搜索只得到一个连通分量、且支点掩码生成全空间。检验张成时从 $\lbrace 0\rbrace$ 起逐点做上述异或扩展。每个基础组生成元是一条坐标指令，在 $L$ 基下把某一位 $q_j$ 加到某一位 $u_i$，或把 $q_j$ 加到 $q_i$（$`i\ne j`$）。逐条在全部 $2^k$ 个掩码执行。比较每个源一元字段与其像的一元字段，并比较每个源二元字段与两下标的像处的二元字段，便可核验一份向量映射。前类生成任意剪切，后类经列加法及三个列加法实现的交换生成全部可逆商。空陪集累加器在第一次得到答案时存代表，随后增添各分支的源生成元和代表差，按主流程的成员删除规则保留。
 
-## 连通稀疏关系的线性基扩展
+## 连通稀疏二元表关系的线性基扩展
 
-对不同非零向量 $u,v$，完整二元表值为 $P.binary[u,v]$，它同时记录私有点邻接位和对应三点线的颜色。任选一个二元表值 $\lambda$，定义关系图 $A_\lambda$：顶点为非零向量，边表示二元表值等于 $\lambda$。也允许使用其补图，即边表示二元表值不等于 $\lambda$。
+对不同非零向量 $u,v$，完整二元表值为 $P.binary[u,v]$，它记录私有点邻接位和对应三点线的颜色。可以选择二元表的任一字段（私有邻接位、线颜色），也可以选择完整二元表值；固定一个取值 $\lambda$，定义关系图：边表示该字段等于 $\lambda$。也允许使用其补图。所有这些关系都被合法点线同构保持。
 
-如果源、目标两侧存在同一个这样的关系图，满足：
+如果源、目标两侧存在同一个这样的字段关系图或其补图，满足：
 
 1. 它连通；
 2. 最大度数至多固定常数 $\Delta=5$；
@@ -392,7 +400,7 @@ O(N\Delta^k)=O(N^{1+\log_2\Delta})
 \]
 个搜索节点。特殊循环对齐分支至多 $2N$ 个；每个节点的完整表核验是多项式时间。固定 $\Delta=5$ 时总时间是 $N^{O(1)}$。所有成功映射用首个代表及其与其余代表的差生成完整源稳定子群。
 
-这个方法覆盖连通的固定度数关系图，不论其自同构群是否平凡、是否具有小指数线性子群。它也覆盖关系图补图连通且固定度数的情形。若不存在这样的连通稀疏二元关系，则回退到小指数群交或原列枚举。
+这个方法覆盖连通的固定度数关系图，不论其自同构群是否平凡、是否具有小指数线性子群。它也覆盖关系图补图连通且固定度数的情形。若不存在这样的连通稀疏二元表关系，则回退到小指数群交或原列枚举。
 
 ## 固定子空间与小指数线性子群快速分支
 
