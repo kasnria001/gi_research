@@ -515,12 +515,16 @@ def test_cycle_cube_rescued_by_2wl():
     ux, uy, px, py = pair_refine_2wl(
         unary_source, unary_target, binary_source, binary_target
     )
-    refined_counts = [len(set(px[q][r] for r in range(1, n + 1) if r != q))
-                      for q in range(1, n + 1)]
-    assert max(refined_counts) > 0
-    assert min(len([r for r in range(1, n + 1)
-                    if r != q and px[q][r] == px[q][next(r for r in range(1, n + 1) if r != q)]])
-               for q in range(1, n + 1)) >= 1
+    bucket_sizes = []
+    for q in range(1, n + 1):
+        labels = {px[q][r] for r in range(1, n + 1) if r != q}
+        for label in labels:
+            bucket_sizes.append(sum(
+                1 for r in range(1, n + 1)
+                if r != q and px[q][r] == label
+            ))
+    assert max(bucket_sizes) <= 5
+    assert sorted(set(bucket_sizes)) == [2]
 
     found, nodes, complete = sparse_constraint_search(
         k, unary_source, unary_target, binary_source, binary_target
@@ -531,7 +535,8 @@ def test_cycle_cube_rescued_by_2wl():
     assert complete
     assert found == expected
     assert len(found) == 15
-    return len(found), nodes, max(raw_counts)
+    return len(found), nodes, max(raw_counts), max(bucket_sizes)
+
 
 
 def test_disconnected_unique_pair_labels():
@@ -573,6 +578,6 @@ if __name__ == "__main__":
     print(f"cycle-square: {count} linear transports, {nodes} search nodes")
     print(f"nonuniform line-color relation: {line_color_count} linear transports")
     print(f"rigid relabelled relation: {rigid_count} linear transport")
-    print(f"cycle-cube (raw degree {cube_degree}): {cube_count} linear transports, {cube_nodes} search nodes after 2-WL")
+    print(f"cycle-cube (raw degree {cube_degree}, refined bucket max 2): {cube_count} linear transports, {cube_nodes} search nodes after 2-WL")
     print(f"disconnected unique pair labels: {unique_count} linear transport, {unique_nodes} search nodes")
     print("all exhaustive checks passed")
