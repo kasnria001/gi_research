@@ -148,11 +148,11 @@ RigidSparseRelationTransport(P,Q,pending,cases):
 
     λP ← the line-color field of P.binary[L[1],L[2]]
     λQ ← the line-color field of Q.binary[R[1],R[2]]
-    if λP ≠ λQ: return []
     for 1 ≤ q < r < 2^k:
         if P.binary[L[q],L[r]].line_color ≠ λP
            or Q.binary[R[q],R[r]].line_color ≠ λQ:
             return NOT_APPLICABLE
+    if λP ≠ λQ: return []
 
     Hx ← a simple graph on coordinate masks 1,...,2^k-1
         with vertex color P.unary[L[q]] at q
