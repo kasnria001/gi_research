@@ -170,7 +170,7 @@ SparseRelationSmallIndexTransport(P,Q,X,cX,Y,cY,b,b2,pending,cases):
     fixed ← []
     for q=1,...,N:
         if every generator g of G fixes q-1:
-            append [L[q],R[1+iso[0][q-1]]] to fixed
+            append [q,1+iso[0][q-1]] to fixed
     if fixed is nonempty:
         [L1,R1,a1] ← PairedBases(P,Q,fixed)
         if inconsistent: return []
