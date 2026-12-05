@@ -14,9 +14,11 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 
 For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
+The current PointLine fast paths also have a documented strongly-regular symplectic obstruction: after 2-WL, all nontrivial pair buckets can remain larger than the fixed branching threshold, and a relabelled symplectic graph forces the original `GL(k,2)` enumeration. Thus the current serial algorithm still has a worst-case family of at least `n^{Omega(log n)}`; this is an algorithm-specific lower bound, not a lower bound for GI itself.
+
 ## PointLine reference check
 
-Run `python3 experiments/pointline_sparse_basis.py` to compare the adaptive sparse-constraint basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, nonuniform line-color, and 6-regular cycle-cube examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation.
+Run `python3 experiments/pointline_sparse_basis.py` to compare the adaptive sparse-constraint basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, nonuniform line-color, 6-regular cycle-cube, and strongly-regular symplectic obstruction examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation.
 
 ## Build the paper
 
