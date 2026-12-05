@@ -1,6 +1,8 @@
 # 来源与许可证
 
-本目录按 Hajiaghayi 和 JafariRaviz 的论文及其正式化定义展开。子过程体根据指定提交的计算定义重排为伪代码。保留可到达的行地址、度参数和局部调用顺序，重复子程序体使用相对地址共享。本文具体化了基础截止和度参数阈值，加入源色被群固定时的直接返回，以实际群阶代替基础枚举的固定阶乘上限，以带上限的平方乘法替换按指数计数的幂循环，并在共同细化中删掉重复的坐标映射。 [论文](https://arxiv.org/pdf/2611.01399v2) · [源提交 ad8360c](https://github.com/mahdi-jfri/GraphIsomorphismLog2/tree/ad8360c75578d35d36c40e57e672485a61d09adf)
+本仓库的物理规约、色对复合和点线步骤来自 kasnria001 的图同构研究及本仓库的早期推导。统一的调用顺序、各步完整陪集回填和费用证明见本仓库的算法与复杂度文档。 [配套研究](https://github.com/kasnria001/gi_algorithm/tree/28951564b60baf7cd959b5adaa677084bdbaae3d) · [统一算法](algorithm.md) · [统一费用](complexity.md)
+
+剩余群与字符串调用按照 Hajiaghayi 和 JafariRaviz 的论文及其正式化定义展开。子过程体根据指定提交的计算定义重排为伪代码。保留可到达的行地址、度参数和局部调用顺序，重复子程序体使用相对地址共享。本文具体化了基础截止和度参数阈值，加入源色被群固定时的直接返回，以实际群阶代替基础枚举的固定阶乘上限，以带上限的平方乘法替换按指数计数的幂循环，并在共同细化中删掉重复的坐标映射。 [论文](https://arxiv.org/pdf/2611.01399v2) · [源提交 ad8360c](https://github.com/mahdi-jfri/GraphIsomorphismLog2/tree/ad8360c75578d35d36c40e57e672485a61d09adf)
 
 对应出版物的 PDF SHA-256 为 `aa5dd5ae1101996d1b3c1b7337e209343d1786b92152a3c47821b77b51127cda`。表中算法的原始许可为 Apache License 2.0。源项目列出的第三方归属及该许可全文附于下方。 [源项目许可证](https://github.com/mahdi-jfri/GraphIsomorphismLog2/blob/ad8360c75578d35d36c40e57e672485a61d09adf/LICENSE)
 

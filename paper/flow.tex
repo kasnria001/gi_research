@@ -2,22 +2,20 @@
 \centering
 \begin{tikzpicture}[
     node distance=5mm,
-    box/.style={draw, rounded corners=2pt, align=center, text width=75mm, inner sep=4pt},
+    box/.style={draw, rounded corners=2pt, align=center, text width=79mm, inner sep=4pt},
+    side/.style={box,text width=29mm},
     route/.style={-{Stealth[length=2mm]}}
 ]
-\node[box] (input) {Compare degree counts and list components};
-\node[box, below=of input] (root) {Take a source and target root pair};
-\node[box, below=of root] (slots) {Encode the next ball layer as slot pairs};
-\node[box, below=of slots] (string) {Solve the string transporter};
-\node[box, below=of string] (project) {Project the representative and generators};
-\node[box, below=of project] (finish) {Combine rooted and component answers};
-\draw[route] (input) -- (root);
-\draw[route] (root) -- (slots);
-\draw[route] (slots) -- (string);
-\draw[route] (string) -- (project);
-\draw[route] (project) -- (finish);
-\draw[route] (project.east) -- ++(8mm,0)
-    |- node[pos=0.25,right,font=\scriptsize] {next layer} (slots.east);
+\node[box] (input) {Name the colors and refine jointly};
+\node[box, below=of input] (structure) {Test components and the physical structures};
+\node[side, right=15mm of structure] (smaller) {Compare the smaller request};
+\node[box, below=of structure] (residual) {Transport the remaining cells or rooted layers};
+\node[box, below=of residual] (finish) {Lift the representative and all source generators};
+\draw[route] (input) -- (structure);
+\draw[route] (structure) -- (smaller);
+\draw[route] (structure) -- (residual);
+\draw[route] (residual) -- (finish);
+\draw[route] (smaller.south) |- (finish.east);
 \end{tikzpicture}
-\caption{Call sequence for the graph comparison. Each successful layer extends the complete rooted transporter. An empty layer answer rejects that root pair.}
+\caption{Serial control flow. A certified terminal may return directly. A successful physical reduction preserves the information needed for complete lifting.}
 \end{figure}

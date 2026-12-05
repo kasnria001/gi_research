@@ -1,0 +1,204 @@
+# 二元点线规约与剪切方程
+
+本步骤从实际邻接取回线、点、私有配点和二元加法。用真实单点约束限制可逆商的列，再使用一份共用的二元方程组求每枚商作用下的全部剪切。输入已由主流程分离连通分量。 [原点线伪代码](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/combined-gi-pseudocode.md#4-点线坐标与剩余群的组合) · [旧剪切实现](https://github.com/kasnria001/gi_research/blob/2433680ccbf757f05cb09bc4a0f017eab2a15799/point_line.py)
+
+## 从层和关联恢复坐标
+
+~~~text
+PointLineCoordinates(G,c):
+    require a unique maximum-degree vertex r
+    L,P,V ← the vertices at distances 1,2,3 from r
+        find successive layers by listing all unseen neighbors of the last layer
+    require that these layers and r cover the graph
+    require |P|+1 is a power of 2 at least 4 and |V| = |P|
+    next,line ← two empty lookup tables on unordered pairs of points
+    for each ℓ in L:
+        require its neighbors are r and exactly three points p,q,w of P
+        for each of the three pairs of distinct points in the triple:
+            require the pair has no entry
+            store its third point in next, and ℓ in line
+    require every unordered pair of distinct points of P has an entry
+    for each p in P:
+        require its neighbors outside L consist of one point v in V
+        mate[p] ← v
+    require the mates are all distinct
+
+    indexing ← [zero], where zero is a new symbol
+    for each p in P in physical order:
+        if p already has an index: continue
+        added ← [p if u = zero else next[{p,u}] for u in indexing]
+        require all added points distinct and absent from indexing
+        append added to indexing
+    assign each point the bit mask equal to its index
+    for each recorded pair {p,q}:
+        require index[next[{p,q}]] = index[p] XOR index[q]
+
+    point ← indexing
+    for each index u:
+        private[u] ← mate[point[u]] if u ≠ 0, otherwise a sentinel
+        unary[u] ← [color of point[u],color of private[u]], or a sentinel at 0
+        for each index v:
+            if either index is 0 or u = v: binary[u,v] ← [0,no-line sentinel]
+            else: binary[u,v] ← [G[private[u],private[v]],color of line[{point[u],point[v]}]]
+    line_at_index[{u,v}] ← line[{point[u],point[v]}] for every pair of nonzero distinct indices
+    edges ← all u<v with binary[u,v].edge equal to 1
+    return [root and its color, point, private, line_at_index, unary, binary, edges]
+    any failed requirement returns FAIL
+~~~
+
+层、三点线和私有配对由原边决定。异点的第三点给异或，相等点相加得零，零相加不动。发掘坐标时延展的索引是以固定次序标号的所有非零向量。验证全部第三点表后，任一图同构必在线性空间上可逆，并保持单点和二点表。反向的线像可任选该线的首个点对，取向量像对应的原线。根、点、线和配点因此全部恢复。原根与所有线相邻，故本结构的原最大度 $d$ 至少为 $(2^k-1)(2^k-2)/6$，其中 $k$ 为维数。
+
+## 约束、商作用及完整答案
+
+~~~text
+SolvePointLine(P,Q,X,cX,Y,cY):
+    if their numbers of vectors, root colors or edge counts differ: return []
+    bucket all nonzero vectors by their unary values on each side
+    if unary bucket multiplicities differ: return []
+    fixed ← all pairs from a unary bucket with one vector on each side
+    cases ← [fixed]
+    if P.edges consists of a single edge {u,v}:
+        let {a,b} be the single target edge
+        cases ← [fixed + [(u,a),(v,b)], fixed + [(u,b),(v,a)]]
+    else if the nonisolated part of P.edges is one cycle spanning the vectors:
+        read its order c[0],...,c[l-1], starting at the least nonisolated index
+            and choosing its least neighbor to go forward
+        require that Q.edges also has exactly one such nonisolated cycle of length l
+            otherwise return []
+        read its cyclic order d[0],...,d[l-1] by the same rule
+        cases ← fixed plus each cyclic alignment (c[j],d[(i+e*j) mod l])
+                 for i = 0,...,l-1 and e = -1,+1
+    result ← empty coset accumulator
+    pending ← []
+    for pairs in cases:
+        compute [L,R,a] ← PairedBases(P,Q,pairs)
+        if inconsistent: continue
+        let k be the common dimension, t = k-a
+        read the elementary generators S of the full source group below
+            fixing the prescribed linear span pointwise
+        if every member of S preserves the source tables:
+            f ← map L[i] to R[i] for every i
+            if f preserves the source-to-target tables:
+                add [VertexMap(f,P,Q), vertex lifts of S in P] to result
+            continue
+        lists ← ColumnLists(P,Q,L,R,a)
+        if a list is empty: continue
+        append [L,R,a,lists] to pending
+    column_bound ← sum over pending of the products of the sizes of its column lists
+    b,b2 ← largest and second largest sizes of the physical color classes
+    J ← b! * b2!
+    if column_bound > J*J: return CellChain(X,cX,Y,cY,b,J)
+    for [L,R,a,lists] in pending:
+        t ← number of column lists
+        for each ordered list of quotient columns given by EnumerateColumns(lists):
+            D ← the linear map given by those columns
+            system ← ShearEquations(P,Q,L,R,a,D)
+            if inconsistent: continue
+            solution ← SolveBinary(system, a*t)
+            if solution is inconsistent: continue
+            [B0, kernel] ← solution
+            f0 ← VertexMap(VectorMap(L,R,a,B0,D),P,Q)
+            K ← [inverse(f0) ∘ VertexMap(VectorMap(L,R,a,B0 XOR h,D),P,Q)
+                 for each h in kernel]
+            add [f0,K] to result
+    return result
+
+PairedBases(P,Q,pairs):
+    L,R ← [0],[0]
+    for (u,v) in pairs in order:
+        if u appears in L or v appears in R:
+            if either is missing or the indices differ: return inconsistent
+        else:
+            extend L by a copy of its entries XOR u, and R using v
+    a ← floor_log2(|L|)
+    for each list L then R:
+        scan all its vectors by the recovered masks in increasing order
+        when the mask is not yet in this list, extend by the XOR copy
+    return [L,R,a]
+
+ColumnLists(P,Q,L,R,a):
+    lists ← []
+    t ← floor_log2(|L|)-a
+    for j = 0,...,t-1:
+        w ← L[2^(a+j)]
+        take every vector v with Q.unary[v] = P.unary[w]
+        project v onto its last t bits in the basis R
+            by looking up its index in R and dropping the first a bits
+        append the distinct nonzero masks in increasing order to lists
+    return lists
+
+EnumerateColumns(lists):
+    return VisitColumns([], {0}, lists)
+
+VisitColumns(columns,span,lists):
+    j ← length(columns)
+    if j = length(lists): emit columns and return
+    for h in lists[j] in increasing order:
+        if h is outside span:
+            VisitColumns(columns followed by h, span union {u XOR h for u in span}, lists)
+
+VectorMap(L,R,a,B,D):
+    for each index i in L, split it into low a bits u and upper bits q
+    compute B*q and D*q by XOR of the columns selected by one bits of q
+    set map[L[i]] ← R[(u XOR B*q) + 2^a*(D*q)]
+    return map
+
+VertexMap(f,P,Q):
+    send the root of P to the root of Q
+    for each nonzero index u:
+        send its point and its mate to the point and mate at f[u] on the target
+    for every source line, take two of its point indices u,v in order
+        send the line to the target line at the unordered pair {f[u],f[v]}
+    return the resulting map
+~~~
+
+循环的判据是非孤立支点都度二、队列搜索只得到一个连通分量、且支点掩码生成全空间。检验张成时从 $\{0\}$ 起逐点做上述异或扩展。每个基础组生成元是一条坐标指令，在 $L$ 基下把某一位 $q_j$ 加到某一位 $u_i$，或把 $q_j$ 加到 $q_i$（$i\ne j$）。逐条在全部 $2^k$ 个掩码执行。比较每个源一元字段与其像的一元字段，并比较每个源二元字段与两下标的像处的二元字段，便可核验一份向量映射。前类生成任意剪切，后类经列加法及三个列加法实现的交换生成全部可逆商。空陪集累加器在第一次得到答案时存代表，随后增添各分支的源生成元和代表差，按主流程的成员删除规则保留。
+
+## 在物理块上联立方程
+
+把 $i$ 解释为低 $a$ 位 $u$ 和高 $t$ 位 $q$。固定商 $D$ 后，矩阵 $B$ 的 $a t$ 个未知位按列排序。对于相同的 $q$，源单点块表 $U_q[u]$ 取 `P.unary[L[u+2^a q]]`。二点块 $V_{q,r}[u,v]$ 取 `P.binary[L[u+2^a q], L[v+2^a r]]`。目标用 $R$ 和 $Dq,Dr$ 建对应块。两侧任一物理值包含前节列出的全部字段。
+
+~~~text
+ShearEquations(P,Q,L,R,a,D):
+    equations ← []
+    t ← number of columns of D
+    for all unary blocks at q and all binary blocks at (q,r):
+        let J = [q] or [q,r], with j = |J|
+        enumerate all masks z of a*j bits as candidate shifts
+        keep a mask if for every tuple of inner coordinates, the source value
+            equals the target value at that tuple XOR z
+        if none are kept: return inconsistent
+        z0 ← first kept mask
+        _, normals ← SolveBinary([[z XOR z0, 0] for each kept z], a*j)
+        for each normal w in normals:
+            coefficient ← a*t zeros
+            for each nonzero bit l of w:
+                i ← l mod a
+                s ← J[l div a]
+                for each one bit p of s:
+                    flip coefficient[i+a*p]
+            append equation with this coefficient and right-hand side w dot z0 mod 2
+    return equations
+
+SolveBinary(rows,N):
+    each row is an N-bit coefficient followed by its right-hand side
+    p ← 0
+    for col from 0 through N-1:
+        find the first row with index ≥ p and coefficient col = 1
+        if absent: continue
+        swap that row into index p
+        XOR row p into every other row whose coefficient col equals 1
+        record pivot(col,p) and advance p
+    if a zero coefficient has right-hand side 1: return inconsistent
+    solution ← N zeros
+    assign each pivot coordinate its recorded row's right-hand side
+    for each nonpivot coordinate j:
+        make a homogeneous vector that is 1 at j and 0 at every other nonpivot
+        assign each pivot coordinate the coefficient of column j in its pivot row
+        append that vector to kernel
+    return [solution,kernel]
+~~~
+
+在固定商作用下，同一块的可行平移组成一个仿射陪集。任意两个可行平移之差保持源块，而一个可行平移加上任何源平移稳定子仍可行。与差空间正交的全部 $w$ 因而刻画它，代入每个真实的 $Bq$ 便得到共用方程组。异或齐次基可展开全部 $B$，同一商的代表差为关于剪切的加法子群。合并遍历的所有商与端点分支得到完整源群。
+
+一个商列来自原点的一份单点桶。若最大稳定色类为 $b$，该桶最多 $b$ 点，每列也最多 $2^t$ 个不同掩码。每个分支的非线性枚举总数至多 $\min(b,2^t)^t\le 2^{t^2}$，每份商的块扫描和消元均为原输入的多项式。列数乘积的合计大过 $J^2$ 时，色对链的每个像群阶都至多 $J$，可以直接用原表的精确枚举界。全张成私有圈使 $t=0$。普通单边装饰上，固定两个端点的基础组保全部源表，故直接给出这两份分支的完整生成元。 [位时间分析](complexity.md)

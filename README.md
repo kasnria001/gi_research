@@ -1,16 +1,18 @@
 # Graph Isomorphism Research
 
-A deterministic serial algorithm for finite simple graph isomorphism, specified in complete pseudocode. Given two adjacency matrices, `Graph(X, Y)` returns either `[]` or an isomorphism and generators of the source graph's automorphism group. The specification also covers vertex colors and prescribed pairs.
+A deterministic serial algorithm for finite simple graph isomorphism, specified in complete pseudocode. `Graph(X, Y, colors, pins)` returns either `[]` or an isomorphism and generators of the source graph's automorphism group. The driver integrates this project's parity clouds, synchronized table deletion, triangle-fiber compression, point–line equations, and color-cell transport. The remaining string requests use the Hajiaghayi–JafariRaviz inherited decomposition.
 
 | Document | Contents |
 | --- | --- |
-| [Complete pseudocode](docs/algorithm.md) | Graph entry, rooted ball expansion, string recursion, and lifting |
-| [Subprocedure tables](docs/procedures.md) | Execution rules and indexed instructions for all reachable calls |
-| [Correctness and complexity](docs/complexity.md) | Proof of the bounds and related results on structured inputs |
-| [Research paper](paper/gi-research.pdf) | Overview of the same graph and string recursion |
+| [Main flow](docs/algorithm.md) | Graph entry, color refinement, shared residual transport, and full coset lifting |
+| [Physical reductions](docs/reductions.md) | Parity clouds, triangle fibers, synchronized swaps, twins, and components |
+| [Point–line transport](docs/point-line.md) and [spectral support](docs/spectral-support.md) | Coordinate recovery, shear equations, and certified support transport |
+| [Inherited recursion](docs/inherited-decomposition.md) and [procedure tables](docs/procedures.md) | Ball extension and exact instructions for the remaining group and string operations |
+| [Correctness and complexity](docs/complexity.md) | Composition proof, bounds, and research references |
+| [Research paper](paper/gi-research.pdf) | The uniform algorithm and the parameters it retains |
 | [Sources and license](docs/NOTICE.md) | Provenance of the pseudocode and third-party notices |
 
-For graphs of order $n$ and maximum degree $d$, the bit-time bound is $n^{O(\log(d+2))}$. The general bound is $n^{O(\log(n+2))}$.
+For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
 ## Build the paper
 
