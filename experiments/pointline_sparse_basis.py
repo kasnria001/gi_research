@@ -95,26 +95,43 @@ def tables_agree(left, right, unary_source, unary_target, binary_source, binary_
     return True
 
 
-def connected_sparse_search(k, relation_source, relation_target,
-                            unary_source, unary_target,
-                            binary_source, binary_target, initial_pairs=()):
-    """Enumerate all linear table isomorphisms using a connected sparse relation."""
+def sparse_constraint_search(k, unary_source, unary_target,
+                              binary_source, binary_target, initial_pairs=()):
+    """Enumerate all linear table isomorphisms using adaptive small constraints."""
     n = (1 << k) - 1
     maps = set()
     nodes = 0
+    unsupported = False
+
+    unary_source_buckets = {}
+    unary_target_buckets = {}
+    for q in range(1, n + 1):
+        unary_source_buckets.setdefault(unary_source[q], []).append(q)
+        unary_target_buckets.setdefault(unary_target[q], []).append(q)
+
+    pair_source_buckets = [dict() for _ in range(n + 1)]
+    pair_target_buckets = [dict() for _ in range(n + 1)]
+    for q in range(1, n + 1):
+        for r in range(1, n + 1):
+            if q == r:
+                continue
+            pair_source_buckets[q].setdefault(binary_source[q][r], []).append(r)
+            pair_target_buckets[q].setdefault(binary_target[q][r], []).append(r)
 
     initial = paired_basis(k, initial_pairs)
     if initial is None:
-        return maps, nodes
+        return maps, nodes, True
     left, right = initial
     fixed_dimension = len(left).bit_length() - 1
 
     if not tables_agree(left, right, unary_source, unary_target,
                         binary_source, binary_target):
-        return maps, nodes
+        return maps, nodes, True
 
     def extend(left_basis, right_basis, dimension):
-        nonlocal nodes
+        nonlocal nodes, unsupported
+        if unsupported:
+            return
         nodes += 1
 
         if dimension == k:
@@ -126,54 +143,87 @@ def connected_sparse_search(k, relation_source, relation_target,
 
         source_span = set(left_basis[1:])
         target_span = set(right_basis[1:])
-        crossing = None
+        best = None
+
+        for d in range(1, n + 1):
+            if d in source_span:
+                continue
+            color = unary_source[d]
+            count = len(unary_source_buckets[color])
+            if count <= 5 and (best is None or count < best[0]):
+                best = (count, "unary", d, color)
+
         for q in sorted(source_span):
-            for r in sorted(relation_source[q]):
-                if r not in source_span:
-                    crossing = (q, r)
-                    break
-            if crossing is not None:
-                break
+            q_index = left_basis.index(q)
+            for r in range(1, n + 1):
+                if r in source_span:
+                    continue
+                label = binary_source[q][r]
+                count = len(pair_source_buckets[q][label])
+                if count <= 5 and (best is None or count < best[0]):
+                    best = (count, "pair", q, r, label, q_index)
 
-        if crossing is None:
-            raise AssertionError("connected relation has no edge across a proper subspace")
+        if best is None:
+            unsupported = True
+            return
 
-        q, r = crossing
-        q_index = left_basis.index(q)
-        q_target = right_basis[q_index]
-        new_source_basis_vector = q ^ r
-
-        for z in sorted(relation_target[q_target]):
-            new_target_basis_vector = q_target ^ z
-            if new_target_basis_vector in target_span:
-                continue
-            if unary_source[new_source_basis_vector] != unary_target[new_target_basis_vector]:
-                continue
-
-            new_left = left_basis + [
-                value ^ new_source_basis_vector for value in left_basis
-            ]
-            new_right = right_basis + [
-                value ^ new_target_basis_vector for value in right_basis
-            ]
-            if tables_agree(new_left, new_right, unary_source, unary_target,
-                            binary_source, binary_target):
-                extend(new_left, new_right, dimension + 1)
+        count = best[0]
+        if best[1] == "unary":
+            _, _, d, color = best
+            candidates = unary_target_buckets.get(color, [])
+            if len(candidates) != count:
+                return
+            for target_image in candidates:
+                if target_image in target_span:
+                    continue
+                new_left = left_basis + [value ^ d for value in left_basis]
+                new_right = right_basis + [value ^ target_image for value in right_basis]
+                if tables_agree(new_left, new_right, unary_source, unary_target,
+                                binary_source, binary_target):
+                    extend(new_left, new_right, dimension + 1)
+                    if unsupported:
+                        return
+        else:
+            _, _, q, r, label, q_index = best
+            q_target = right_basis[q_index]
+            candidates = pair_target_buckets[q_target].get(label, [])
+            if len(candidates) != count:
+                return
+            d = q ^ r
+            for z in candidates:
+                target_image = q_target ^ z
+                if target_image in target_span:
+                    continue
+                if unary_source[d] != unary_target[target_image]:
+                    continue
+                new_left = left_basis + [value ^ d for value in left_basis]
+                new_right = right_basis + [value ^ target_image for value in right_basis]
+                if tables_agree(new_left, new_right, unary_source, unary_target,
+                                binary_source, binary_target):
+                    extend(new_left, new_right, dimension + 1)
+                    if unsupported:
+                        return
 
     if fixed_dimension == 0:
         first_source_basis_vector = 1
-        for target_image in range(1, n + 1):
-            if unary_source[first_source_basis_vector] != unary_target[target_image]:
-                continue
+        color = unary_source[first_source_basis_vector]
+        candidates = unary_target_buckets.get(color, [])
+        if len(candidates) != len(unary_source_buckets[color]):
+            return maps, nodes, True
+        for target_image in candidates:
             start_left = [0, first_source_basis_vector]
             start_right = [0, target_image]
             if tables_agree(start_left, start_right, unary_source, unary_target,
                             binary_source, binary_target):
                 extend(start_left, start_right, 1)
+                if unsupported:
+                    return set(), nodes, False
     else:
         extend(left, right, fixed_dimension)
 
-    return maps, nodes
+    if unsupported:
+        return set(), nodes, False
+    return maps, nodes, True
 
 
 def brute_force_linear_transports(k, unary_source, unary_target,
@@ -278,10 +328,10 @@ def test_cycle_square_nonrigid():
     binary_source = binary_table(source_graph)
     binary_target = transform_binary_table(binary_source, target_relabel)
 
-    found, nodes = connected_sparse_search(
-        k, source_graph, target_graph,
-        unary_source, unary_target, binary_source, binary_target
+    found, nodes, complete = sparse_constraint_search(
+        k, unary_source, unary_target, binary_source, binary_target
     )
+    assert complete
     expected = brute_force_linear_transports(
         k, unary_source, unary_target, binary_source, binary_target
     )
@@ -289,21 +339,25 @@ def test_cycle_square_nonrigid():
     assert len(found) == 15
 
     fixed_pairs = [(1, target_relabel[1])]
-    found_fixed, _ = connected_sparse_search(
-        k, source_graph, target_graph,
-        unary_source, unary_target, binary_source, binary_target,
+    found_fixed, _, complete = sparse_constraint_search(
+        k, unary_source, unary_target, binary_source, binary_target,
         fixed_pairs
     )
+    assert complete
     expected_fixed = brute_force_linear_transports(
         k, unary_source, unary_target, binary_source, binary_target,
         fixed_pairs
     )
     assert found_fixed == expected_fixed
 
-    found_complement, _ = connected_sparse_search(
-        k, complement_graph(source_graph), complement_graph(target_graph),
-        unary_source, unary_target, binary_source, binary_target
+    dense_source = complement_graph(source_graph)
+    dense_target = complement_graph(target_graph)
+    dense_binary_source = binary_table(dense_source)
+    dense_binary_target = transform_binary_table(dense_binary_source, target_relabel)
+    found_complement, _, complete = sparse_constraint_search(
+        k, unary_source, unary_target, dense_binary_source, dense_binary_target
     )
+    assert complete
     assert found_complement == expected
     return len(found), nodes
 
@@ -322,10 +376,10 @@ def test_nonuniform_line_color_relation():
     binary_target = transform_binary_table(binary_source, target_relabel)
 
     # The sparse relation is the line-color=1 graph, not the constant adjacency field.
-    found, _ = connected_sparse_search(
-        k, source_graph, target_graph,
-        unary_source, unary_target, binary_source, binary_target
+    found, _, complete = sparse_constraint_search(
+        k, unary_source, unary_target, binary_source, binary_target
     )
+    assert complete
     expected = brute_force_linear_transports(
         k, unary_source, unary_target, binary_source, binary_target
     )
@@ -364,11 +418,43 @@ def test_rigid_linear_transport():
     return len(found)
 
 
+def test_disconnected_unique_pair_labels():
+    k = 3
+    n = (1 << k) - 1
+    target_relabel = map_from_basis((3, 5, 4), k)
+    unary_source = [None] + [0] * n
+    unary_target = [None] + [0] * n
+    binary_source = [[None] * (n + 1) for _ in range(n + 1)]
+    binary_target = [[None] * (n + 1) for _ in range(n + 1)]
+
+    for u in range(1, n + 1):
+        for v in range(u + 1, n + 1):
+            label = (u, v)
+            binary_source[u][v] = label
+            binary_source[v][u] = label
+            a, b = sorted((target_relabel[u], target_relabel[v]))
+            binary_target[a][b] = label
+            binary_target[b][a] = label
+
+    found, nodes, complete = sparse_constraint_search(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    expected = brute_force_linear_transports(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    assert complete
+    assert found == expected
+    assert len(found) == 1
+    return len(found), nodes
+
+
 if __name__ == "__main__":
     count, nodes = test_cycle_square_nonrigid()
     line_color_count = test_nonuniform_line_color_relation()
     rigid_count = test_rigid_linear_transport()
+    unique_count, unique_nodes = test_disconnected_unique_pair_labels()
     print(f"cycle-square: {count} linear transports, {nodes} search nodes")
     print(f"nonuniform line-color relation: {line_color_count} linear transports")
     print(f"rigid relabelled relation: {rigid_count} linear transport")
+    print(f"disconnected unique pair labels: {unique_count} linear transport, {unique_nodes} search nodes")
     print("all exhaustive checks passed")
