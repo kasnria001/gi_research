@@ -14,6 +14,10 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 
 For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
+## PointLine reference check
+
+Run `python3 experiments/pointline_sparse_basis.py` to compare the connected sparse basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, and nonuniform line-color examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation.
+
 ## Build the paper
 
 ~~~sh
