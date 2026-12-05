@@ -6,182 +6,97 @@
 \usepackage{tikz,needspace,float}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={Serial Graph Isomorphism with Certified Solvers},pdfauthor={kasnria001},pdfsubject={Deterministic algorithms and complexity of graph isomorphism}}
+\hypersetup{pdftitle={A Self-Contained Serial Graph Isomorphism Solver},pdfauthor={kasnria001}}
 \newtheorem{theorem}{Theorem}
 \newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{conjecture}[theorem]{Conjecture}
-\newcommand{\co}{\overline}
-\newcommand{\Aut}{\operatorname{Aut}}
-\newcommand{\GL}{\operatorname{GL}}
-\newcommand{\poly}{\operatorname{poly}}
 \newcommand{\Empty}{\textsc{Empty}}
 \newcommand{\Map}{\textsc{Map}}
-\newcommand{\Skip}{\textsc{Skip}}
-\newcommand{\Coset}{\textsc{Coset}}
+\newcommand{\poly}{\operatorname{poly}}
 \newcounter{algorithm}
 \newcommand{\algtitle}[2]{\par\medskip\Needspace{5\baselineskip}\refstepcounter{algorithm}\label{#1}\noindent\textbf{Algorithm \thealgorithm. #2}\par\nobreak\smallskip}
-\title{Serial Graph Isomorphism with Certified Solvers\\[4pt]
-  \large Pseudocode, Correctness, and Worst-Case Bounds}
+\title{A Self-Contained Serial Graph Isomorphism Solver\\[4pt]
+  \large Exact Cell Transport, Pinning, and Physical Reductions}
 \author{kasnria001}
 \date{December 5, 2026}
 
 \begin{document}
 \maketitle
+
 \begin{abstract}
-We specify a deterministic graph isomorphism algorithm that runs bounded general, structural, permutation-group, and strategy-search routines one at a time. Geometric budgets preserve the time bound of the fastest verified root plan within a constant factor. A positive answer is checked directly on the input. A negative answer must follow from a complete certified library call. In the explicit adjacency-bit model the worst-case time is at least quadratic and at most \(\exp(O((\log n)^2))\), using the general solver stated in the Hajiaghayi--JafariRaviz v2 preprint. The algorithm has faster provable termination paths on particular graph families, including point--line graphs on which a designated baseline routine enumerates \(\exp(\Theta((\log n)^2))\) candidates. We describe the reductions relating the full worst case to a restricted family of regular bipartite negative pairs. Recent refinements include a certified polynomial bound at the strict stable spectral endpoint and genuine size reductions for negative requests. The strict improvement to \(\exp(o((\log n)^2))\) and the stronger polynomial-time bound remain open for the full algorithm.
+We give a deterministic executable solver for graph isomorphism with vertex colors and prescribed pairs. It refines once per prepared request, contracts twins, and splits components after reversible color-rectangle changes. On a remaining pair it chooses between transporting individual adjacency tables with a retained stabilizer and pinning a vertex that forces an additional refinement split. Exact recognition gives parity rejection for a family of regular CFI-type graphs and solves the residual shear in binary point--line graphs by binary equations. Every positive answer lifts to a checked original bijection. The self-contained worst-case upper bound is \((n+2)^{O(1)}n^{\lfloor(n-1)/2\rfloor}\) on ordinary graphs of order \(n\), and bounded stable class sizes give polynomial time.
 \end{abstract}
 
-\noindent\textbf{Keywords.} Graph isomorphism, string isomorphism, deterministic algorithms, bit complexity.
+\section{Input and execution model}
+The input is a pair of symmetric zero-diagonal adjacency matrices, optional vertex colors, and a partial bijection of prescribed pairs. Give each prescribed pair a common fresh tag while retaining its original colors. Reject incompatible orders, color counts, or pins. Use common color names across the pair. A graph map is accepted after checking its bijectivity, augmented colors, and all unordered adjacency positions. The answer \(\Empty\) means no such map exists.
 
-\section{Introduction}
-A graph isomorphism is a bijection between the vertices of two graphs that preserves every adjacency bit. The same problem with colors or prescribed images arises naturally during search. We present a serial driver that runs each certified plan as a bounded call and retries the list with a larger budget as needed. It returns a concrete vertex map on a positive input and an exact decision on a negative input. Section~\ref{sec:flow} gives the control flow and main pseudocode. Appendix~\ref{sec:pseudocode} gives the supporting procedures. The companion specification identifies the fixed routines imported by reference and gives their entry conditions \cite{release,source}.
-
-The central quantity is the time to the first valid answer on a fixed input. A proof that a particular search is long may be compatible with fast termination of the complete driver. This distinction matters for the lower bounds below. We give two explicit quadratic examples and record which further bounds depend on parameters of the actual input or of an actual child request.
-
-\section{Inputs, outputs, and computation model}
-The input consists of two simple undirected graphs on \(n\) vertices, represented by their independent upper-triangle adjacency bits. The program verifies equality of graph orders, color multiplicities, and validity of any prescribed partial bijection. A prescribed pair receives a common fresh tag in addition to its old color. Compatible adjacency data is read sequentially into a compact cache. The model is deterministic multitape bit time. Large color names have an additional read and normalization cost. For ordinary graphs no summary fields are assumed.
-
-The graph routine returns \(\Empty\) or \(\Map(f)\). The string routine takes a finite position set \(\Omega\), a permutation group \(K\) on \(\Omega\) given by generators, and label functions \(x,y\). For the left action \((g x)(v)=x(g^{-1}v)\), put \(K_x=\{g\in K:gx=x\}\). The string routine returns \(\Empty\) or \(\Coset(g,K_x)\) with \(gx=y\). Each solver may withdraw with \(\Skip\) when its entry conditions fail. A child handle includes a continuation to a specific parent request. In particular a negative answer to a child with additional prescribed images rules out precisely those images. A structural routine can propagate a negative answer when its soundness and coverage conditions establish a root rejection.
+We count deterministic bit operations on explicit data. The implementation uses the Python standard library. The companion specification gives the exact local operations, including permutation storage and elimination over \(\mathbb F_2\) \cite{implementation}. All choices have fixed orders on the input indices.
 
 \input{flow}
 
-\section{Correctness and termination}
-\begin{theorem}\label{thm:correct}
-Under the contracts of the fixed library, the algorithm terminates and correctly returns either a graph isomorphism or an exact nonisomorphism decision, including with colors and prescribed pairs.
-\end{theorem}
-\begin{proof}
-A vertex permutation preserves the graph and its fixed colors exactly when it transports the string of vertex colors and unordered-pair adjacency bits. Joint refinement assigns equal names to matched vertices at every round. After alignment by a bijection between corresponding stable classes, the possible maps lie in the aligned product of symmetric groups. This gives a complete restriction for the refinement branch.
+\section{Shared preparation and shrinking requests}\label{sec:shrink}
 
-For a string request, every member of \(K\) fixes the coarsest \(K\)-invariant refinement of the source color partition as a partition. An image of \(x\) remains constant on its classes. Pulling the compressed transporter back along the induced action therefore gives the full original transporter. A restriction to one orbit or a necessary equivariant feature also gives an induced action. If the current candidate set is \(gL\) and the full transporter for that observation lifts to \(hL'\) in \(L\), the remaining candidates are exactly \(ghL'\) for the constraints imposed so far. After all necessary features, an exact call on the original strings enforces the remaining constraints. In orbit enumeration, maintain \(h_s x=s\) for each visited string. The elements \(h_t^{-1}ah_s\) for generator edges \(s\to t\) generate the full stabilizer by Schreier's lemma. Exploring the whole orbit determines whether \(y\) occurs. These rules give complete cosets, including kernels of induced group actions. The inherited solver can therefore substitute an exact answer at a suspended recursive call without changing that call's semantics.
+\paragraph{Refinement.}
+Assign a common name to each signature consisting of the old color and the vector of neighbor counts by current color. A true isomorphism preserves these signatures. Unequal multiplicities reject. Repeat until the number of classes stops growing. The old name remains a coordinate, so stable classes never coalesce. A first candidate pairs the vertices of each shared class in index order. If this candidate fails and all classes are singletons, every possible map has been checked.
 
-A genuine graph isomorphism induces a bijection of the connected components. If the complement is disconnected, it also induces a bijection of the complement components. Between children of a union there are no edges. Between children of a join all possible edges are present. Hence common bottom-up leaf and node types characterize isomorphism of the decomposition trees, and compatible leaf maps combine to a full graph map.
+\paragraph{Twin quotient.}
+Equal-color vertices are twins when their bits to all vertices outside the pair agree. Open-neighborhood rows coincide for nonadjacent twins and closed-neighborhood rows coincide for adjacent twins. No vertex can have both kinds, since that would require opposite bits between the two other vertices. These row equalities therefore compute the maximal twin blocks. Each block is a clique or independent set, and entries between two blocks are constant. Label a quotient vertex by its old color, block size, and internal adjacency bit. A quotient map preserves the block data, so it lifts by pairing ordered members. A true original map induces such a quotient map.
 
-For a recognized binary point--line graph, a line through distinct nonzero vectors contains their sum. Every isomorphism extends by \(0\mapsto0\) to a linear map and induces the corresponding private-point permutation. After preserving a prescribed span, the remaining invertible maps have an arbitrary invertible quotient block and a shear block. Each complete quotient case is checked with the full shear group on all original constraints. If a spanning cycle is present, the image of one oriented cycle edge fixes the cycle map and hence the linear map on the entire space. The algorithm tries all such images. Both rejection rules are exhaustive under their entry conditions.
+\paragraph{Components.}
+Consider the graph, its complement when connected, and the view obtained by flipping dense stable-color rectangles. For the last view flip a color pair only when strictly more than half its available bits are one, ignoring the diagonal. Apply the same flips to both graphs. The flipped positions are a union of full color-pair domains, so a color-preserving map in the view is precisely a map in the original graph. Use the view with the smallest largest source component when it yields a strict split. Within equal color inventories, compare each source component with unused targets until finding a match. Greedy removal is valid because any two successful targets are isomorphic to each other. The union of the witnesses maps all edges and nonedges in the component view. Undoing its flips restores the parent comparison.
 
-Every imported routine can reject only under its documented exactness conditions. The controlled interpreter cannot create a trusted negative flag. Positive proposals from all sources must pass the same original-data check. The baseline is complete. Each bounded trial terminates, and a budget large enough for the baseline eventually occurs. Hence the root program terminates with a correct answer.
-\end{proof}
-
-\section{Bit time}
-Let \(P(I)\) be common preparation. Write \(t_j(I)\) for the elementary steps of original plan \(j\) through its first accepted root answer, including startup, recursion, lifting, and verification. Set \(t_j(I)=\infty\) if the plan has no accepted answer.
-
-\begin{proposition}\label{prop:serial}
-On any request reaching the solver loop, the serial algorithm takes
+\section{Exact comparison of the remainder}\label{sec:exact}
+Let \(s\) be the order of the current request, \(c\) the number of stable classes, \(h\) the largest class size, and \(h_2\) the second largest size or zero. We use the bounds
 \[
-T_{\rm serial}(I)=\Theta\bigl(P(I)+\min_j t_j(I)\bigr).
+ B=(h!\,h_2!)^2,\qquad H=h^{\lfloor(s-c)/2\rfloor}
 \]
-A legal strategy with \(q\) program bits that succeeds in \(s\) interpreter steps gives an upper bound \(P(I)+(2^{2q}(s+1))^{O(1)}\).
-\end{proposition}
-\begin{proof}
-The inner call order of each plan is preserved, so a successful trial executes a prefix of its original computation and takes at least \(t=\min_j t_j(I)\) steps. The first power of two at least \(t\) is at most \(2t\). There are a fixed number of plans and the geometric sum of the preceding budgets is \(O(t)\). A binary countdown on an additional tape has amortized constant cost per step. Starting the countdown for budget \(2^k\) takes \(O(k+1)\) time. Each trial reuses the immutable cache, rewinds only the visited read positions, and clears only its touched work region, in time linear in the budget. This gives the claimed bound on the fixed multitape implementation. Every cost of the inner choices is already included in the trial. In particular the cache argument for successful same-group recursion applies within that trial.
+to select one exact procedure. A recognized point--line request uses its cheaper proved bound when applicable. The small-class terminal with \(h\le 2\) always takes polynomial time.
 
-For the strategy estimate, stage \(m\) assigns a program of length \(q\) up to \(2^{m-2q-1}\) steps if \(2q+1\le m\). The total budget is at most \(2^m\sum_{q\ge0}2^{-q-1}=2^m\). Stage \(2q+1+\lceil\log_2(s+1)\rceil\) suffices. Enumeration, interpreter setup, verification, and resetting the trials are charged, and the fixed simulation overhead yields the stated polynomial. The root bound applies to the resulting F plan.
-\end{proof}
+\paragraph{Transporting one table at a time.}
+Write \(g\) for the current classwise alignment and \(K\) for the remaining source group. Start \(K\) with the adjacent transpositions of each class. For a pair of classes take its ordered adjacency table \(x\) and compare against the target table pulled back by \(g\). A permutation acts on the table by pulling its two indices back by the inverse map. Traverse the orbit of \(x\) in a queue. For each reached table \(s'\) retain \(h_{s'}\) satisfying \(h_{s'}x=s'\), starting with the identity at \(x\). If \(a\) sends \(s'\) to \(t'\), a new representative is \(a h_{s'}\). The elements \(h_{t'}^{-1}a h_{s'}\) fix \(x\); they generate its full stabilizer in \(K\). Indeed any word returning \(x\) to itself factors into these elements along its successive tables. Words in the given generators suffice because a finite permutation's inverse is one of its powers. If the target occurs at \(h x\), replace \(g\) by \(gh\) and \(K\) by that stabilizer. The invariant is that \(gK\) consists of all permitted maps through the previous tables. A missing target rejects. At the last table any representative suffices.
 
-The reference root scheduler has the same cost up to constants, on the same inputs and with the same plans \cite{reference}. Thus the existing branch-specific and restricted-family bounds transfer, with the original conditions. The lower bounds from compulsory queries also apply directly.
+A generator list is reduced as it is produced. Scan an incoming permutation along the ordered vertices, looking for its first nonfixed position. A stored permutation with the same first position and image can be divided out on the left, increasing the fixed prefix. Otherwise put the current permutation in that slot and stop. This leaves at most \(s^2\) generators and preserves the generated group, since each division uses a stored generator and the resulting remainder retains the original generator as a word in the new list.
 
-\begin{theorem}\label{thm:bounds}
-Let \(W(n)\) be the worst bit time of the full program on ordinary \(n\)-vertex inputs. With the general solver of \cite[Theorem 1.1, Corollary 1.2, and Proposition 7.2]{hj}, we have
-\[
-\Omega(n^2)\le W(n)\le \exp(O((\log(n+2))^2)).
-\]
-In the explicit adjacency-bit model the worst number of distinct input queries is exactly \(n(n-1)\).
-\end{theorem}
-\begin{proof}
-The baseline takes the graph or complement with smaller maximum degree when the two degree multisets match. Its call takes \(\exp(O(\log(n+2)\log(d+2)))\) time, apart from polynomial overhead, for maximum degree \(d\). For colored or pinned inputs, the unrestricted string baseline uses \(n+\binom{n}{2}\) positions. Its squared logarithm has the same order. Proposition~\ref{prop:serial} preserves this upper bound. For two edgeless graphs, changing any unseen adjacency bit turns an affirmative instance into a negative one with the same query transcript. All bits must therefore be read. The compact scan attains the query bound, and the edgeless driver finishes in \(\Theta(n^2)\) bit time on those inputs.
-\end{proof}
-
-\paragraph{Parameterized bounds.}
-If stable refinement leaves classes of maximum size \(h\), the restricted string routine in \cite[Theorem 1.3]{hj} gives \(\poly(n)\exp(O(\log(n+2)\log(h+2)))\). If the maximum leaf order of union/join decomposition is \(b\), the branch takes \(\poly(n)\exp(O(\log^2(b+2)))\), because it uses \(O(n^2)\) leaf comparisons. For the point--line branch with a \(t\)-dimensional residual quotient, there are at most \(2^{t^2}\) quotient matrices. For each one, the allowable adjustment is a coset of an elementary abelian \(2\)-group and the restricted string call takes polynomial time. The table and derivations in the companion analysis also cover pinning costs, same-group recursion, distance-eight negatives, the single-exception class, and the equality subclass \cite{release,source}.
-
-\paragraph{An explicit negative quadratic family.}
-Replace each vertex of \(C_5\) by an independent set of size \(m\) and each cycle edge by a complete join. In the target add one edge inside one chosen set. Both graphs and their complements are connected. Adding an edge in any position inside the chosen source set gives an isomorphic target copy. Each such position must be queried on the original negative pair. This gives \(\Omega(m^2)\) queries even apart from the compulsory scan. The compact degree-multiset test takes \(O(n^2)\) bit operations and rejects here, so \(T=\Theta(n^2)\) on this family. The same bound can hold with matching degree multisets by using explicit families whose degree-based neighbor counts disagree after a constant number of joint refinement rounds \cite{source}.
-
-\paragraph{A baseline enumeration family.}
-Take all nonzero vectors of \(\mathbb F_2^k\), the lines \(\{u,v,u+v\}\), a root adjacent to all lines, and a private vertex for each vector. Put exactly one extra edge between private vertices. The source analysis of the baseline's full-coset route on these graphs gives an actual enumeration of \(\GL_k(2)\), whose order is
-\[
-|\GL_k(2)|=2^{k^2}\prod_{i=1}^k(1-2^{-i}).
-\]
-Here \(n=2^{\Theta(k)}\). In the full program a positive comparison with this decoration is solved by aligning the two endpoints and extending them to bases. Recognition and verification are polynomial. The two costs arise on the same family \cite{source}.
-
-\section{Restricted negatives and the full worst case}
-Here distance means the minimum number of differing unordered adjacency bits over vertex relabelings. The source construction \(R\) maps a bottom graph with \(n\) vertices to a regular bipartite prime graph of order \(32n+128\). To describe it, add three universal vertices, write \(B\) for the new adjacency matrix, set \(p=n+3\), \(u=8p+8\), and form
-\[
-M=\begin{pmatrix}B&I_p\\ I_p&I_p\end{pmatrix}\oplus I_{u-2p}.
-\]
-The two sides of the bipartition each have vertices \((i,a)\) for \(1\le i\le u\) and \(a\in\{0,1\}\). Join opposite sides at \((i,a)\) and \((j,b)\) when \(a\oplus b=M_{ij}\). Shared-neighbor counts recover the two sign classes in each part. The sparse block recovers \(M\), and the degree-two intermediate paths in this block synchronize the top row and column indices. This restores the bottom graph up to isomorphism. The construction preserves maps by synchronized relabeling.
-
-For this encoding, a nonzero distance below sixteen is exactly eight and corresponds to one bottom-edge insertion or deletion. At distance sixteen the bottom edit distance is two. In the subclass with one exceptional bottom vertex, let \(d\) be the common degree of other vertices, and let \(\lambda,\mu\) be the constant counts of neighbors in the exceptional vertex's neighborhood for vertices inside and outside that neighborhood, respectively. The equality subclass has walk rank three, \(\lambda=0\), and \(2\mu=d+1\). Its bottom graphs are prime and connected in both the graph and its complement, with linear vertex connectivity in the encoded construction \cite{source}.
-
-Let \(A(n)\) be the worst clock through order \(n\) on ordinary inputs and \(D_{\rm eq}(N)\) the envelope on these equality negatives through physical order \(N\). The source reduction proves that for an absolute constant \(C\),
-\[
-D_{\rm eq}(n)\le \max(1,A(n)),\qquad
- A(n)\le (n+2+D_{\rm eq}(6144n+84704))^C.
-\]
-For a negative comparison the source encodes the two payload graphs into three half-regular cross-group tables with three anchors. A distinguished leaf moved between two reference components records which payload must be transported. The two encodings are isomorphic exactly when the payloads are. On a negative pair the encoded comparison is a real component-type request in the trusted library and its failure propagates to the parent. For positive inputs, tentative pairs are tested via an ordinary graph encoding with nine extra vertices. A cutoff that rejects all unextendible tentative pairs suffices for witness recovery. The procedure increases that cutoff until a complete map passes original verification. The fixed polynomial overhead preserves both polynomial and sub-log-square-exponent bounds \cite{source}.
-
-\paragraph{Two limits of the equality reduction.}
-First, if the three tables have maximum per-row and per-column error \(e\) from optimized XOR predictions, the encoded input has a bound \(N^{O(1+\log(e+2))}\). Below one quarter of a table width, row distance recovers relative row signs and column majority gives the remaining signs. Preserving sign colors and the remaining exceptions preserves the original tables. The exception graph has maximum degree \(2e\) before adding constant-size color markers. Examples with linear \(e\) remain in the equality class.
-
-Second, after removing the edges among vertices in no triangle, the two bottom graphs have a common graph \(K\). At sufficiently large order, the set of vertices in no triangle has size at most five. If an ordinary vertex belongs to this set, its two \(k\)-element neighbor sets in the other two groups form a zero rectangle. Regularity then forces the table between those groups to split into two complete bipartite blocks. Two such split tables would give twins in their common group, contrary to primeness. There are at most two ordinary vertices with distinct zero rectangles. This yields the bound of five including the three anchors. The exceptional vertex marks which internal edges to restore. Thus the residual test is whether an automorphism of \(K\) moves one specified vertex to another. In one family with exactly three anchors, the possible exchange of two anchors represents arbitrary graph isomorphism. Bounding the number of anchors alone therefore leaves the extension problem \cite{source}.
-
-\paragraph{Preselected rejection scripts.}
-Write \(b_*(I)\) for the least common bound on a successful F script's length and on its trusted execution time. A polynomial bound throughout the equality subclass would imply that ordinary graph nonisomorphism is in NP. Guess a script for the encoded pair and verify by running the controlled interpreter within the bound. On the explicit equality family obtained from an empty and a one-edge payload, every preselected script still needs \(\Omega(N^2)\) steps. Adding each possible payload edge in turn gives a positive instance, and their differing physical coordinates have pairwise disjoint supports. A successful script must read each support. This bounds the proof budget in the compact cache model, and fixed-width counting gives a polynomial path on the same family. The proof budget and the full search time both have open polynomial-versus-superpolynomial behavior \cite{source}.
+\paragraph{Pinning with refinement progress.}
+Compare the first row in each class to each other row of that class, ignoring the two entries at those vertices. If the rows differ at a vertex \(w\), equitability forces \(w\)'s class to have size at least two. Pin \(w\) to each target of that color in turn, using a fresh common color and joint refinement. A surviving child gains one class from the pin and at least one further class because the two original rows disagree at the new singleton. The search enumerates no more than \(h\) children per node and reaches depth at most \(\lfloor(s-c)/2\rfloor\). If there is no usable position, every class consists of twins. Then every color-preserving permutation of the source is an automorphism, and a failed arbitrary alignment is an exact rejection. Thus exhaustion is sound for both positive and negative inputs.
 
 \input{recent}
 
-\section{Comparison and open bounds}
-\begin{center}
-\begin{tabular}{@{}p{.42\linewidth}p{.29\linewidth}p{.19\linewidth}@{}}
-\toprule
-Source & General upper bound & Status \\
-\midrule
-Babai \cite{babai} & \(\exp((\log n)^{O(1)})\) & STOC result \\
-Helfgott, Bajpai and Dona \cite{hbd} & \(\exp(O((\log n)^3))\) & Explicit analysis \\
-Hajiaghayi and JafariRaviz \cite{hj} & \(\exp(O((\log n)^2))\) & arXiv preprint v2 \\
-This paper & \(\exp(O((\log n)^2))\) & Inherited from v2 \\
-\bottomrule
-\end{tabular}
-\end{center}
-The v2 bound was the strongest general deterministic upper bound located in the sources reviewed for this release. Its abstract, version history, and theorem statements were checked on December 3, 2026, together with recent arXiv title results. Our upper bound invokes that preprint. The scope of the proven improvement is the per-input or intra-recursion cost in the stated cases. A faster uniform exponent than the v2 bound and a matching square-log-exponent lower bound are unresolved.
+\section{Bit complexity}
+\begin{theorem}
+For ordinary graphs the exact worst-case number of independent adjacency queries is \(n(n-1)\). The self-contained worst-case bit time satisfies, for \(n\ge1\),
+\[
+ \Omega(n^2)\ \le\ W(n)\ \le\ (n+2)^{O(1)}n^{\lfloor(n-1)/2\rfloor}.
+\]
+A uniform bound on the maximum size of a stable color class gives polynomial time.
+\end{theorem}
+\begin{proof}
+The scan reads all independent bits. On two edgeless graphs a flipped unseen bit would change the correct answer without changing the transcript, proving the query lower bound. The edgeless cases terminate after the compact scan and alignment.
 
-\begin{conjecture}[Sub-log-square exponent]
-For the full program, \(W(n)\le \exp(o((\log n)^2))\).
-\end{conjecture}
-\begin{conjecture}[Polynomial worst case]
-The full worst-case time satisfies \(W(n)=n^{O(1)}\).
-\end{conjecture}
-The polynomial conjecture implies the sub-log-square conjecture. A superpolynomial worst case could satisfy the first, for instance at growth \(\exp((\log n)^{3/2})\). The examples here establish explicit lower bounds for some branches and quadratic time for the full program on specific inputs. They leave both conjectures open.
+On a pair of color classes of sizes \(a,b\), at most \(a!\,b!\) tables can occur. A diagonal block has at most \(a!\), since the same permutation acts on both axes. A table supplies only polynomially many elementary generator operations and a bit string of polynomial length. Reached bit strings are stored in a binary trie. On sequential tapes even scanning the orbit records at each lookup costs at most a polynomial factor times the square of the number of states. Thus \(B\) bounds the multiplier over all class pairs. The pinning multiplier is \(H\) by the depth and branching bounds. Point--line recognition performs polynomial work before the residual comparison, whose multiplier is checked against \(\min(B,H)\).
+
+Every child from a shrinking reduction has strictly smaller order. At a component split with source sizes \(a_i\) and target sizes \(b_j\), the total of the squares of the child orders is at most \(\sum_{i,j}a_i b_j=s^2\), since each ordered pair of equal size is compared at most once. With a single quotient child the same inequality holds. Therefore the sum of the squares of the orders at any depth is at most \(n^2\), over at most \(n+1\) depths. Polynomial preparation and lifting multiply at most the largest terminal bound. The general choice gives multiplier at most \(H\le n^{\lfloor(n-1)/2\rfloor}\). The small-class terminal has constant table-orbit bound. Class sizes never increase in a smaller comparison because child colors retain the previous names, so bounded \(h\) gives a polynomial bound throughout. In fact \(h=O(\log n/\log\log n)\) also gives a polynomial by the factorial bound.
+\end{proof}
+
+\section{Relation to research baselines}
+The earlier composition had a square-log-exponent upper bound based on the external general solver in the Hajiaghayi--JafariRaviz v2 preprint \cite{hj,archive}. Its restricted-negative reductions, conditional spectral bounds, and proof-search analysis describe that composition and remain in the archived version \cite{archive,source}. The present implementation has the self-contained bound proved above. Improving that bound to quasipolynomial or polynomial time for all inputs remains open for this implementation. The reduction and transporter proofs give their faster conclusions on the stated input families.
 
 \begin{thebibliography}{9}
-\bibitem{babai}
-L. Babai. Graph isomorphism in quasipolynomial time.
-In \emph{Proceedings of STOC}, pp.~684--697, 2016.
-\href{https://doi.org/10.1145/2897518.2897542}{doi:10.1145/2897518.2897542}.
-\bibitem{hbd}
-H. A. Helfgott, J. Bajpai, and D. Dona.
-Graph isomorphisms in quasi-polynomial time.
-\href{https://arxiv.org/abs/1710.04574}{arXiv:1710.04574}, 2017.
+\bibitem{implementation}
+kasnria001. \emph{Graph Isomorphism Research}. Executable solver and full algorithm specification, 2026.
+\href{https://github.com/kasnria001/gi_research}{Repository}.
+\bibitem{archive}
+kasnria001. \emph{Serial Graph Isomorphism with Certified Solvers}. Reference implementation specification and proofs at commit \texttt{781f41b}, 2026.
+\href{https://github.com/kasnria001/gi_research/tree/781f41b2b5979ce405cefdd448522efd9dad8a9b}{Archived version}.
 \bibitem{hj}
 M. Hajiaghayi and M. JafariRaviz.
 Deterministic \(n^{O(\log n)}\) graph isomorphism algorithm via inherited decompositions.
-\href{https://arxiv.org/abs/2611.01399v2}{arXiv:2611.01399v2}, November 10, 2026.
+\href{https://arxiv.org/abs/2611.01399v2}{arXiv:2611.01399v2}, 2026.
 \bibitem{source}
-kasnria001. \emph{Graph isomorphism research notes and algorithms}.
-Source snapshot at commit \texttt{28470cf}, 2026.
-\href{https://github.com/kasnria001/gi_algorithm/tree/28470cf85f2da2b67a808cf3fd5d8c31d93408c}{Source repository}.
-\bibitem{reference}
-kasnria001. \emph{Graph Isomorphism Research}, reference algorithm and analyses at commit \texttt{529c883}, 2026.
-\href{https://github.com/kasnria001/gi_research/tree/529c883b95ff107387c0559982b8b6df73a72112}{Reference specification}.
-\bibitem{recent}
-kasnria001. \emph{Graph isomorphism research notes and algorithms}, rounds 267--272 and associated proof notes at commit \texttt{2895156}, 2026.
-\href{https://github.com/kasnria001/gi_algorithm/tree/28951564b60baf7cd959b5adaa677084bdbaae3d}{Updated source repository}.
-\bibitem{release}
-kasnria001. \emph{Graph Isomorphism Research}. Companion algorithm specification, subroutine references, and complexity analysis, 2026.
-\href{https://github.com/kasnria001/gi_research}{Companion repository}.
+kasnria001. \emph{Graph isomorphism research notes and algorithms}. Source snapshot at commit \texttt{2895156}, 2026.
+\href{https://github.com/kasnria001/gi_algorithm/tree/28951564b60baf7cd959b5adaa677084bdbaae3d}{Source repository}.
 \end{thebibliography}
 
 \clearpage
 \appendix
-\fontsize{10}{11.5}\selectfont
 \input{algorithms}
 \end{document}

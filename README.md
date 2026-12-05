@@ -1,38 +1,41 @@
 # Graph Isomorphism Research
 
-**Research conjecture.** We conjecture that this algorithm solves graph isomorphism in polynomial worst-case time.
+This repository contains a self-contained deterministic solver for finite simple graph isomorphism. It takes simple adjacency matrices, optional vertex colors, and prescribed pairs. It returns a checked bijection or an exact rejection. The code runs with Python 3.10 or later and the standard library.
 
-This repository documents a deterministic algorithm for graph isomorphism. It runs bounded solver calls one at a time with geometrically increasing budgets. The solver list includes a general solver, color refinement, permutation-group routines, structural reductions, and a controlled search over strategies. On a positive input it returns an explicit vertex bijection. On a negative input it returns an exact nonisomorphism decision.
+~~~sh
+python3 gi.py <<'JSON'
+{"x": [[0, 1], [1, 0]], "y": [[0, 1], [1, 0]]}
+JSON
+~~~
+
+The response is a JSON object with an `isomorphic` boolean and a `map` array. Array entry `i` gives the target vertex for source vertex `i`. A negative result has `"map": null`. To specify colors, add `colors_x` and `colors_y` arrays of integers or strings. To require vertex 0 to map to vertex 1, add `"pins": [[0, 1]]`. Indices start at zero.
 
 | Document | Contents |
 | --- | --- |
-| [Research paper](paper/gi-research.pdf) | Preprint with a flowchart and serial driver in Section 3, plus correctness, complexity, and recent certified reductions |
-| [Complete pseudocode](docs/algorithm.md) | Inputs and outputs, bounded trials, recursive calls, and the trusted subroutine interface |
-| [Complexity analysis](docs/complexity.md) | General, parameterized, and restricted-input bounds, with explicit lower-bound examples |
-| [Subroutine references](docs/library.md) | Fixed versions, entry conditions, and source references for imported subroutines |
-| [LaTeX source](paper/main.tex) | Source for the paper, the main algorithm, and the supporting pseudocode in Appendix A |
+| [Research paper](paper/gi-research.pdf) | Serial control flow, correctness, and proved complexity bounds |
+| [Complete algorithm](docs/algorithm.md) | Each reduction, exact comparison, and witness lift |
+| [Complexity analysis](docs/complexity.md) | Worst-case bound, parameterized bounds, and parity-cloud example |
+| [Local operations and research references](docs/library.md) | Permutation generators, linear equations, and links to earlier proofs |
 
 ## What is proved
 
-For two $n$-vertex graphs given as explicit adjacency bits, let $W(n)$ be the worst-case bit time of the full algorithm, including input preparation and the first verified answer. The current results are
+The workflow shares colors and adjacency data between phases, shrinks verified twin and component structures, then selects one exact comparison. A class-pair search retains the full stabilizer of every completed table. The alternate search individualizes only vertices that force a further color split. On recognized parity-cloud inputs, unequal total parity gives a polynomial-time rejection. Binary point–line graphs have a separate coordinate reduction that handles the shear by solving equations.
 
-~~~math
-\Omega(n^2)\ \le\ W(n)\ \le\ \exp\!\bigl(O((\log(n+2))^2)\bigr).
+For ordinary graphs the self-contained worst-case bound is $\Omega(n^2)\le W(n)\le (n+2)^{O(1)}n^{\lfloor(n-1)/2\rfloor}$ for $n\ge1$. Bounded stable class sizes give polynomial time. The former quasipolynomial bound used an external general solver and is recorded in the [archived analysis](https://github.com/kasnria001/gi_research/blob/781f41b2b5979ce405cefdd448522efd9dad8a9b/docs/complexity.md).
+
+## Verify and build
+
+Run the solver tests from the repository root.
+
+~~~sh
+python3 -m unittest -v
 ~~~
 
-The upper bound uses the general solver stated in the Hajiaghayi–JafariRaviz v2 preprint cited in the original project. The quadratic lower bound is realized by explicit inputs. The full algorithm takes polynomial time on several concrete families, including some that make a particular branch enumerate $\exp(\Theta((\log n)^2))$ candidates.
-
-**Open conjectures.** The target is the uniform bound $W(n)\le \exp(o((\log n)^2))$. The stronger conjecture is $W(n)=n^{O(1)}$. Both remain unproved, and no superpolynomial lower bound for the full algorithm is known. The full algorithm matches the strongest general worst-case upper bound used in this project. Its proven improvements over that solver concern particular inputs and internal calls. The [complexity analysis](docs/complexity.md#comparison-with-prior-work) records sources, publication status, and the scope of the comparison.
-
-The latest incorporated research proves polynomial time when the source adjacency spectrum on the stable zero-sum space is strictly above $-2$, or has only a fixed total multiplicity at or below $-2$. It also proves a size reduction for negative sources with linear-size alternating composition factors. The [complexity analysis](docs/complexity.md#recent-certified-bounds-and-reductions) states the hypotheses and the cost of the remaining comparisons.
-
-## Build the paper
-
-From the repository root, run the following with a standard TeX Live installation and `latexmk`.
+Build the paper with TeX Live and `latexmk`.
 
 ~~~sh
 cd paper
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 ~~~
 
-The command generates `paper/main.pdf`. The checked-in PDF is [gi-research.pdf](paper/gi-research.pdf). The manuscript is formatted for preprint distribution. Author attribution is **kasnria001**.
+The command generates `paper/main.pdf`. The checked-in version is [gi-research.pdf](paper/gi-research.pdf).

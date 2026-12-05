@@ -1,245 +1,128 @@
 # Complete algorithm
 
-**Input.** Two finite simple undirected graphs $X,Y$, each with explicit independent adjacency bits. Optional data consist of jointly named vertex colors and a partial bijection of prescribed pairs. A vertex numbering gives a deterministic iteration order. A pin is encoded by augmenting the two old colors with the same fresh name.
+The solver in [gi.py](../gi.py) and [point_line.py](../point_line.py) runs on Python 3.10 or later with the standard library. The two files contain the complete control flow, permutation operations, and binary elimination. All vertex numbers start at zero. The result is either EMPTY or an ordered list $f$ with $f[u]$ the image of vertex $u$.
 
-**Output.** EMPTY, or MAP($f$) where $f$ is a bijection preserving adjacency, nonadjacency, original colors, and prescribed pairs. Recursive string requests instead return EMPTY or a complete left coset $gK$ of source permutations. SKIP withdraws a branch. A handle for a recursive request stores the input, a parent continuation, and the requested answer kind. All subroutines use the versions in the [fixed library](library.md).
+## 1. Input and joint refinement
 
-## Algorithm 1. Serial graph isomorphism
+Read two symmetric zero-diagonal adjacency matrices. Reject different orders or contradictory pins. A pin assigns the same additional tag on both sides and keeps each original color. All other vertices get tag zero. Give identical tuples the same integer name using one table for the two graphs.
 
-~~~text
-procedure GRAPH-ISOMORPHISM(X, Y, colors, pins)
-    if the orders differ or the pins are not a color-compatible partial bijection:
-        return EMPTY
-    augment colors with the prescribed pairs
-    if the augmented color multiplicities differ:
-        return EMPTY
-    read each independent adjacency bit once into a compact cache
-    if both graphs are edgeless:
-        return MAP(pair vertices in order within each common color)
-    request ← the prepared graph pair and its augmented colors
-    plans ← [BASELINE, REFINEMENT, ROOT-LIBRARY, INHERITED-SOLVER,
-             POINT-LINE, STRATEGIES, DECOMPOSE(strategies = true)]
-    for budget ← 1, 2, 4, 8, …:
-        for plan in plans:
-            outcome ← RUN-BOUNDED(plan, request, budget)
-            if outcome is a certified root EMPTY or a verified root MAP:
-                return outcome
+To refine, form the signature of each vertex from its old name and a vector of neighbor counts, one entry per current name. Rename the signatures jointly. Reject unequal name multiplicities. Iterate until the number of names stops growing. Because each signature includes its old name, every change before the final round splits a class. A color-preserving isomorphism preserves every new name.
 
-procedure RUN-BOUNDED(plan, request, budget)
-    start the plan on the shared read-only cache with fresh private state
-    execute at most budget elementary steps of the plan
-    if a certified root EMPTY or a verified root MAP was reached:
-        return that answer
-    discard private state and signal an unfinished or withdrawn attempt
-~~~
+To align classes, pair equal-color vertices in their input order. To verify an alignment, check that it is a permutation, has equal augmented colors at each pair, and agrees on all unordered adjacency positions.
 
-Each trial runs on one control stack to an answer, withdrawal, or timeout before the next trial starts. Its budget includes initialization, traversal of the input cache, every child, lifting, and original-input verification. A complete coset returned to the root contributes a candidate representative, which must pass the same graph-map verification. A failed map check follows the plan's continuation. An unfinished attempt, a withdrawal, and an exact rejection of a strictly constrained child each have their own meaning. Only an exact answer for the root request can end the driver.
-
-### Reference semantics inside a plan
-
-The inner call semantics are fixed by the [previous specification](https://github.com/kasnria001/gi_research/blob/5f9d9e9be4af22a7b8081ce87935328bdb30e18d/docs/algorithm.md). This preserves the actual answers seen by subsequent recursive calls, including coset representatives and their generator lists. In the reference semantics a graph child uses the same ordered menu as the former `GRAPH` with its requested split and strategy flags. An inner `CHOOSE` is a serial subroutine over configurations. It uses the former fixed elementary-step order to choose between alternatives for the same request.
+## 2. Serial comparison
 
 ~~~text
-procedure REFERENCE-GRAPH(request, split, strategies)
-    plans ← [BASELINE, REFINEMENT, ROOT-LIBRARY, INHERITED-SOLVER, POINT-LINE]
-    if strategies: append STRATEGIES to plans
-    if split: append DECOMPOSE with the same strategies flag to plans
-    return CHOOSE(plans, witness, request)
+COMPARE(X, Y):
+    reject unequal orders, color multiplicities, or degree multisets
+    if both graphs are edgeless: return the alignment by color
+    jointly refine the colors, rejecting a multiplicity mismatch
+    form the alignment by stable color
+    if the alignment verifies: return it
+    if all classes are singletons: return EMPTY
 
-procedure CHOOSE(alternatives, need, request)
-    create a private ordered table of alternative configurations
-    while a configuration is live:
-        select the next live configuration in cyclic order
-        apply its next elementary transition
-        retire it if it withdraws
-        if it returns a certified EMPTY for request: return EMPTY
-        if need = coset and it returns a complete COSET for request:
-            return that COSET
-        if need = witness and the transition finishes a valid map check:
-            return MAP(the verified map)
-        if need = witness and it proposes a map or a coset representative:
-            set that configuration's continuation to check the candidate
-    return SKIP
+    compute same-color twin blocks on both sides
+    if block counts differ: return EMPTY
+    if a quotient is smaller:
+        compare the two twin quotients
+        return EMPTY or lift the quotient map by pairing block members in order
+
+    find the best strict component split of the source from Section 3
+    if a split was found:
+        compare and match components in that representation, then lift
+
+    if the largest class has size at most two:
+        return CELL-TRANSPORT on the stable class pairs
+
+    try to recognize the parity-cloud representation of Section 5
+    if the source passed:
+        reject a failed target recognition or different total parity
+        if exactly one side is monochromatic within every cloud: return EMPTY
+        if both sides are monochromatic within every cloud:
+            compare the colored quotient graphs and lift by edge flips
+
+    compute the two bounds B and H in Section 4
+    try to recognize the point-line representation of Section 6
+    if the source passed:
+        reject a failed target recognition
+        use its polynomial tests and the residual transport when its bound fits
+        if this gives an exact answer: return it
+
+    if B is at most H: return CELL-TRANSPORT
+    return PIN-SEARCH
 ~~~
 
-Implement this table and its cursor as ordinary data on the trial's work tapes. Only the current transition executes. A child may suspend its parent continuation on the same stack. The outer cutoff applies to **all** the elementary work of the trial, including the inner selection and verification transitions. The inner calls never start another copy of the outer budget loop. Preserving their order also preserves cache reuse inside a trial. Give each trial its own writable state, and retain no partially run root plan across calls. Original input positions and plan-local caches are tracked independently.
+A call on a quotient or component finishes before its parent resumes. Each child has fewer vertices. The Python driver keeps this stack explicitly and verifies the final lifted map on the original input. An inapplicable recognition simply leaves the request to the next step. Within-cell orbit traversal and pinning operate on explicit input data.
 
-## Algorithm 2. Baseline, refinement, and decomposition
+## 3. Twins and component splits
+
+Two equal-color vertices are twins if their adjacency bits to all other vertices agree. For nonadjacent twins their open neighborhood rows coincide. For adjacent twins their closed rows coincide after setting the diagonal position to one. Index the two kinds of rows by color, and take the first corresponding row index as the representative. A vertex cannot have both an adjacent and a nonadjacent twin, since the two row equalities would prescribe opposite bits between those twins. Equality of the rows thus builds exactly the twin blocks.
+
+Use one quotient vertex per block, with the color triple (old color, block size, internal adjacency bit). The bit is zero for a singleton. All candidate edges between two blocks have the same value, so one representative pair gives the quotient edge. Quotient maps lift by arbitrary bijections within matched blocks, with the internal and cross-block bits determined by the quotient data.
+
+Find components by taking the smallest unused vertex and traversing its neighbors until no new vertex is reached. Test the source graph, its complement when the source is connected, and the following color-dependent representation when there are several colors. For each unordered pair of stable colors, including a color paired with itself, count the edges in that rectangle. Within a square color block exclude the diagonal and count ordered pairs. If strictly more than half the available bits are one, flip the whole rectangle on both sides. Every color-preserving map preserves the set of flipped positions, so the transformation preserves and reflects isomorphism.
+
+Use the representation that reduces the largest component the most, breaking ties by the order above. Match the two component lists by the multiset of vertex colors within each component. Compare a source component to unused targets of its type until one succeeds. Remove that match and repeat. A successful match is interchangeable with any other target of the same isomorphism type. The union of matched maps preserves all relations across components, including the bits restored by the chosen transformation.
+
+## 4. Choosing the remaining exact procedure
+
+For a prepared request of order $n$ with $c$ stable classes, let $h$ be the largest class size and let $h_2$ be the second largest, or zero when there is one class. Compute $B=(h!\,h_2!)^2$ and $H=h^{\lfloor(n-c)/2\rfloor}$. The square charges sequential scans of the orbit records in the multitape model. Use the smaller bound to choose one of the procedures below. A recognized point–line request first tries the cheap direct tests, and uses its residual solver when the largest remaining matrix bound fits $\min(B,H)$.
+
+### Cell transport
+
+List adjacent transpositions within each source color class. They generate the entire group of class-preserving permutations. Let $g$ be the alignment by color, and $K$ the group given by these generators.
+
+For every unordered class pair, in ascending order of the corresponding orbit bound, use the source adjacency table on its ordered row and column indices. Pull the corresponding target table back by $g$. For a table $x$, a generator $a$ acts by replacing entry $(u,v)$ with $x(a^{-1}u,a^{-1}v)$. The target table is compared against the orbit of $x$ under these rearrangements. Store reached tables in a binary trie, following a left or right link for each successive adjacency bit.
 
 ~~~text
-procedure BASELINE(X,Y)
-    if X,Y have no vertex colors or pins:
-        if the degree multisets differ: return EMPTY
-        if the complement gives smaller maximum degree in X:
-            replace both graphs by their complements
-        return the witness or EMPTY from A1(X,Y)
-    Ω ← vertex and unordered-pair positions
-    x,y ← strings of vertex colors and adjacency bits on Ω
-    return the result of A2(Sym(V(X)) acting on Ω, x,y) lifted to vertices
-
-procedure REFINEMENT(X,Y)
-    jointly refine vertex colors by (old color, multiset of neighbor colors)
-    if the stable class sizes differ: return EMPTY
-    g ← any bijection between matching classes
-    K ← product of the symmetric groups of the source classes
-    write vertex-color and adjacency strings x and y on source positions,
-        pulling the target string back by g
-    run CHOOSE on STRING(K,x,y) and restricted A2(K,x,y), requesting a coset
-    multiply a returned representative by g and lift it to the vertices
-    propagate EMPTY if the transporter is empty
-
-procedure DECOMPOSE(X,Y,strategies)
-    build a tree on each side by applying SPLIT recursively
-    if both trees consist of one leaf: return SKIP
-    compare every pair of same-size leaves, including pairs on the same side,
-        by REFERENCE-GRAPH(leaf1, leaf2, split = false, strategies = strategies)
-    assign a common type identifier to each isomorphism class of leaves
-    assign each internal node the common identifier for
-        (union or join, multiset of child type identifiers)
-    if the root types differ: return EMPTY
-    pair matching children recursively and unite the recorded leaf maps
-    return MAP(the resulting bijection)
-
-procedure SPLIT(G)
-    if G is disconnected: return union of its connected components
-    if the complement of G is disconnected:
-        return join of the original induced graphs on its complement components
-    return a leaf containing G
+CELL-TRANSPORT:
+    for each class pair:
+        if every generator fixes the source table:
+            reject unequal tables and otherwise advance to the next pair
+        enumerate reachable tables by a queue starting with the source table
+        record h_s with h_s applied to the source table equal to s
+        start h_source at the identity
+        for each generator edge a from s to t:
+            if t is new: record h_t = a composed with h_s and enqueue t
+            if this is the last table and t is the target: return g composed with h_t
+            collect h_t inverse composed with a composed with h_s
+        if target was absent: return EMPTY
+        replace g by g composed with the representative of the target
+        replace K by the generators collected for the source-table stabilizer
+    return g
 ~~~
 
-Use the same ordering of type keys on both sides. Store one map for every checked same-type leaf pair. Apply the same edgeless and empty checks to the child requests before selecting a plan. The fixed arbitrary alignment in REFINEMENT is only a change of coordinates. Every permissible graph map has the form $gk$.
+If the last table already agrees, return $g$ immediately. In every other orbit traversal, insert each collected permutation into the [generator table](library.md#permutations-and-generator-storage) as it is produced. The resulting list includes the effects of permutations that fix the current table. Keeping this full stabilizer is essential for subsequent tables. A finite permutation's inverse is a nonnegative power of that permutation, so following the generators alone reaches the group orbit. Following a generator word around a loop at the source table expresses any stabilizer element as a product of the collected edge generators.
 
-## Algorithm 3. Root library and inherited recursion
+### Pin search
 
-~~~text
-procedure ROOT-LIBRARY(X,Y)
-    tasks ← empty list
-    for each registered routine and parameter choice in fixed library order:
-        append ROOT-CANDIDATE(routine, choice, X,Y) to tasks
-    return CHOOSE(tasks, witness, (X,Y))
+At each node, refine jointly and try the alignment. At the initial node these calculations have already been done. After a failed alignment, take the first vertex of each source class and compare its row to each remaining member's row, ignoring the two entries at those vertices. Find a position where a pair differs. Among all such positions take the vertex $w$ in the smallest current class, breaking ties by its index.
 
-procedure ROOT-CANDIDATE(routine, choice, X,Y)
-    run the prescribed discovery and check its entry conditions
-    if the source model check fails: return SKIP
-    call the routine on the actual checked data
-    return its result lifted through the routine's continuation
+If there is no position, every current source class consists of twins, so every class-preserving permutation of the source is an automorphism. A failed alignment then proves EMPTY. Otherwise branch over the target vertices of the current color of $w$. Use a fresh common color on each candidate pair, re-refine, and explore depth first in vertex order. Return the first verified map or EMPTY after exhaustion. The differing position has at least two vertices in its class by equitability. Pinning it adds a class and separates the original two vertices in the next refinement, giving at least two additional classes on every surviving child.
 
-procedure INHERITED-SOLVER(X,Y)
-    execute BASELINE with its original recursive state
-    at each eligible internal string-transporter call (Ω,K,x,y):
-        run CHOOSE([original call, STRING(Ω,K,x,y)], coset, current call)
-        return the complete result to the suspended original continuation
-~~~
+## 5. Parity clouds
 
-The candidate loop in ROOT-LIBRARY is local to this branch and its entire cost is charged to it. An inapplicable model or incomplete search cannot return EMPTY. A STRING descendant invokes the unmodified baseline for external calls, so the inherited hook cannot re-enter itself at the same call. Random discovery candidates can only propose a verified witness.
+For an adjacency matrix of order $N$, compute the degree of its first row. Try the unique integer $d\ge3$ for which that degree is $d2^{d-2}$, increasing $d$ until the product reaches or exceeds the degree. Require regularity, divisibility of $N$ by $s=2^{d-1}$, and at least $d^2+1$ proposed clouds. The recognition proceeds with these exact checks.
 
-## Algorithm 4. String transporters
+1. Compute every codegree by summing the products of two adjacency rows. Join distinct vertices in an auxiliary graph when their codegree exceeds $2^{d-3}$. Take its components. Each must be an independent set of exactly $s$ vertices in the input.
+2. For each pair of components read the cross table. If it is zero, record no quotient edge. Otherwise require its first row to have $s/2$ ones, and require exactly half the rows to equal the first row and half to equal its complement. Name the first-row class zero. On the opposite side its neighbors also get zero. This records one bit at each end of the actual quotient edge.
+3. Require the quotient to be connected and $d$-regular. Reject the recognition if an adjacent quotient pair has a common neighbor or any distinct quotient pair has more than one common neighbor. This checks girth at least five.
+4. Read each cloud's vertex words in incident-edge order. Require $s$ distinct words with a single common parity. Store the dictionary from words to original vertices.
 
-On input $(\Omega,K,x,y)$, define $`K_x=\{k\in K:kx=x\}`$. The output is the empty set or exactly $hK_x$, represented by $h$ and generators.
+The sum of the cloud parities modulo two is independent of every edge's half naming. A graph isomorphism permutes clouds and either keeps or swaps the two halves at both ends of each quotient edge. Unequal total parity is therefore an exact rejection. For equal totals with uniform colors within each cloud, use one color-preserving quotient map. To lift it, compute the required parity discrepancy at each vertex of the source quotient. Set all nontree edge flips to zero. Visit the vertices of a spanning tree from leaves to root, assigning each parent edge the current discrepancy at its child and transferring this bit to the parent. The root discrepancy is zero by equality of the totals. Move a vertex word along the port correspondence, flip those bits, and look up its resulting target word.
 
-~~~text
-procedure STRING(Ω,K,x,y)
-    if every generator of K fixes x:
-        if x = y: return COSET(identity,K)
-        return EMPTY
-    return CHOOSE([A2, ORBIT-ENUMERATION, QUOTIENT, ORBIT-CHAIN,
-                  FEATURE-CHAIN, registered string terminals],
-                 coset, (Ω,K,x,y))
+When equal totals leave nonuniform cloud colors, the solver proceeds using the original colored graph. [Code](../gi.py)
 
-procedure ORBIT-ENUMERATION(Ω,K,x,y)
-    breadth-first enumerate the orbit of x under the generators and inverses
-    store h_s with h_s x = s, starting with h_x = identity
-    for every generator edge s → t by a:
-        insert h_t⁻¹ a h_s in the source-stabilizer generator list
-    if y does not occur: return EMPTY
-    return COSET(h_y, group generated by the recorded elements)
+## 6. Binary point–line transport
 
-procedure QUOTIENT(Ω,K,x,y)
-    refine the source color partition by its images under generators and
-        inverses until it is K-invariant
-    if y is nonconstant on a class: return EMPTY
-    if the partition has |Ω| classes: return SKIP
-    compute the induced action on classes and compress both strings
-    solve the compressed STRING request and lift the full inverse image
+Remove isolated vertices and use the unique maximum-degree vertex as the putative root. Read its three distance layers as lines, points, and private vertices. Require precisely the root–line, line–point, and point–private incidences from this description, plus arbitrary edges within the private layer. Require each line to contain three points, every distinct point pair to appear on exactly one line, and every point to have one distinct private partner. The other vertices must be isolated.
 
-procedure ORBIT-CHAIN(Ω,K,x,y)
-    if K has only one orbit on Ω: return SKIP
-    (g,L) ← (identity,K)
-    for each original K-orbit Δ:
-        compute the induced L-action on Δ
-        solve STRING on the restrictions of x and g⁻¹y to Δ
-        if the answer is EMPTY: return EMPTY
-        if the lifted answer in L is hL': (g,L) ← (g h,L')
-    return COSET(g,L)
+Adjoin zero. The sum of two distinct nonzero points is the third point of their line. To label the points, start with zero, repeatedly take the first unlabeled point $v$, and add the coset of the current labeled set obtained by adding $v$. Verify distinct new points and give them the existing labels with one additional high bit. At the end check that the three labels on every line have XOR zero. This certifies the complete binary vector model.
 
-procedure FEATURE-CHAIN(Ω,K,x,y)
-    (g,L) ← (identity,K)
-    for each actual supplied point or block domain Δ smaller than Ω:
-        jointly compute the source and pulled-back-target feature on Δ
-        if the source feature is fixed by L:
-            if the features differ: return EMPTY
-        else:
-            solve the feature transporter in the induced L-action on Δ
-            if the answer is EMPTY: return EMPTY
-            if the lifted answer in L is hL': (g,L) ← (g h,L')
-    if |L| = |K|: return SKIP
-    solve STRING(Ω,L,x,g⁻¹y) and compose its representative with g
-~~~
+The unary table on vectors records point and private colors. Zero has a separate sentinel value. The binary table on ordered vector pairs records private adjacency and the color of their line when the vectors are distinct and nonzero. Other pairs get a sentinel for the line field. Independently check root color and isolated color counts.
 
-For the feature at an anchor in $\Delta$, count string colors on the orbits of its stabilizer on $\Omega$. To obtain consistent names within an anchor orbit, compute the stabilizer orbits at one anchor and transport the names by a group element carrying it to the requested anchor. Any two choices differ by the stabilizer, which fixes those orbit names. Keeping the full inverse image preserves constraints in the kernel of the induced action. In explicit recursive calls, either the position count decreases or the count stays fixed and the order of the group decreases. The registered terminals obey their own certified descent or call the unmodified general solver.
+If the private edges form a cycle on a set that spans the vector space, enumerate its two orientations and the image of one starting vertex. Each candidate determines at most one linear map. More generally, equal unary values give candidate classes. Record the forced pairs from singleton classes. When there is exactly one private edge, try each of its two endpoint alignments in addition. For every case, extend compatible source and target pinned spans to full bases using the least vectors outside the span. Test the direct basis map once.
 
-## Algorithm 5. Point–line recognition and residual linear transport
+In the remaining cases let the pinned span have dimension $a$ and use coordinates $(u,q)$ on the pinned span and quotient. An allowable map sends $(u,q)$ to $(u+Bq,Dq)$, for an invertible quotient matrix $D$ and an arbitrary binary matrix $B$. Enumerate $D$ by choosing each column outside the span of its predecessors. Only the quotient matrices are enumerated.
 
-~~~text
-procedure POINT-LINE(X,Y)
-    remove isolated vertices and compare their color multiplicities
-    recover the proposed source layers from its unique maximum-degree root
-    check the line/point incidence and the point/private-vertex matching
-    adjoin 0 and define the sum of distinct nonzero points using their
-        unique common line; check that the result is an elementary abelian 2-group
-    if source recognition fails: return SKIP
-    if the target fails the same recognition or dimensions differ: return EMPTY
-    if the isolated color multiplicities differ: return EMPTY
-    if the nonisolated part of the source private graph is one spanning cycle
-       (its nonzero vectors span the recognized space):
-        if the target lacks a cycle of matching length: return EMPTY
-        for every image of one fixed oriented source cycle edge:
-            extend along the cycle and test its linear extension on the span
-            if the induced whole-graph map passes every original check:
-                return MAP(the induced map)
-        return EMPTY
-    jointly refine private-layer colors
-    if the multiplicities differ: return EMPTY
-    prescribe the vector images from singleton color classes
-    if the source private graph has exactly one edge:
-        if the target does not also have exactly one: return EMPTY
-        try both endpoint alignments in the following loop
-    else:
-        use one case with no extra endpoint prescriptions
-    for every case consistent with all prescribed linear dependencies:
-        extend the paired bases of the prescribed span to full bases
-        for every invertible quotient matrix D:
-            constrain the top-right matrix block by the full shear group,
-                holding the diagonal blocks I and D fixed
-            run restricted A2 on the original relations in this coset
-            if nonempty: return the lifted vertex map
-    return EMPTY
-~~~
-
-Recognition verifies every layer, every triple on a line, and every required absence of edges. Colors and pins are included in the final transport. Every map found on the nonzero vectors induces the line, root, and private-layer map. On an otherwise uncolored one-edge decoration, an endpoint alignment can immediately be extended to a basis map, verified, and returned.
-
-## Algorithm 6. Strategy enumeration
-
-~~~text
-procedure STRATEGIES(request)
-    for budget exponent m ← 1,2,3,…:
-        for every binary string p with 2|p|+1 ≤ m, in length-lexicographic order:
-            reset the controlled interpreter to this same request
-            interpret p for at most 2^(m−2|p|−1) elementary steps
-            if a trusted root EMPTY has been returned: return EMPTY
-            if a submitted root map passes original verification:
-                return MAP(the verified map)
-            discard this trial state
-~~~
-
-The [upstream proof recipes](library.md#recent-controlled-strategies) specify fixed programs available to this enumeration through the existing entry points. The interpreter supports ordinary work-tape computation and three controlled actions. A program may start or advance a registered task, create or continue a child request through a checked library routine, and propose a complete positive map for verification. Handles and continuations are interpreter-owned. Only a library return can set the trusted EMPTY or COSET flag. Disable strategies in every descendant controlled by this interpreter. Count child creation, validation, interpretation, and replay against the same step budget. These restrictions fix the proof system being analyzed and prevent arbitrary programs from certifying their own negative answers.
+For a fixed $D$, compare each unary block at $q$ to the block at $Dq$. Compare each binary block at $(q,r)$ to the one at $(Dq,Dr)$. For each block, try its finite translation vectors by XOR on the local table index. Check that every translated table entry agrees. An empty set of translations excludes $D$. Otherwise the translation set is a coset of the subgroup stabilizing the table. Take a first allowed shift $s$ and span the differences to it. The normals orthogonal to this span give equations for membership in the coset. Substitute $Bq$ and $Br$ as the shift variables. Reduce the resulting binary equations as described in the [local operations](library.md#binary-linear-equations). If they are consistent, the solution gives $B$. Use the two coordinate bases to recover the original point map, read the induced line and private maps, and pair isolated vertices by color. [Code](../point_line.py)

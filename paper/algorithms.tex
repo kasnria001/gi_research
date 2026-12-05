@@ -1,134 +1,51 @@
-\section{Supporting pseudocode}\label{sec:pseudocode}
-The hard-wired library identifiers A1, A2, G1, C1--C4, S1, and F1 denote the entry points specified in the companion repository \cite{release}. Both \(X\) and \(Y\) are retained in the original numbering for final verification. All elementary work is charged to the enclosing bounded trial. The registry determines a finite ordered list at a node. A descendant of the controlled interpreter does not start a fresh strategy enumeration.
+\section{Supporting pseudocode}
+All row and list operations below are written explicitly in the implementation \cite{implementation}. A color name, permutation, or vertex word is represented by its actual data.
 
-\algtitle{alg:baseline}{Baseline, refinement, and union/join decomposition}
+\algtitle{alg:table}{One orbit restriction}
 \begin{tabbing}
 \hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
-\textbf{procedure} \(A(X,Y)\)\\
-\> \textbf{if} \(X,Y\) are ordinary graphs \textbf{then}\\
-\>\> \textbf{if} degree multisets differ \textbf{then return} \(\Empty\)\\
-\>\> \textbf{if} \(\Delta(\co X)<\Delta(X)\) \textbf{then} \((X,Y)\gets(\co X,\co Y)\)\\
-\>\> \textbf{return} the witness or \(\Empty\) from A1\\
-\> Encode vertex colors and adjacency on vertices and unordered pairs\\
-\> \textbf{return} the result of A2 in the induced symmetric group, lifted to vertices\\[2pt]
-\textbf{procedure} \(B(X,Y)\)\\
-\> Perform joint stable color refinement\\
-\> \textbf{if} stable multiplicities differ \textbf{then return} \(\Empty\)\\
-\> Choose a common-class alignment \(g\) and let \(K\) be the product of class groups\\
-\> Form the two strings \(x,y\) on vertex and pair positions in source coordinates\\
-\> Solve by \(\textsc{Choose}([\textsc{String},\text{restricted A2}],\mathrm{coset},(\Omega,K,x,y))\)\\
-\> \textbf{if} the result is \(\Empty\) \textbf{then return} \(\Empty\)\\
-\> \textbf{return} its representative composed with \(g\) and lifted to vertices\\[2pt]
-\textbf{procedure} \(\textsc{Decompose}(X,Y,\mathit{strategies})\)\\
-\> Build the decomposition trees on both sides using \(\textsc{Split}\)\\
-\> \textbf{if} both are single leaves \textbf{then return} \(\Skip\)\\
-\> Compare all same-size leaf pairs using the reference graph menu with splitting disabled\\
-\> Assign common type names to the leaf isomorphism classes and cache maps\\
-\> Name internal nodes by union/join and their multisets of child type names\\
-\> \textbf{if} root types differ \textbf{then return} \(\Empty\)\\
-\> \textbf{return} the map from recursively pairing equal-type children\\[2pt]
-\textbf{procedure} \(\textsc{Split}(G)\)\\
-\> \textbf{if} \(G\) is disconnected \textbf{then} branch on the components as a union\\
-\> \textbf{else if} \(\co G\) is disconnected \textbf{then}\\
-\>\> Branch on the original induced graphs of the complement components as a join\\
-\> \textbf{else return} a leaf
+\textbf{procedure} \(\textsc{OrbitRestriction}(x,y,S)\)\\
+\> \(h_x\gets 1\). Enqueue \(x\). Start an empty stabilizer generator table\\
+\> \textbf{while} the queue is nonempty \textbf{do}\\
+\>\> Remove the first table \(z\)\\
+\>\> \textbf{for each} \(a\in S\) \textbf{do}\\
+\>\>\> Compute \(w\gets a z\) by applying inverse indices\\
+\>\>\> \textbf{if} \(w\) is new, record \(h_w\gets a h_z\) and enqueue \(w\)\\
+\>\>\> Sift \(h_w^{-1}a h_z\) into the generator table\\
+\> \textbf{if} \(y\) was absent \textbf{then return} \(\Empty\)\\
+\> \textbf{return} \(h_y\) and the stored stabilizer generators
 \end{tabbing}
 
-\algtitle{alg:library}{Imported graph procedures and inherited calls}
+\algtitle{alg:pins}{Search by a distinguishing position}
 \begin{tabbing}
-\hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
-\textbf{procedure} \(C(X,Y)\)\\
-\> Form the ordered alternatives C1--C4 with their admissible parameter choices\\
-\> In each alternative recover and check actual entry data, run it, and lift the result\\
-\> \textbf{return} \(\textsc{Choose}\) of these alternatives on the original graph request\\[2pt]
-\textbf{procedure} \(D(X,Y)\)\\
-\> Run \(A\) with its inherited recursion state\\
-\> At each internal string call \(J\), suspend the original continuation\\
-\> Solve \(J\) by \(\textsc{Choose}([\text{original string call},\textsc{String}(J)],\mathrm{coset},J)\)\\
-\> Resume the continuation with the exact result
-\end{tabbing}
-
-\algtitle{alg:string}{Complete string transport}
-\begin{tabbing}
-\hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
-\textbf{procedure} \(\textsc{String}(\Omega,K,x,y)\)\\
-\> \textbf{if} every generator fixes \(x\) \textbf{then}\\
-\>\> \textbf{if} \(x=y\) \textbf{then return} \(\Coset(1,K)\)\\
-\>\> \textbf{return} \(\Empty\)\\
-\> \(L\gets[\text{A2},\textsc{Orbit},\textsc{Quotient},\textsc{OrbitChain},\textsc{FeatureChain},\text{S1 alternatives}]\)\\
-\> \textbf{return} \(\textsc{Choose}(L,\mathrm{coset},(\Omega,K,x,y))\)\\[2pt]
-\textbf{procedure} \(\textsc{Orbit}(\Omega,K,x,y)\)\\
-\> Enumerate the orbit of \(x\) by generator breadth-first search, recording \(h_sx=s\)\\
-\> Collect \(h_t^{-1}ah_s\) for each generator edge \(s\overset{a}{\longrightarrow}t\)\\
-\> \textbf{if} \(y\) did not occur \textbf{then return} \(\Empty\)\\
-\> \textbf{return} \(h_y\) times the subgroup generated by the collected elements\\[2pt]
-\textbf{procedure} \(\textsc{Quotient}(\Omega,K,x,y)\)\\
-\> Refine the source color partition by generator and inverse images until invariant\\
-\> \textbf{if} \(y\) is nonconstant on a class \textbf{then return} \(\Empty\)\\
-\> \textbf{if} all classes are singletons \textbf{then return} \(\Skip\)\\
-\> Solve the compressed \(\textsc{String}\) request and return its full inverse image\\[2pt]
-\textbf{procedure} \(\textsc{OrbitChain}(\Omega,K,x,y)\)\\
-\> \textbf{if} \(K\) has one position orbit \textbf{then return} \(\Skip\)\\
-\> \((g,L)\gets(1,K)\)\\
-\> \textbf{for each} original \(K\)-orbit \(\Delta\) \textbf{do}\\
-\>\> Solve the restriction of \(x,g^{-1}y\) in the induced \(L\)-action on \(\Delta\)\\
-\>\> \textbf{if} empty \textbf{then return} \(\Empty\)\\
-\>\> Lift the result to the full coset \(hL'\) in \(L\) and set \((g,L)\gets(gh,L')\)\\
-\> \textbf{return} \(\Coset(g,L)\)\\[2pt]
-\textbf{procedure} \(\textsc{FeatureChain}(\Omega,K,x,y)\)\\
-\> \((g,L)\gets(1,K)\)\\
-\> \textbf{for each} supplied smaller \(L\)-invariant anchor domain \(\Delta\) \textbf{do}\\
-\>\> For each anchor record the color counts on its stabilizer's position orbits\\
-\>\> Compare the corresponding feature of \(x\) and \(g^{-1}y\)\\
-\>\> \textbf{if} the source feature is fixed \textbf{then}\\
-\>\>\> \textbf{if} the features differ \textbf{then return} \(\Empty\)\\
-\>\> \textbf{else}\\
-\>\>\> Solve the feature transporter on \(\Delta\) in the induced action\\
-\>\>\> \textbf{if} empty \textbf{then return} \(\Empty\)\\
-\>\>\> Lift to \(hL'\) in \(L\) and set \((g,L)\gets(gh,L')\)\\
-\> \textbf{if} \(L=K\) \textbf{then return} \(\Skip\)\\
-\> Solve the original string request in \(L\) and compose the representative with \(g\)
-\end{tabbing}
-To name stabilizer orbits consistently, choose an anchor in each anchor orbit and transport its orbit names to every other anchor by an actual group element. Each recursive call strictly reduces the position count or the group order. External calls made from \(\textsc{String}\) use the unmodified baseline.
-
-\algtitle{alg:pointline}{Point--line graph and residual transport}
-\begin{tabbing}
-\hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
-\textbf{procedure} \(E(X,Y)\)\\
-\> Remove isolated vertices, retaining their color multiplicities\\
-\> Recover and check root, lines, points and private points on each side\\
-\> Adjoin zero and recover addition from the third point of a line\\
-\> \textbf{if} the source fails recognition \textbf{then return} \(\Skip\)\\
-\> \textbf{if} target recognition or invariant comparisons fail \textbf{then return} \(\Empty\)\\
-\> \textbf{if} the nonisolated private layer of the source is a spanning cycle \textbf{then}\\
-\>\> \textbf{if} the target cycle test fails \textbf{then return} \(\Empty\)\\
-\>\> \textbf{for each} image of a fixed oriented source cycle edge \textbf{do}\\
-\>\>\> Extend along the cycle and check the resulting linear extension and full map\\
-\>\>\> \textbf{if} valid \textbf{then return} \(\Map(f)\)\\
-\>\> \textbf{return} \(\Empty\)\\
-\> Jointly refine private-layer colors and compare their multiplicities\\
-\> \textbf{if} unequal \textbf{then return} \(\Empty\)\\
-\> Prescribe the images of vectors with singleton private colors\\
-\> If the source has one private edge, require one in the target and try both alignments\\
-\> \textbf{for each} consistent case of these prescriptions \textbf{do}\\
-\>\> Extend paired bases of the prescribed spans to full bases\\
-\>\> \textbf{for each} invertible quotient matrix \(D\) \textbf{do}\\
-\>\>\> Solve the full string constraints in the coset with diagonal blocks \(I,D\)\\
-\>\>\> \textbf{if} nonempty \textbf{then return} the induced graph map\\
+\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
+\textbf{procedure} \(\textsc{PinSearch}(X,Y)\)\\
+\> Start a stack with the current color assignments\\
+\> \textbf{while} the stack is nonempty \textbf{do}\\
+\>\> Pop assignments and refine unless this is the already prepared root\\
+\>\> Discard a multiplicity mismatch or return a verified alignment\\
+\>\> Find a row-difference position \(w\) as in Section~\ref{sec:exact}\\
+\>\> If none exists, discard this state\\
+\>\> Push each target candidate with \(w\) and the candidate freshly colored\\
 \> \textbf{return} \(\Empty\)
 \end{tabbing}
-The coset in Algorithm~5 lets the entire upper-right shear block vary. On the ordinary one-edge family, a basis extension can be verified before enumerating \(D\). If there is no one-edge constraint, use one case with the unmodified prescriptions.
+Push candidates in reverse index order for depth-first traversal by increasing index.
 
-\algtitle{alg:strategies}{Controlled strategy enumeration}
+\algtitle{alg:shear}{Solve the residual point--line equations}
 \begin{tabbing}
 \hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
-\textbf{procedure} \(F(I)\)\\
-\> \textbf{for} \(m=1,2,\ldots\) \textbf{do}\\
-\>\> \textbf{for each} binary description \(p\) with \(2|p|+1\le m\), by length and lexicographic order\\
-\>\>\> Reset the interpreter on the same request \(I\)\\
-\>\>\> Execute \(p\) for at most \(2^{m-2|p|-1}\) elementary steps\\
-\>\>\> \textbf{if} a trusted root \(\Empty\) was returned \textbf{then return} \(\Empty\)\\
-\>\>\> \textbf{if} a submitted map passed original verification \textbf{then return} \(\Map(f)\)\\
-\>\>\> Discard the trial state
+\textbf{procedure} \(\textsc{ShearTransport}(\text{unary blocks},\text{binary blocks})\)\\
+\> \textbf{for each} invertible quotient matrix \(D\) \textbf{do}\\
+\>\> Start an empty binary system in the entries of \(B\)\\
+\>\> \textbf{for each} source block indexed by \(q\) or \((q,r)\) \textbf{do}\\
+\>\>\> Read the target block at \(Dq\) or \((Dq,Dr)\)\\
+\>\>\> Scan all local XOR shifts and retain those giving identical tables\\
+\>\>\> If none succeeds, abandon this \(D\)\\
+\>\>\> Use the first shift as anchor. Reduce the differences by binary elimination\\
+\>\>\> Compute a basis of normals orthogonal to the differences\\
+\>\>\> Substitute \(Bq\), or \((Bq,Br)\), in the equations given by the normals\\
+\>\>\> If insertion makes the system inconsistent, abandon this \(D\)\\
+\>\> Solve with free bits zero and return the coordinate map\\
+\> \textbf{return} \(\Empty\)
 \end{tabbing}
-The interpreter permits ordinary work-tape operations, advancement of registered tasks, creation and advancement of children through checked library continuations, and submission of a complete map for verification. Only the library can return trusted negative or complete coset results for its actual request.
+A binary row uses its largest nonzero coordinate as pivot. XOR with a stored row at that pivot until the new pivot is vacant or the row vanishes. To solve, fill pivots from smallest to largest. Setting one free bit to one at a time in the homogeneous system gives the kernel basis used for the normals.

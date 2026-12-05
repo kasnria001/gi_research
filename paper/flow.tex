@@ -1,54 +1,29 @@
-\section{Serial control flow and main pseudocode}\label{sec:flow}
-The program prepares the input once, then calls each plan in a fixed order under a common step budget. A call either returns an accepted answer or ends before the next call begins. If a pass finds no answer, double the budget and start the next pass with fresh private states.
+\section{Serial control flow}
+Each call uses the cached matrices and the jointly refined colors. A successful structural reduction makes a smaller comparison and lifts an exact result. At a terminal request, the bounds on table orbit lengths and pin depth select a single general procedure.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-    node distance=5mm and 12mm,
-    box/.style={draw, rounded corners=2pt, align=center, text width=60mm, inner sep=4pt},
-    result/.style={box, text width=27mm},
+    node distance=6mm and 19mm,
+    box/.style={draw, rounded corners=2pt, align=center, text width=63mm, inner sep=4pt},
+    small/.style={box,text width=27mm},
     route/.style={-{Stealth[length=2mm]}}
 ]
-\node[box] (prepare) {Check input and cache adjacency bits};
-\node[result, right=of prepare] (early) {Return preprocessing answer};
-\node[box, below=of prepare] (start) {Set budget to one};
-\node[box, below=of start] (run) {Run one plan with the current budget};
-\node[result, right=of run] (answer) {Return \(\Empty\) or \(\Map(f)\)};
-\node[box, below=of run] (advance) {Discard state and select next plan.\\If the list ends, double the budget.};
-\draw[route] (prepare.east) -- node[midway,above,font=\scriptsize] {resolved} (early.west);
-\draw[route] (prepare) -- (start);
-\draw[route] (start) -- (run);
-\draw[route] (run) -- node[midway,above,font=\scriptsize] {accepted} (answer);
-\draw[route] (run) -- (advance);
-\draw[route] (advance.west) -- ++(-6mm,0) |- (run.west);
+\node[box] (input) {Read matrices, colors, and pins};
+\node[box, below=of input] (prep) {Check input and refine together};
+\node[small, right=of prep] (return) {Return an exact result};
+\node[box, below=of prep] (reduce) {Test twins, component views,\\and recognizable structures};
+\node[small, right=of reduce] (smaller) {Compare smaller requests and lift};
+\node[box, below=of reduce] (select) {Choose one exact terminal};
+\node[box, below=of select] (verify) {Return \(\Empty\) or verify and lift \(\Map(f)\)};
+\draw[route] (input) -- (prep);
+\draw[route] (prep) -- node[midway,above,font=\scriptsize] {resolved} (return);
+\draw[route] (prep) -- (reduce);
+\draw[route] (reduce) -- node[midway,above,font=\scriptsize] {reduced} (smaller);
+\draw[route] (reduce) -- (select);
+\draw[route] (select) -- (verify);
 \end{tikzpicture}
-\caption{Serial root control flow. Each bounded call includes its own discovery, recursive work, and answer verification.}
-\label{fig:flow}
+\caption{Serial comparison. Only proper subrequests recurse. The original bijection is checked at the root.}
 \end{figure}
 
-The baseline is in every pass. The other plans perform the entry tests in Table~\ref{tab:branches} on the actual request.
-\begin{table}[H]
-\centering\small
-\begin{tabularx}{\linewidth}{@{}lXl@{}}
-\toprule
-Plan & Entry condition and work & Pseudocode \\
-\midrule
-\(A\) & Every graph request. On uncolored inputs compare degree multisets, then choose the graph or complement representation. With colors or pins use the induced string action. & Alg.~\ref{alg:baseline} \\
-\(B\) & Every graph request. Joint color refinement either rejects on different stable multiplicities or supplies the class-preserving group for string transport. & Algs.~\ref{alg:baseline}, \ref{alg:string} \\
-\(C\) & Run each applicable structural routine on its recovered and checked entry data. & Alg.~\ref{alg:library} \\
-\(D\) & Use the reference inner choice between the original call and \(\textsc{String}\) at eligible internal transporter requests. & Algs.~\ref{alg:library}, \ref{alg:string} \\
-\(E\) & Check the point--line representation. If source recognition succeeds, test the target and solve the remaining linear transport problem. & Alg.~\ref{alg:pointline} \\
-\(F\) & When enabled, enumerate programs and time budgets in a fixed order. A completed program must yield a validated witness or an exact library rejection for the request. & Alg.~\ref{alg:strategies} \\
-\(\textsc{Decompose}\) & When enabled, compare decomposition trees if at least one side splits into graph or complement components. & Alg.~\ref{alg:baseline} \\
-\bottomrule
-\end{tabularx}
-\caption{Entry conditions for the root plans.}
-\label{tab:branches}
-\end{table}
-
 \input{driver}
-
-\paragraph{Inner calls and allowed answers.}
-Each plan keeps the deterministic inner call order of the reference specification \cite{reference}. An inner \(\textsc{Choose}\) stores its alternative configurations and a cursor as ordinary state. It takes the next elementary transition under the reference cyclic order, retires a withdrawn alternative, and performs any required map verification in the proposing alternative. A child graph runs its reference menu with the requested flags. The outer budget counts every transition and never introduces another restart loop inside a child. Thus nested choices, including returned representatives and caches, have the original semantics. The top-level plan invocations are ordinary serial calls with no saved trial state between invocations.
-
-A graph answer requires verification against all original edges, nonedges, colors, and pins. An exact string answer gives the complete transporter or a certified empty set. Rejection from a constrained child reaches its parent only through the registered continuation. A timeout has no evidential value.

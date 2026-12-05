@@ -1,20 +1,19 @@
-\algtitle{alg:driver}{Serial graph isomorphism with bounded trials}
+\algtitle{alg:driver}{Deterministic serial comparison}
 \begin{tabbing}
-\hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
-\textbf{procedure} \(\textsc{GI}(X,Y,\text{colors},\text{pins})\)\\
-\> \textbf{if} orders or pins are incompatible \textbf{then return} \(\Empty\)\\
-\> Give each prescribed pair a common additional color\\
-\> \textbf{if} augmented color multiplicities differ \textbf{then return} \(\Empty\)\\
-\> Read and cache the two adjacency bit strings\\
-\> \textbf{if} both graphs are edgeless \textbf{then return} \(\Map(f)\) pairing each class in order\\
-\> \(L\gets[\,A,B,C,D,E,F,\textsc{Decompose}\,]\)\\
-\> \textbf{for} \(b=1,2,4,8,\ldots\) \textbf{do}\\
-\>\> \textbf{for each} plan \(Q\) in \(L\), in order, \textbf{do}\\
-\>\>\> \(r\gets\textsc{RunBounded}(Q,(X,Y),b)\)\\
-\>\>\> \textbf{if} \(r\) is a certified root \(\Empty\) or verified root \(\Map(f)\) \textbf{then return} \(r\)\\[2pt]
-\textbf{procedure} \(\textsc{RunBounded}(Q,I,b)\)\\
-\> Start \(Q\) on the read-only cache with an empty private work state\\
-\> Execute up to \(b\) elementary steps, charging all child work and verification\\
-\> \textbf{if} a certified \(\Empty\) or verified \(\Map(f)\) for \(I\) is reached \textbf{then return} it\\
-\> Discard the private state and return \(\Skip\)
+\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
+\textbf{procedure} \(\textsc{Compare}(X,Y)\) with common augmented colors\\
+\> Reject different orders, degree multisets, or color multiplicities\\
+\> Pair vertices by color if both graphs are edgeless\\
+\> Refine jointly and reject a multiplicity mismatch\\
+\> Verify the classwise alignment and return it if valid\\
+\> Reject if all classes are singletons and verification failed\\
+\> Contract twins if possible and compare the smaller quotients\\
+\> Otherwise, use the best strict component split if present\\
+\> For maximum class size at most two, use cell transport\\
+\> Check recognized parity clouds and return their certified result when available\\
+\> Compute the general bounds \(B\) and \(H\)\\
+\> Check recognized point--line graphs and use their residual bound if it fits\\
+\> \textbf{if} \(B\le H\) \textbf{then return} \(\textsc{CellTransport}(X,Y)\)\\
+\> \textbf{return} \(\textsc{PinSearch}(X,Y)\)
 \end{tabbing}
+A quotient or component result is lifted before return. The corresponding step ends the parent comparison. An inapplicable recognition leaves control with the next step.
