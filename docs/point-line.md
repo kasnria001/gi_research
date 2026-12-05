@@ -84,6 +84,8 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         lists ← ColumnLists(P,Q,L,R,a)
         if a list is empty: continue
         append [L,R,a,lists] to pending
+    fast ← RigidSparseRelationTransport(P,Q,pending,cases)
+    if fast ≠ NOT_APPLICABLE: return fast
     column_bound ← sum over pending of the products of the sizes of its column lists
     b,b2 ← largest and second largest sizes of the physical color classes
     J ← b! * b2!
@@ -137,6 +139,47 @@ VisitColumns(columns,span,lists):
         if h is outside span:
             VisitColumns(columns followed by h, span union {u XOR h for u in span}, lists)
 
+RigidSparseRelationTransport(P,Q,pending,cases):
+    if length(cases) ≠ 1 or length(pending) ≠ 1: return NOT_APPLICABLE
+    [L,R,a,lists] ← pending[0]
+    if a ≠ 0: return NOT_APPLICABLE
+    k ← floor_log2(|L|)
+    require |L| = |R| = 2^k
+
+    λP ← the line-color field of P.binary[L[1],L[2]]
+    λQ ← the line-color field of Q.binary[R[1],R[2]]
+    if λP ≠ λQ: return []
+    for 1 ≤ q < r < 2^k:
+        if P.binary[L[q],L[r]].line_color ≠ λP
+           or Q.binary[R[q],R[r]].line_color ≠ λQ:
+            return NOT_APPLICABLE
+
+    Hx ← a simple graph on coordinate masks 1,...,2^k-1
+        with vertex color P.unary[L[q]] at q
+        and edge qr exactly when P.binary[L[q],L[r]].edge = 1
+    Hy ← the analogous graph using Q, R and Q.binary
+    if max_degree(Hx) > 5 or max_degree(Hy) > 5:
+        return NOT_APPLICABLE
+
+    iso ← BallGraph(Hx,Hx.colors,Hy,Hy.colors)
+    if iso is empty: return []
+    if ReduceGenerators(2^k-1,iso[1]) is nonempty:
+        return NOT_APPLICABLE
+
+    define f(0) = 0
+    for q = 1,...,2^k-1:
+        f(q) ← 1 + iso[0][q-1]
+    for all distinct nonzero q,r:
+        if f(q XOR r) ≠ f(q) XOR f(r): return []
+
+    D ← [f(1), f(2), f(4), ..., f(2^(k-1))]
+    equations ← ShearEquations(P,Q,L,R,0,D)
+    if equations is inconsistent: return []
+    [B0,kernel] ← SolveBinary(equations,0)
+    if kernel is nonempty: return NOT_APPLICABLE
+    r ← VertexMap(VectorMap(L,R,0,B0,D),P,Q)
+    return [r,[]]
+
 VectorMap(L,R,a,B,D):
     for each index i in L, split it into low a bits u and upper bits q
     compute B*q and D*q by XOR of the columns selected by one bits of q
@@ -153,6 +196,25 @@ VertexMap(f,P,Q):
 ~~~
 
 循环的判据是非孤立支点都度二、队列搜索只得到一个连通分量、且支点掩码生成全空间。检验张成时从 $\lbrace 0\rbrace$ 起逐点做上述异或扩展。每个基础组生成元是一条坐标指令，在 $L$ 基下把某一位 $q_j$ 加到某一位 $u_i$，或把 $q_j$ 加到 $q_i$（$`i\ne j`$）。逐条在全部 $2^k$ 个掩码执行。比较每个源一元字段与其像的一元字段，并比较每个源二元字段与两下标的像处的二元字段，便可核验一份向量映射。前类生成任意剪切，后类经列加法及三个列加法实现的交换生成全部可逆商。空陪集累加器在第一次得到答案时存代表，随后增添各分支的源生成元和代表差，按主流程的成员删除规则保留。
+
+## 刚性稀疏关系图快速分支
+
+当没有预先固定的向量（$a=0$）、只有一个待处理分支、且所有不同非零向量对的线颜色相同时，完整二元表可由一个带顶点颜色的简单图表示。顶点是非零坐标掩码 $q$；顶点颜色为 $P.unary[L[q]]$；边位为 $P.binary[L[q],L[r]].edge$。目标侧用 $Q,R$ 同样构造。统一线颜色是该表示精确保留完整二元表的必要条件。
+
+若两个关系图的最大度数都不超过固定常数 $5$，先用已有的 HJ 球扩张子程序 `BallGraph` 求其完整传输陪集。该子程序对顶点颜色使用路径附属，最大度数至多增加 $4$，所以这里调用的最大度数至多为 $9$，运行时间为关系图阶数的多项式。
+
+- 若关系图不同构，原点线请求也必不同构，直接返回空集。
+- 若返回的源自同构群非平凡，则不能仅凭一个关系图代表决定线性商，安全地回退到原有列枚举。
+- 若关系图的自同构群平凡，则关系图同构至多有一个。将该唯一映射扩展为 $f(0)=0$，检查
+  $
+  f(q+r)=f(q)+f(r)
+  $
+  对所有不同非零向量 $q,r$ 是否成立。若不成立，不存在合法线性商；若成立，它唯一确定 $D$ 的各列。
+- 最后仍调用 `ShearEquations` 做完整表核验，并用 `VectorMap`、`VertexMap` 回填原图。
+
+因为 $a=0$，剪切矩阵没有自由变量；关系图刚性又排除了任何非恒等的源自同构，所以成功时完整点线传输陪集是单元素，返回的源生成元列表为空。
+
+该分支是一个充分条件快速路径，不替代一般的 $GL(k,2)$ 搜索。任何前提不满足时都返回 `NOT_APPLICABLE` 并执行原算法，因此不会削弱原算法的完备性。特别地，它覆盖“私有关系图为固定度数刚性图、所有线颜色相同、无单点固定”的情形。
 
 ## 在物理块上联立方程
 
