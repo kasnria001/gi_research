@@ -207,7 +207,7 @@ ExtendLinearBases(LA,RA,j):
     best ← NONE
 
     for each source vector d outside W:
-        c ← size of the source unary bucket of unaryX[d]
+        c ← number of vectors x outside W with unaryX[x] = unaryX[d]
         if c ≤ 5 and (best = NONE or c < best.count):
             best ← [UNARY,d,unaryX[d],c]
 
@@ -215,7 +215,7 @@ ExtendLinearBases(LA,RA,j):
         u ← the unique index with LA[u] = q
         for each r outside W:
             λ ← pairX[q,r]
-            c ← size of the source pair-label bucket at q for λ
+            c ← number of vectors x outside W with pairX[q,x] = λ
             if c ≤ 5 and (best = NONE or c < best.count):
                 best ← [PAIR,q,r,λ,c]
 
@@ -225,7 +225,7 @@ ExtendLinearBases(LA,RA,j):
 
     if best.type = UNARY:
         [UNARY,d,color,c] ← best
-        candidates ← target unary bucket of color
+        candidates ← target unary bucket of color, restricted to y outside Wtarget
         if its size ≠ c: return
         for y in candidates:
             if y in Wtarget: continue
@@ -238,7 +238,7 @@ ExtendLinearBases(LA,RA,j):
         [PAIR,q,r,λ,c] ← best
         u ← the unique index with LA[u] = q
         qtarget ← RA[u]
-        candidates ← target pair-label bucket at qtarget for λ
+        candidates ← target pair-label bucket at qtarget for λ, restricted to z outside Wtarget
         if its size ≠ c: return
         d ← q XOR r
         for z in candidates:
