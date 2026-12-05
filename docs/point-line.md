@@ -84,7 +84,7 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         lists ← ColumnLists(P,Q,L,R,a)
         if a list is empty: continue
         append [L,R,a,lists] to pending
-    fast ← RigidSparseRelationTransport(P,Q,pending,cases)
+    fast ← SparseRelationSmallIndexTransport(P,Q,pending,cases)
     if fast ≠ NOT_APPLICABLE: return fast
     column_bound ← sum over pending of the products of the sizes of its column lists
     b,b2 ← largest and second largest sizes of the physical color classes
@@ -139,7 +139,7 @@ VisitColumns(columns,span,lists):
         if h is outside span:
             VisitColumns(columns followed by h, span union {u XOR h for u in span}, lists)
 
-RigidSparseRelationTransport(P,Q,pending,cases):
+SparseRelationSmallIndexTransport(P,Q,pending,cases):
     if length(cases) ≠ 1 or length(pending) ≠ 1: return NOT_APPLICABLE
     [L,R,a,lists] ← pending[0]
     if a ≠ 0: return NOT_APPLICABLE
@@ -154,31 +154,73 @@ RigidSparseRelationTransport(P,Q,pending,cases):
             return NOT_APPLICABLE
     if λP ≠ λQ: return []
 
-    Hx ← a simple graph on coordinate masks 1,...,2^k-1
-        with vertex color P.unary[L[q]] at q
+    Hx ← the colored simple graph on masks 1,...,2^k-1
+        with vertex color P.unary[L[q]]
         and edge qr exactly when P.binary[L[q],L[r]].edge = 1
-    Hy ← the analogous graph using Q, R and Q.binary
+    Hy ← the analogous graph using Q and R
     if max_degree(Hx) > 5 or max_degree(Hy) > 5:
         return NOT_APPLICABLE
 
     iso ← BallGraph(Hx,Hx.colors,Hy,Hy.colors)
     if iso is empty: return []
-    if ReduceGenerators(2^k-1,iso[1]) is nonempty:
-        return NOT_APPLICABLE
 
-    define f(0) = 0
-    for q = 1,...,2^k-1:
-        f(q) ← 1 + iso[0][q-1]
-    for all distinct nonzero q,r:
-        if f(q XOR r) ≠ f(q) XOR f(r): return []
+    N ← 2^k-1
+    G ← [N,[identity(N)] followed by ReduceGenerators(N,iso[1])]
+    cap ← N^4
+    [T,Kgens,status] ← RightCosetsByLinearSubgroup(G,k,cap)
+    if status = TOO_LARGE: return NOT_APPLICABLE
 
-    D ← [f(1), f(2), f(4), ..., f(2^(k-1))]
-    equations ← ShearEquations(P,Q,L,R,0,D)
-    if equations is inconsistent: return []
+    choose the first t in T for which
+        f0perm[q-1] ← iso[0][inverse(t)[q-1]] for every q=1,...,N
+        LinearPermutation(f0perm,k) = true
+    if no such t exists: return []
+
+    define f0(0)=0 and f0(q)=1+f0perm[q-1] for q>0
+    D0 ← [f0(1),f0(2),f0(4),...,f0(2^(k-1))]
+    equations ← ShearEquations(P,Q,L,R,0,D0)
+    if equations are inconsistent: return NOT_APPLICABLE
     [B0,kernel] ← SolveBinary(equations,0)
     if kernel is nonempty: return NOT_APPLICABLE
-    r ← VertexMap(VectorMap(L,R,0,B0,D),P,Q)
-    return [r,[]]
+
+    r ← VertexMap(VectorMap(L,R,0,B0,D0),P,Q)
+    S ← []
+    for g in Kgens:
+        define fg(0)=0 and fg(q)=1+g[q-1] for q>0
+        Dg ← [fg(1),fg(2),fg(4),...,fg(2^(k-1))]
+        append VertexMap(VectorMap(L,L,0,[],Dg),P,P) to S
+    return [r,ReduceGenerators(number of physical source vertices,S)]
+
+LinearPermutation(g,k):
+    define f(0)=0 and f(q)=1+g[q-1] for q=1,...,2^k-1
+    for q=0,...,2^k-1:
+        for j=0,...,k-1:
+            e ← 2^j
+            if f(q XOR e) ≠ f(q) XOR f(e): return false
+    return true
+
+RightCosetsByLinearSubgroup(G,k,cap):
+    N ← G's permutation degree
+    S ← G's generators in input order followed by their inverses
+    T ← [identity(N)]
+    queue ← [identity(N)]
+    Schreier ← []
+    while queue is nonempty:
+        t ← pop the first element of queue
+        for s in S:
+            x ← t ∘ s
+            found ← false
+            for u in T in insertion order:
+                h ← x ∘ inverse(u)
+                if LinearPermutation(h,k):
+                    if h is not identity: append h to Schreier
+                    found ← true
+                    break
+            if not found:
+                append x to T
+                append x to queue
+                if |T| > cap: return [[],[],TOO_LARGE]
+    return [T,ReduceGenerators(N,Schreier),COMPLETE]
+
 
 VectorMap(L,R,a,B,D):
     for each index i in L, split it into low a bits u and upper bits q
@@ -197,24 +239,41 @@ VertexMap(f,P,Q):
 
 循环的判据是非孤立支点都度二、队列搜索只得到一个连通分量、且支点掩码生成全空间。检验张成时从 $\lbrace 0\rbrace$ 起逐点做上述异或扩展。每个基础组生成元是一条坐标指令，在 $L$ 基下把某一位 $q_j$ 加到某一位 $u_i$，或把 $q_j$ 加到 $q_i$（$`i\ne j`$）。逐条在全部 $2^k$ 个掩码执行。比较每个源一元字段与其像的一元字段，并比较每个源二元字段与两下标的像处的二元字段，便可核验一份向量映射。前类生成任意剪切，后类经列加法及三个列加法实现的交换生成全部可逆商。空陪集累加器在第一次得到答案时存代表，随后增添各分支的源生成元和代表差，按主流程的成员删除规则保留。
 
-## 刚性稀疏关系图快速分支
+## 小指数线性子群的稀疏关系图快速分支
 
-当没有预先固定的向量（$a=0$）、只有一个待处理分支、且所有不同非零向量对的线颜色相同时，完整二元表可由一个带顶点颜色的简单图表示。顶点是非零坐标掩码 $q$；顶点颜色为 $P.unary[L[q]]$；边位为 $P.binary[L[q],L[r]].edge$。目标侧用 $Q,R$ 同样构造。统一线颜色是该表示精确保留完整二元表的必要条件。
+当没有预先固定的向量（$a=0$）、只有一个待处理分支、且所有不同非零向量对的线颜色相同时，完整二元表可由一个带顶点颜色的简单图表示。顶点是非零坐标掩码 $q$；顶点颜色为 $P.unary[L[q]]$；边位为 $P.binary[L[q],L[r]].edge$。目标侧同样构造 $H_Y$。统一线颜色是该表示精确保留完整二元表的必要条件。
 
-若两个关系图的最大度数都不超过固定常数 $5$，先用已有的 HJ 球扩张子程序 `BallGraph` 求其完整传输陪集。该子程序对顶点颜色使用路径附属，最大度数至多增加 $4$，所以这里调用的最大度数至多为 $9$，运行时间为关系图阶数的多项式。
+令 $G=\operatorname{Aut}(H_X)$，并令
+\[
+K=G\cap GL(k,2),
+\]
+其中 $GL(k,2)$ 通过其在非零向量上的自然作用嵌入 $S_{2^k-1}$。对任意 $g\in G$，可以在 $O(k2^k)$ 时间内检查其是否线性：把 $g$ 延拓为 $f(0)=0$，检查
+\[
+f(q+e_j)=f(q)+f(e_j)
+\]
+对全部 $q$ 和标准基向量 $e_j$ 成立。这是线性的充要条件。
 
-- 若关系图不同构，原点线请求也必不同构，直接返回空集。
-- 若返回的源自同构群非平凡，则不能仅凭一个关系图代表决定线性商，安全地回退到原有列枚举。
-- 若关系图的自同构群平凡，则关系图同构至多有一个。将该唯一映射扩展为 $f(0)=0$，检查
-  $
-  f(q+r)=f(q)+f(r)
-  $
-  对所有不同非零向量 $q,r$ 是否成立。若不成立，不存在合法线性商；若成立，它唯一确定 $D$ 的各列。
-- 最后仍调用 `ShearEquations` 做完整表核验，并用 `VectorMap`、`VertexMap` 回填原图。
+先用 HJ 的 `BallGraph` 比较 $H_X,H_Y$。当两者不构时，原点线请求也不构。若同构，设 $s$ 是返回的一个关系图同构，则所有关系图同构恰为 $sG$。我们不直接枚举 $G$，而是通过上述线性成员测试计算 $K$ 的右陪集横截。
 
-因为 $a=0$，剪切矩阵没有自由变量；关系图刚性又排除了任何非恒等的源自同构，所以成功时完整点线传输陪集是单元素，返回的源生成元列表为空。
+`RightCosetsByLinearSubgroup` 从 $T=\{1\}$ 开始，依次对每个代表 $t$ 和每个群生成元 $u$ 处理 $tu$。若存在 $v\in T$ 使
+\[
+tu v^{-1}\in K,
+\]
+则二者属于同一个右陪集 $Kv$，并记录 Schreier 元
+\[
+tu v^{-1}\in K.
+\]
+否则把 $tu$ 加入横截。若横截大小超过 $N^4$（$N=2^k-1$），快速路径放弃并回退原算法。否则遍历完毕后，Schreier 引理保证记录的元素生成整个 $K$。这正是带成员判定 oracle 的小指数子群生成算法；其费用对 $[G:K]$、置换度和生成元数是多项式。
 
-该分支是一个充分条件快速路径，不替代一般的 $GL(k,2)$ 搜索。任何前提不满足时都返回 `NOT_APPLICABLE` 并执行原算法，因此不会削弱原算法的完备性。特别地，它覆盖“私有关系图为固定度数刚性图、所有线颜色相同、无单点固定”的情形。
+因为全部关系图同构为 $sG$，而 $K=G\cap GL(k,2)$，满足线性条件的同构集合若非空，恰为某个陪集 $s g_0 K$。右陪集横截 $T$ 的逆元给出所有左陪集代表，因此只需检查 $s t^{-1}$ 是否线性即可找到 $g_0$，或者确定不存在任何线性同构。找到 $g_0$ 后，$D$ 由 $f_0(e_j)$ 的列唯一确定，$K$ 的生成元则逐一提升为原点线图的自同构生成元。最后仍调用 `ShearEquations` 核验完整二元表并回填。
+
+此快速路径覆盖：
+- 刚性关系图（此时 $K=1$）；
+- 非刚性但 $[\operatorname{Aut}(H_X):\operatorname{Aut}(H_X)\cap GL(k,2)]\le N^4$ 的关系图；
+- 即使 $\operatorname{Aut}(H_X)$ 本身很大，只要线性子群的指数小于该阈值，也无需枚举整个自同构群。
+
+若指数过大、存在多个待处理分支、$a\ne0$、线颜色不统一或关系图度数超过 $5$，则返回 `NOT_APPLICABLE` 并执行原有列枚举。故这是一个保持完备性的充分条件优化，而不是对一般置换群交问题的多项式算法声称。
+
 
 ## 在物理块上联立方程
 
