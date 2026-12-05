@@ -262,7 +262,7 @@ def sparse_constraint_search(k, unary_source, unary_target,
 
     if fixed_dimension == 0:
         first_source_basis_vector = 1
-        color = unary_source[first_source_basis_vector]
+        color = unary_x[first_source_basis_vector]
         candidates = unary_target_buckets.get(color, [])
         if len(candidates) != len(unary_source_buckets[color]):
             return maps, nodes, True
