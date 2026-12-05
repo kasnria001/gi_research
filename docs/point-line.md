@@ -118,11 +118,12 @@ PairedBases(P,Q,pairs):
             if either is missing or the indices differ: return inconsistent
         else:
             extend L by a copy of its entries XOR u, and R using v
-    a ← floor_log2(|L|)
-    for each list L then R:
-        scan all its vectors by the recovered masks in increasing order
-        when the mask is not yet in this list, extend by the XOR copy
-    return [L,R,a]
+    a ← floor_log2(|L|)          # freeze the dimension of the prescribed span
+    for each side separately:
+        scan its nonzero physical vector masks in increasing order
+        if a scanned vector is outside the span of the current list:
+            extend that list by a copy of its entries XOR the scanned vector
+    return [L,R,a]               # L and R now each list all 2^k vectors
 
 ColumnLists(P,Q,L,R,a):
     lists ← []
@@ -164,7 +165,10 @@ SparseConstraintBasisTransport(P,Q,X,pending):
         return [VertexMap(f,P,Q),ReduceGenerators(|V(X)|,S)]
 
     [unaryX,unaryY,pairX,pairY] ← PairRefine2WL(P,Q)
-    if their diagonal or ordered-pair color histograms differ: return []
+    if histogram of [CX[u,u] for u=1,...,N] differs from
+       histogram of [CY[u,u] for u=1,...,N]: return []
+    if histogram of [CX[u,v] for u ≠ v] differs from
+       histogram of [CY[u,v] for u ≠ v]: return []
     group nonzero vectors by unaryX and unaryY
     for each source vector q, group all r ≠ q by pairX[q,r]
     for each target vector q, group all z ≠ q by pairY[q,z]
@@ -177,8 +181,8 @@ SparseConstraintBasisTransport(P,Q,X,pending):
         if not TablesAgree(P,Q,LA,RA): continue
 
         if a = 0:
-            d ← 1
-            candidates ← target unary bucket with value unaryY[d]
+            d ← L[1]
+            candidates ← target unary bucket with value unaryX[d]
             if its size differs from the source unary bucket size: continue
             for y in candidates:
                 ExtendLinearBases([0,d],[0,y],1)
@@ -268,9 +272,9 @@ PairRefine2WL(P,Q):
     repeat:
         for each ordered pair (u,v):
             nextSigX[u,v] ← [CX[u,v],
-                multiset of [CX[u,w],CX[w,v]] over w=1,...,N]
+                sorted multiset of [CX[u,w],CX[w,v]] over w=1,...,N]
             nextSigY[u,v] ← [CY[u,v],
-                multiset of [CY[u,w],CY[w,v]] over w=1,...,N]
+                sorted multiset of [CY[u,w],CY[w,v]] over w=1,...,N]
         [NX,NY] ← JointCompress(nextSigX,nextSigY)
         oldCount ← number of distinct colors in CX and CY together
         newCount ← number of distinct colors in NX and NY together
