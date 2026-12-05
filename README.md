@@ -6,7 +6,7 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | --- | --- |
 | [Main flow](docs/algorithm.md) | Graph entry, color refinement, shared residual transport, and full coset lifting |
 | [Physical reductions](docs/reductions.md) | Parity clouds, triangle fibers, synchronized swaps, twins, and components |
-| [Point–line transport](docs/point-line.md) and [spectral support](docs/spectral-support.md) | Coordinate recovery, shear equations, adaptive sparse-constraint basis extension, fixed-span reduction, small-index linear-subgroup transport, and certified support transport |
+| [Point–line transport](docs/point-line.md) and [spectral support](docs/spectral-support.md) | Coordinate recovery, shear equations, joint 2-WL refinement and adaptive sparse-constraint basis extension, fixed-span reduction, small-index linear-subgroup transport, and certified support transport |
 | [Inherited recursion](docs/inherited-decomposition.md) and [procedure tables](docs/procedures.md) | Ball extension and exact instructions for the remaining group and string operations |
 | [Correctness and complexity](docs/complexity.md) | Composition proof, bounds, and research references |
 | [Research paper](paper/gi-research.pdf) | The uniform algorithm and the parameters it retains |
@@ -16,7 +16,7 @@ For graphs of order $n$, maximum degree $d$, and largest stable color class size
 
 ## PointLine reference check
 
-Run `python3 experiments/pointline_sparse_basis.py` to compare the adaptive sparse-constraint basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, and nonuniform line-color examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation.
+Run `python3 experiments/pointline_sparse_basis.py` to compare the adaptive sparse-constraint basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, nonuniform line-color, and 6-regular cycle-cube examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation.
 
 ## Build the paper
 
