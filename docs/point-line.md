@@ -85,7 +85,7 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         if a list is empty: continue
         append [L,R,a,lists] to pending
     b,b2 ← largest and second largest sizes of the physical color classes
-    fast ← ConnectedSparseTableRelationTransport(P,Q,X,pending)
+    fast ← SparseConstraintBasisTransport(P,Q,X,pending)
     if fast ≠ NOT_APPLICABLE:
         if fast is nonempty: add fast to result
         return result
@@ -145,43 +145,18 @@ VisitColumns(columns,span,lists):
         if h is outside span:
             VisitColumns(columns followed by h, span union {u XOR h for u in span}, lists)
 
-ConnectedSparseTableRelationTransport(P,Q,X,pending):
+SparseConstraintBasisTransport(P,Q,X,pending):
     if pending is empty: return NOT_APPLICABLE
     N ← number of nonzero vectors in P and Q
     k ← floor_log2(|pending[0].L|)
     require |pending[0].L| = 2^k and N = 2^k-1
-    M ← binomial(N,2)
 
-    families ← []
-    for bit in {0,1}:
-        append [EDGE_BIT,bit,count of pairs with P.binary[u,v].edge = bit] to families
-    for each line color λ:
-        append [LINE_COLOR,λ,count of pairs with P.binary[u,v].line_color = λ] to families
-    for each full binary label λ:
-        append [PAIR_LABEL,λ,count of pairs with P.binary[u,v] = λ] to families
-
-    chosen ← NONE
-    for [field,λ,m] in families:
-        for mode in [DIRECT,COMPLEMENT]:
-            e ← m if mode = DIRECT else M-m
-            if N-1 ≤ e ≤ floor(5N/2):
-                A ← the graph on 1,...,N whose edges satisfy
-                    field(P.binary[u,v]) = λ if mode = DIRECT
-                    field(P.binary[u,v]) ≠ λ if mode = COMPLEMENT
-                if A is connected and maximum_degree(A) ≤ 5:
-                    chosen ← [field,λ,mode,A]
-                    break
-        if chosen ≠ NONE: break
-    if chosen = NONE: return NOT_APPLICABLE
-
-    [field,λ,mode,A] ← chosen
-    B ← the analogous target graph using Q.binary and the same field,λ,mode
-    if sorted_degree_sequence(A) ≠ sorted_degree_sequence(B):
-        return []
-    if B is not connected or maximum_degree(B) > 5:
-        return []
+    group nonzero vectors by unary value on each side
+    for each source vector q, group all r ≠ q by the exact label P.binary[q,r]
+    for each target vector q, group all z ≠ q by the exact label Q.binary[q,z]
 
     maps ← []
+    unsupported ← false
     for [L,R,a,lists] in pending:
         LA ← the prefix L[0,...,2^a-1]
         RA ← the prefix R[0,...,2^a-1]
@@ -189,11 +164,14 @@ ConnectedSparseTableRelationTransport(P,Q,X,pending):
 
         if a = 0:
             d ← L[1]
-            for y = 1,...,N:
-                if P.unary[d] ≠ Q.unary[y]: continue
+            candidates ← target unary bucket with value P.unary[d]
+            if its size differs from the source unary bucket size: continue
+            for y in candidates:
                 ExtendLinearBases([0,d],[0,y],1)
+                if unsupported: return NOT_APPLICABLE
         else:
             ExtendLinearBases(LA,RA,a)
+            if unsupported: return NOT_APPLICABLE
 
     if maps is empty: return []
     r0 ← the first map in maps
@@ -208,26 +186,59 @@ ExtendLinearBases(LA,RA,j):
 
     W ← {LA[u] : 1 ≤ u < 2^j}
     Wtarget ← {RA[u] : 1 ≤ u < 2^j}
-    choose the lexicographically first edge {q,r} of A
-        with q in W and r outside W
-    if no such edge exists: return
-        (A is connected and W is a nonempty proper subset)
+    best ← NONE
 
-    u ← the unique index with LA[u] = q
-    qtarget ← RA[u]
-    d ← q XOR r
+    for each source vector d outside W:
+        c ← size of the source unary bucket of P.unary[d]
+        if c ≤ 5 and (best = NONE or c < best.count):
+            best ← [UNARY,d,P.unary[d],c]
 
-    for z in the neighbors of qtarget in B, in increasing order:
-        dtarget ← qtarget XOR z
-        if dtarget is in Wtarget: continue
-        if P.unary[d] ≠ Q.unary[dtarget]: continue
-        Lnew[0,...,2^j-1] ← LA
-        Rnew[0,...,2^j-1] ← RA
-        for x = 0,...,2^j-1:
-            Lnew[x+2^j] ← LA[x] XOR d
-            Rnew[x+2^j] ← RA[x] XOR dtarget
-        if TablesAgree(P,Q,Lnew,Rnew):
-            ExtendLinearBases(Lnew,Rnew,j+1)
+    for each q in W:
+        u ← the unique index with LA[u] = q
+        for each r outside W:
+            λ ← P.binary[q,r]
+            c ← size of the source pair-label bucket at q for λ
+            if c ≤ 5 and (best = NONE or c < best.count):
+                best ← [PAIR,q,r,λ,c]
+
+    if best = NONE:
+        unsupported ← true
+        return
+
+    if best.type = UNARY:
+        [UNARY,d,color,c] ← best
+        candidates ← target unary bucket of color
+        if its size ≠ c: return
+        for y in candidates:
+            if y in Wtarget: continue
+            Lnew,Rnew ← ExtendPairedBasis(LA,RA,d,y)
+            if TablesAgree(P,Q,Lnew,Rnew):
+                ExtendLinearBases(Lnew,Rnew,j+1)
+                if unsupported: return
+
+    else:
+        [PAIR,q,r,λ,c] ← best
+        u ← the unique index with LA[u] = q
+        qtarget ← RA[u]
+        candidates ← target pair-label bucket at qtarget for λ
+        if its size ≠ c: return
+        d ← q XOR r
+        for z in candidates:
+            dtarget ← qtarget XOR z
+            if dtarget in Wtarget: continue
+            if P.unary[d] ≠ Q.unary[dtarget]: continue
+            Lnew,Rnew ← ExtendPairedBasis(LA,RA,d,dtarget)
+            if TablesAgree(P,Q,Lnew,Rnew):
+                ExtendLinearBases(Lnew,Rnew,j+1)
+                if unsupported: return
+
+ExtendPairedBasis(LA,RA,d,dtarget):
+    for x = 0,...,|LA|-1:
+        Lnew[x] ← LA[x]
+        Rnew[x] ← RA[x]
+        Lnew[x+|LA|] ← LA[x] XOR d
+        Rnew[x+|RA|] ← RA[x] XOR dtarget
+    return [Lnew,Rnew]
 
 TablesAgree(P,Q,L,R):
     for x = 1,...,|L|-1:
