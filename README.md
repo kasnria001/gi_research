@@ -6,7 +6,7 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | --- | --- |
 | [Main flow](docs/algorithm.md) | Graph entry, color refinement, shared residual transport, and full coset lifting |
 | [Physical reductions](docs/reductions.md) | Parity clouds, triangle fibers, synchronized swaps, twins, and components |
-| [Point–line transport](docs/point-line.md) and [spectral support](docs/spectral-support.md) | Coordinate recovery, shear equations, connected-sparse relation basis extension, fixed-span reduction, and small-index linear-subgroup transport, and certified support transport |
+| [Point–line transport](docs/point-line.md) and [spectral support](docs/spectral-support.md) | Coordinate recovery, shear equations, connected-sparse relation basis extension, fixed-span reduction, small-index linear-subgroup transport, and certified support transport |
 | [Inherited recursion](docs/inherited-decomposition.md) and [procedure tables](docs/procedures.md) | Ball extension and exact instructions for the remaining group and string operations |
 | [Correctness and complexity](docs/complexity.md) | Composition proof, bounds, and research references |
 | [Research paper](paper/gi-research.pdf) | The uniform algorithm and the parameters it retains |
