@@ -204,10 +204,13 @@ ExtendLinearBases(LA,RA,j):
 
     W ← {LA[u] : 1 ≤ u < 2^j}
     Wtarget ← {RA[u] : 1 ≤ u < 2^j}
+    unaryOutsideCount ← counts of unaryX colors on vectors outside W
+    pairOutsideCount ← counts of pairX[q,r] for each q in W and r outside W
+        build both count tables in one O(N^2) scan
     best ← NONE
 
     for each source vector d outside W:
-        c ← number of vectors x outside W with unaryX[x] = unaryX[d]
+        c ← unaryOutsideCount[unaryX[d]]
         if c ≤ 5 and (best = NONE or c < best.count):
             best ← [UNARY,d,unaryX[d],c]
 
@@ -215,7 +218,7 @@ ExtendLinearBases(LA,RA,j):
         u ← the unique index with LA[u] = q
         for each r outside W:
             λ ← pairX[q,r]
-            c ← number of vectors x outside W with pairX[q,x] = λ
+            c ← pairOutsideCount[q,λ]
             if c ≤ 5 and (best = NONE or c < best.count):
                 best ← [PAIR,q,r,λ,c]
 
