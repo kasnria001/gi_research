@@ -363,7 +363,7 @@ SparseRelationSmallIndexTransport(P,Q,X,cX,Y,cY,b,b2,pending,cases):
     if status = TOO_LARGE: return NOT_APPLICABLE
 
     choose the first t in T for which
-        f0perm[q-1] ← iso[0][inverse(t)[q-1]] for every q=1,...,N
+        f0perm[q-1] ← iso[0][t[q-1]] for every q=1,...,N
         LinearPermutation(f0perm,k) = true
     if no such t exists: return []
 
@@ -391,6 +391,7 @@ LinearPermutation(g,k):
     return true
 
 RightCosetsByLinearSubgroup(G,k,cap):
+    # Enumerate right cosets tK, where K = G intersect GL(k,2)
     N ← G's permutation degree
     S ← G's generators in input order followed by their inverses
     T ← [identity(N)]
@@ -399,10 +400,10 @@ RightCosetsByLinearSubgroup(G,k,cap):
     while queue is nonempty:
         t ← pop the first element of queue
         for s in S:
-            x ← t ∘ s
+            x ← s ∘ t
             found ← false
             for u in T in insertion order:
-                h ← x ∘ inverse(u)
+                h ← inverse(u) ∘ x
                 if LinearPermutation(h,k):
                     if h is not identity: append h to Schreier
                     found ← true
@@ -481,17 +482,13 @@ f(q+e_j)=f(q)+f(e_j)
 
 只有当 $F$ 为空（因而没有可预先固定的非零子空间）时，才使用下面的小指数子群步骤。这样即使 $[G:K]$ 很大，只要 $G$ 的公共固定点张成较大子空间，也能先把线性搜索维数降下来。
 
-`RightCosetsByLinearSubgroup` 从 $T=\{1\}$ 开始，依次对每个代表 $t$ 和每个群生成元 $u$ 处理 $tu$。若存在 $v\in T$ 使
+`RightCosetsByLinearSubgroup` 枚举右陪集 $tK$。从 $T=\{1\}$ 开始，对每个代表 $t$ 和生成元 $s$ 处理 $x=st$。若存在 $u\in T$ 使
 \[
-tu v^{-1}\in K,
+u^{-1}x\in K,
 \]
-则二者属于同一个右陪集 $Kv$，并记录 Schreier 元
-\[
-tu v^{-1}\in K.
-\]
-否则把 $tu$ 加入横截。若横截大小超过 $N^4$（$N=2^k-1$），快速路径放弃并回退原算法。否则遍历完毕后，Schreier 引理保证记录的元素生成整个 $K$。这正是带成员判定 oracle 的小指数子群生成算法；其费用对 $[G:K]$、置换度和生成元数是多项式。
+则 $x$ 与 $u$ 属于同一个右陪集 $uK$，并记录 Schreier 元 $u^{-1}x\in K$；否则把 $x$ 加入横截。若横截大小超过 $N^4$（$N=2^k-1$），快速路径放弃并回退原算法。遍历完成后，Schreier 引理保证记录的元素生成整个 $K$。
 
-因为全部关系图同构为 $sG$，而 $K=G\cap GL(k,2)$，满足线性条件的同构集合若非空，恰为某个陪集 $s g_0 K$。右陪集横截 $T$ 的逆元给出所有左陪集代表，因此只需检查 $s t^{-1}$ 是否线性即可找到 $g_0$，或者确定不存在任何线性同构。找到 $g_0$ 后，$D$ 由 $f_0(e_j)$ 的列唯一确定，$K$ 的生成元则逐一提升为原点线图的自同构生成元。最后仍调用 `ShearEquations` 核验完整二元表并回填。
+因为全部关系图同构为 $sG$，而 $K=G\cap GL(k,2)$，满足线性条件的同构若存在，其源群元素集合恰为某个右陪集 $tK$：若 $s t k$ 线性且 $k\in K$，则 $s t=(s t k)k^{-1}$ 也线性，反向显然。因此只需检查每个横截代表 $t$ 的 $s t$ 是否线性。找到后，$D$ 由 $f_0(e_j)$ 的列唯一确定，$K$ 的生成元逐一提升为原点线图的自同构生成元。最后仍调用 `ShearEquations` 核验完整二元表并回填。
 
 此快速路径覆盖：
 - 公共固定点张成非零子空间的关系图（先固定该子空间，再搜索较低维商）；
