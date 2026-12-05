@@ -51,6 +51,20 @@ At each partially mapped subspace \(W\), the driver searches for a small necessa
 
 If the adaptive sparse-constraint search aborts, the driver next uses the common fixed points of the relation-graph automorphism group to reduce the fixed span. In the zero-fixed-point case it uses the small-index intersection \(K=G\cap GL(k,2)\), where membership is checked by additivity and a Schreier transversal is used when \([G:K]\le N^4\). If that index is too large, the original column enumeration remains the fallback. These conditional paths preserve completeness without claiming a polynomial-time algorithm for arbitrary permutation-group intersections \cite{perm,earlier,source}.
 
+A strongly regular obstruction remains. Let \(k\) be even, \(N=2^k-1\), and let \(\omega\) be a nondegenerate alternating form on \(\mathbb F_2^k\). On nonzero vectors, join \(x,y\) when \(\omega(x,y)=1\). This symplectic graph has degree \(2^{k-1}\) and automorphism group \(\operatorname{Sp}(k,2)\). For distinct \(x,y\), the two linear forms \(\omega(x,\cdot)\) and \(\omega(y,\cdot)\) are independent, so the 2-WL pair signature counts are independent of \(\omega(x,y)\). The stable off-diagonal pair colors therefore have valencies \(2^{k-1}\) and \(2^{k-1}-2\), both greater than five.
+
+A random conjugate \(\pi\operatorname{Sp}(k,2)\pi^{-1}\) has trivial intersection with the fixed \(GL(k,2)\) for some \(\pi\). Indeed, every nonidentity linear map moves at least \(N/2\) points. If it moves \(M\) points, its symmetric-group centralizer is at most \((N-M)!N^{M/2}\), so its conjugacy class has size \(\exp(\Omega(N\log N))\). A union bound over at most \(2^{2k^2}\) pairs from \(\operatorname{Sp}(k,2)\times GL(k,2)\) shows that the expected nonidentity intersection of a random conjugate is less than one for large \(k\).
+
+Place this conjugate graph on the private mates in the PointLine incidence construction. The resulting simple graph has \(n_k=1+N(N-1)/6+2N=\Theta(N^2)\) vertices. Its four stable color classes have sizes \(1,N(N-1)/6,N,N\), and PointLine succeeds. The 2-WL and sparse-bucket paths both fall back, while every quotient column has all \(N\) candidates. Since \(b=N(N-1)/6\ge N\) and \(b_2=N\), the column bound \(N^k\) is below \((b!b_2!)^2\), so the cell-chain fallback is not selected. The serial solver therefore enumerates all
+\[
+|GL(k,2)|=\Theta(2^{k^2})
+\]
+ordered bases, although only the identity preserves the conjugated symplectic relation. Since \(n_k=\Theta(4^k)\), this gives
+\[
+T(n_k)\ge n_k^{\Omega(\log n_k)}.
+\]
+This is a lower bound for the specified algorithm, not for the graph-isomorphism problem. A finite \(k=4\) conjugating permutation is included in the regression script.
+
 \section{Residual transport and complexity}
 
 \paragraph{The remaining adjacency bits.}
