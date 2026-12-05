@@ -69,7 +69,7 @@ For $`b_*(I)`$, the smallest budget that bounds both the length and execution ti
 
 ## Recent certified bounds and reductions
 
-These results use the fixed library at revision `529c883` of this repository and the proofs at [`gi_algorithm@2895156`](https://github.com/kasnria001/gi_algorithm/tree/28951564b60baf7cd959b5adaa677084bdbaae3d). Write $L_{\rm in}$ for the complete input bit length. The recent results build actual library requests, so the serial cost bound applies to their fixed strategies. [Controlled entry points](library.md#recent-controlled-strategies)
+These results use the fixed library at the [reference revision](https://github.com/kasnria001/gi_research/tree/5f9d9e9be4af22a7b8081ce87935328bdb30e18d) (cited as `529c883` in the upstream proofs) and the proofs at [`gi_algorithm@2895156`](https://github.com/kasnria001/gi_algorithm/tree/28951564b60baf7cd959b5adaa677084bdbaae3d). Write $L_{\rm in}$ for the complete input bit length. The recent results build actual library requests, so the serial cost bound applies to their fixed strategies. [Controlled entry points](library.md#recent-controlled-strategies)
 
 ### Strict spectral endpoint and pinned extension
 

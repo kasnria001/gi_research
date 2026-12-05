@@ -37,7 +37,7 @@ Each trial runs on one control stack to an answer, withdrawal, or timeout before
 
 ### Reference semantics inside a plan
 
-The inner call semantics are fixed by the [previous specification](https://github.com/kasnria001/gi_research/blob/529c883b95ff107387c0559982b8b6df73a72112/docs/algorithm.md). This preserves the actual answers seen by subsequent recursive calls, including coset representatives and their generator lists. In the reference semantics a graph child uses the same ordered menu as the former `GRAPH` with its requested split and strategy flags. An inner `CHOOSE` is a serial subroutine over configurations. It uses the former fixed elementary-step order to choose between alternatives for the same request.
+The inner call semantics are fixed by the [previous specification](https://github.com/kasnria001/gi_research/blob/5f9d9e9be4af22a7b8081ce87935328bdb30e18d/docs/algorithm.md). This preserves the actual answers seen by subsequent recursive calls, including coset representatives and their generator lists. In the reference semantics a graph child uses the same ordered menu as the former `GRAPH` with its requested split and strategy flags. An inner `CHOOSE` is a serial subroutine over configurations. It uses the former fixed elementary-step order to choose between alternatives for the same request.
 
 ~~~text
 procedure REFERENCE-GRAPH(request, split, strategies)
