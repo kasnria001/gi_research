@@ -574,10 +574,6 @@ def test_symplectic_2wl_obstruction():
     k = 4
     n = (1 << k) - 1
     permutation = [0, 8, 9, 1, 14, 2, 7, 6, 10, 12, 4, 3, 13, 11, 15, 5]
-    inverse = [0] * (n + 1)
-    for source in range(1, n + 1):
-        inverse[permutation[source]] = source
-
     base = symplectic_graph(k)
     graph = relabel_graph(base, permutation)
     assert max(map(len, graph[1:])) == 8
