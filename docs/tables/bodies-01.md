@@ -566,49 +566,6 @@ T85(P, here, a):
     else:
         return 0
 
-T86(P, here, a):
-    d, x = a[0], a[1]
-    v3 = P[here + 1]([d, x])
-    v4 = P[here - 347]([d, v3])
-    return P[here + 35]([d, [x, v4]])
-
-T87(P, here, a):
-    d, x = a[0], a[1]
-    v3 = P[here + 1]([d, x])
-    v4 = v3[0]
-    v5 = (v4 * v4)
-    v6 = P[here + 13]([d, v5])
-    v7 = P[here + 23]([d, [[v4, v6], v6]])
-    v8 = P[here + 31]([d, [[v6], v7]])
-    v9 = P[here + 19]([d, [[v4, v3[1]], v6]])
-    v10 = P[here + 19]([d, [[v4, v3[2]], v6]])
-    v11 = P[here + 16]([d, [v5, 1]])
-    return [v5, [v5, v8], v11, v9, v10, [], [], 0, 2, v5]
-
-T88(P, here, a):
-    d, x = a[0], a[1]
-    v3 = x[0]
-    v4 = P[here + 1]([d, v3])
-    return [
-        v3,
-        P[here + 4]([d, [[x, v3, v4, 1], v4]]),
-        P[here + 4]([d, [[x, v3, v4, (1 + (v3 * v3))], v4]])
-    ]
-
-T89(P, here, a):
-    d, x = a[0], a[1]
-    return P[here + 1]([d, [[x[0][0], (x[0][3] + (x[0][1] * x[1]))], x[0][2]]])
-
-T90(P, here, a):
-    d, x = a[0], a[1]
-    return x[0][0][(x[0][1] + x[1])]
-
-T91(P, here, a):
-    d, x = a[0], a[1]
-    v3 = (x[1] div x[0][0])
-    v4 = (x[1] mod x[0][0])
-    return ((2 * (v3 = v4)) + x[0][1][v3][v4])
-
 T92(P, here, a):
     d, x = a[0], a[1]
     return P[here + 1]([d, [[x[0][0], (x[1] div x[0][0]), (x[1] mod x[0][0])], x[0][1]]])
@@ -624,35 +581,6 @@ T93(P, here, a):
             (if (v3 = x[0][1]) then x[0][2] else (if (v3 = x[0][2]) then x[0][1] else v3))
         )
     )
-
-T94(P, here, a):
-    d, x = a[0], a[1]
-    if (len(x[1]) = 0):
-        return [0]
-    else:
-        return P[here + 1]([d, x])
-
-T95(P, here, a):
-    d, x = a[0], a[1]
-    v3 = x[0][0]
-    v4 = P[here + 1]([d, v3])
-    v5 = P[here + 4]([d, [[v3, x[1][0]], v4]])
-    v6 = x[1][1][1]
-    v7 = P[here + 8]([d, [[v3, v4], v6]])
-    v8 = concat(P[here + 12]([d, [[1], v5]]), [len(v6)])
-    return P[here + 15]([d, [[], v7, v8]])
-
-T96(P, here, a):
-    d, x = a[0], a[1]
-    return (x[0][1][(x[1] + (x[0][0] * x[1]))] div x[0][0])
-
-T97(P, here, a):
-    d, x = a[0], a[1]
-    return P[here - 7]([d, [[x[0][0], x[1]], x[0][1]]])
-
-T98(P, here, a):
-    d, x = a[0], a[1]
-    return P[here - 6]([d, [x[1], x[2]]])
 
 T99(P, here, a):
     d, x = a[0], a[1]

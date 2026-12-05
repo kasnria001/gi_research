@@ -1,29 +1,23 @@
-\section{Serial control flow}
-Each call uses the cached matrices and the jointly refined colors. A successful structural reduction makes a smaller comparison and lifts an exact result. At a terminal request, the bounds on table orbit lengths and pin depth select a single general procedure.
-
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[
-    node distance=6mm and 19mm,
-    box/.style={draw, rounded corners=2pt, align=center, text width=63mm, inner sep=4pt},
-    small/.style={box,text width=27mm},
+    node distance=5mm,
+    box/.style={draw, rounded corners=2pt, align=center, text width=75mm, inner sep=4pt},
     route/.style={-{Stealth[length=2mm]}}
 ]
-\node[box] (input) {Read matrices, colors, and pins};
-\node[box, below=of input] (prep) {Check input and refine together};
-\node[small, right=of prep] (return) {Return an exact result};
-\node[box, below=of prep] (reduce) {Test twins, component views,\\and recognizable structures};
-\node[small, right=of reduce] (smaller) {Compare smaller requests and lift};
-\node[box, below=of reduce] (select) {Choose one exact terminal};
-\node[box, below=of select] (verify) {Return \(\Empty\) or verify and lift \(\Map(f)\)};
-\draw[route] (input) -- (prep);
-\draw[route] (prep) -- node[midway,above,font=\scriptsize] {resolved} (return);
-\draw[route] (prep) -- (reduce);
-\draw[route] (reduce) -- node[midway,above,font=\scriptsize] {reduced} (smaller);
-\draw[route] (reduce) -- (select);
-\draw[route] (select) -- (verify);
+\node[box] (input) {Compare degree counts and list components};
+\node[box, below=of input] (root) {Take a source and target root pair};
+\node[box, below=of root] (slots) {Encode the next ball layer as slot pairs};
+\node[box, below=of slots] (string) {Solve the string transporter};
+\node[box, below=of string] (project) {Project the representative and generators};
+\node[box, below=of project] (finish) {Combine rooted and component answers};
+\draw[route] (input) -- (root);
+\draw[route] (root) -- (slots);
+\draw[route] (slots) -- (string);
+\draw[route] (string) -- (project);
+\draw[route] (project) -- (finish);
+\draw[route] (project.east) -- ++(8mm,0)
+    |- node[pos=0.25,right,font=\scriptsize] {next layer} (slots.east);
 \end{tikzpicture}
-\caption{Serial comparison. Only proper subrequests recurse. The original bijection is checked at the root.}
+\caption{Call sequence for the graph comparison. Each successful layer extends the complete rooted transporter. An empty layer answer rejects that root pair.}
 \end{figure}
-
-\input{driver}

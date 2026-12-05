@@ -1,56 +1,90 @@
-# Complexity analysis
+# 正确性、参数与复杂度
 
-## Input model and correctness
+令 $m$ 为一个字符串调用的物理位置数，$s$ 为当前活动位置数，$L$ 为显式输入的位数。颜色记录和生成元的保留、比较和提升都计入位时间。一般字符串子过程耗时 $(L+2)^{O(1)}\exp(O(\log^2(m+2)))$。若组成因子属于 $\widehat\Gamma_d$，有界度子过程耗时 $(L+2)^{O(1)}\exp(O(\log(m+2)\log(d+2)))$。普通图的输入位数为多项式，所以图入口得到 $n^{O(\log(d+2))}$，取 $d\le n-1$ 得 $n^{O(\log(n+2))}$。 [完整伪代码](algorithm.md) · [定理 1.1、推论 1.2 和定理 1.3](https://arxiv.org/pdf/2611.01399v2)
 
-Let $L$ be the complete input bit length and $n$ the original graph order when the two orders agree. The bounds are for deterministic multitape bit time on explicit inputs. Polynomial factors include scanning, exact color and adjacency comparisons, group data, coordinate checks, and final witness verification. The Python interface accepts full symmetric matrices with integer bits. For ordinary graphs in the independent upper-triangle query model, the worst number of distinct adjacency queries is $n(n-1)$. On two edgeless graphs, flipping any unseen independent bit changes the correct answer. Reading both triangles once attains this bound. The compact row scan and direct edgeless answer take $\Theta(n^2)$ bit time for ordinary matrix inputs.
+## 具体参数
 
-The preprocessing and all reductions preserve candidate isomorphisms. Each reduction either returns a mathematically exact result or translates a smaller comparison whose witnesses lift. Cell transport keeps precisely all permutations compatible with the tables already imposed. Pin search covers the entire current class of its pivot. Hence either exact procedure decides its prepared request. The [local operations](library.md) supply all algebraic steps.
-
-## Cost of the selected exact procedure
-
-Let $s$ be the order of a prepared request. It has $c$ stable classes with sizes at most $h$, and second largest size $h_2$ or zero.
-
-| Procedure | Bound apart from a polynomial in the input bit length |
+| 量 | 取值或运算 |
 | --- | --- |
-| Cell transport | $B=(h!\cdot h_2!)^2$ |
-| Pivot search | $H=h^{\lfloor(s-c)/2\rfloor}$ for a nonempty request |
-| Binary point–line transport | $2^{t^2}$ for the largest residual quotient dimension $t$ still to compare. A spanning private cycle or an ordinary single-edge decoration has a polynomial route. |
-| Parity clouds of different total parity | Polynomial, including discovery. |
+| 证书元数 $\kappa$，小交错作用截止 $q_0$ | $64$，$2064$ |
+| $\alpha,\gamma,\delta,\eta,\theta,\beta$ | $2/5,9/10,1/4,3/4,3/4,9/10$ |
+| 基础域截止 $N_0$ | $2^{30}$ |
+| 一般小商测试 | $o\le b^{24953\lfloor\log_2 b\rfloor}$ |
+| 有界度小商测试 | $o\le b^{E(\lfloor\log_2 d\rfloor+1)}$，$E=26000$ |
+| 可解群本原商枚举上限 | $(b+1)^{24}$ |
+| 相位阈值和大标签测试 | $s^{10}\le N^9$，$q^5>N^2$ |
 
-The driver uses absolute bounds for an explicit choice. It runs cell transport or pin search according to $\min(B,H)$. For a recognized point–line pair it also compares the residual bound with $\min(B,H)$ before any residual search. The upper bound for that pair is the smaller after polynomial preparation.
+$24953=\lfloor36000\log 2\rfloor$。一般小商阈值的自然对数至多 $36000(\log b)^2$，而且 $2064!\le 2^{24768}$，因此包含所有必须枚举的有界交错单因子。有界度测试的上界常数可从本原群分类中取 $c_1=3+573/\log 2$ 和 $c_2=17+\log(2064!)$。由 $\log 2>1/2$ 与 $\log(2064!)<12\cdot2064$ 得 $c_1+c_2<25934<E$。因为 $\log d<\lfloor\log_2 d\rfloor+1$，测试接受两项之和给出的阶界。另外任何小交错单因子的阶至多 $2064!\le2^{24768}<b^E$。原证明对小交错单因子所用的保护条件，只需要测试阈值大过这个阶。因此可直接用 $26000$ 作指数系数，枚举上界仍为 $(b+2)^{O(\log(d+2))}$，大商仍满足识别分支的结构前提。可解群子过程取 $24$，其枚举上限来自实际本原像。 [本原测试和可解群界](https://github.com/mahdi-jfri/GraphIsomorphismLog2/tree/ad8360c75578d35d36c40e57e672485a61d09adf/Workspace)
 
-### Why the table bounds hold
-
-For a pair of distinct classes of sizes $a,b$, a table orbit has at most $a!\cdot b!$ elements. For a diagonal block the same permutation acts on both axes, so its orbit has at most $a!$ elements. The number of tables is quadratic in the number of colors. Each reached orbit element has a permutation of length $s$, and the generator table contains at most $s^2$ permutations at all times. The implementation stores the reached tables in a binary trie. On sequential work tapes, even a scan of the records per lookup costs at most a polynomial in $L$ times the size of the orbit. This accounts for the square in $B$. A sharper measured tape bound uses the sum of the squares of the actual numbers of reached tables. The last table is charged only through the target if it is found. This traversal keeps all stabilizer generators needed by the next real table. It avoids building an orbit of the joint adjacency string up front.
-
-For pin search, refinement only splits classes. Each pivot adds a singleton and forces another split in the old class containing the two vertices it distinguishes. A surviving node at depth $j$ thus has at least $c+2j$ colors and every generated path has length at most $\lfloor(s-c)/2\rfloor$. Every expansion has at most $h$ target images. Joint refinement and the search for a distinguishing row entry are polynomial per node. The source compares each class's first row to its other rows to find a usable position. The search explores the resulting states depth first.
-
-In the point–line case no more than $2^{t^2}$ invertible quotient matrices can occur. For any proposed matrix, table blocks have one or two pinned-span coordinates. A block has at most $(s+1)^2$ entries and the same bound on its number of translations. The equations share the actual entries of $B$ across all blocks. Constructing and solving the equations takes polynomial time in the physical input order. The cycle test commits to the image of a first oriented edge and recovers the linear map on its span. For an ordinary one-edge decoration either endpoint alignment extends to a basis map. Both routes verify the actual color and adjacency tables.
-
-### Total cost across reductions
-
-With ordinary matrix inputs, write $W(n)$ for the worst bit time of the executable solver. Its self-contained bound for $n\ge1$ is
+当 $N\ge 2^{30}$ 时，令 $t=N^{2/5}$，则 $t\ge4096$，且 $\lfloor t\rfloor-2\ge t/2$。于是
 
 ~~~math
-\Omega(n^2)\ \le\ W(n)\ \le\ (n+2)^{O(1)}\,n^{\lfloor(n-1)/2\rfloor}.
+\binom{\lfloor t\rfloor}{3}\geq t^3/48>N,\qquad
+\binom{\lfloor t\rfloor}{2}\geq t^2/8>N^{3/5}.
 ~~~
 
-A unary quotient has one smaller child. At a split, suppose the source components have sizes $a_i$ and the target components have sizes $b_j$. An ordered pair of equal size is compared at most once. The sum of the squares of the sizes of child requests is at most $\sum_{i,j}a_i b_j=s^2$. The sum of these weights at any depth is at most $n^2$, and depth is at most $n$ because each child strictly shrinks. This absorbs preparation and lifting into one polynomial factor multiplying the largest exact comparison at a leaf. In particular a split whose largest component has order $b$ uses exact comparisons of order at most $b$. The same argument applies to a parity-cloud quotient with order $n/2^{d-1}$.
+$t>2064$，且 $6\le N^{9/10}\le N/8$。取大于 $12\log_2 N$ 的最小奇数 $k$。它大于 $63$，并且 $2k-1\le60\log_2 t+3\le t$。后一不等式在 $4096$ 成立，且此后左侧导数小于一。对计费参数 $D>a/\gamma+2$，有 $\gamma D-a>1$，故 $N^{\gamma D-a}\ge2$。这些是不进入有限基础分支时所需的规模不等式。 [第 7.5 节](https://arxiv.org/pdf/2611.01399v2)
 
-Colors in a child either retain the parent's names or add fields to those names. Thus the largest class size never increases, and bounded stable class sizes give polynomial time throughout. The cell bound also gives polynomial time for $h=O(\log n/\log\log n)$. On matrix inputs with a mismatch of degree multisets, the compact row counts and joint sort reject in $\Theta(n^2)$.
+## 正确性和运算计费
 
-## What the supplied counterexample tests
+1. 限制到一个活动轨道时保留核。当像上给出 `r H`，为 `r` 和 `H` 的生成元找提升，再把完整的核加回。相继施加的轨道约束因此准确等于当前候选集合。
+2. 小商枚举选择的是整个当前群的商，所有陪集覆盖该群。正规化和坐标细化保留实际陪集。产品的投影来自实际作用，按核轨道归约的子问题没有遗漏。
+3. 窗口平移、证书和聚合比较具有等变性。全证书固定了未检查部分。矩形完整答案在实际物理作用上求出，投影其代表及生成元。扩大后的陪集容许候选多于真同构，父级调用继续检查原始颜色。源侧稳定子和代表比值只有在所有穷尽分支完成后才合并。
+4. 数字和列表的实际位长全部计入。组内成员、稳定子、核、提升、识别与线性终端按目录逐条执行。用平方乘法计算带上限的幂，中间乘积立即截断，保留整数比较的精确结果。基础比较在源色被整个作用群固定时可立即返回；其余比较的枚举上限取当前群的实际阶，至多是 $N_0!$。枚举仍覆盖同一群，已完成的轨道队列无需重复填充。
 
-For a connected $d$-regular base graph of girth at least five, take one cloud of $2^{d-1}$ words of a specified parity at every base vertex. Across a base edge put exactly the edges between words that agree on that edge coordinate. Each physical vertex has degree $d2^{d-2}$.
+## 一般相位
 
-Vertices in distinct clouds have at most one common base neighbor and therefore at most $2^{d-3}$ common physical neighbors. Vertices in the same cloud that differ in two positions have $(d-2)2^{d-2}$ common neighbors. These two-coordinate moves connect all words of the given parity, so the computed codegree components recover exactly the clouds. The cross-table test then reconstructs the quotient and its half labels from the graph itself. A single odd cloud changes the total parity, so the recognized pair is rejected after polynomial work. The lift for matching total parity uses a spanning tree and one quotient comparison when colors are uniform within each cloud.
+在传递状态，$x=\log(s+2)$。保留塔中比率记为 $b_i$，相应 cap 记为 $c_i$。$\sigma$ 是可见、核仍传递的交错商在继承作用上的对数预算。它只用于证明。取
 
-The attachment's contrast between stable refinement and an explicit input reduction is important. On a regular graph with one initial color, one-dimensional refinement leaves one color class. In that case a whole-string orbit can have $\frac{n!}{\lvert\mathrm{Aut}(X)\rvert}$ elements. This gives a bound for that particular enumeration. The new algorithm checks the physical parity structure first on these inputs. Its proof uses the two codegree calculations and exact port checks. It needs neither a claim about the growing-degree Weisfeiler–Leman dimension of the construction nor a small automorphism group of the base graph.
+~~~math
+\rho=\sum_{b_i>1}(2\lfloor\log_2 b_i\rfloor-1),\qquad
+Q=\sum_i(\log b_i)\log\max(2,c_i),\qquad
+\Phi=A(x^2+\rho x+\sigma x+Q)+Bh .
+~~~
 
-## Relation to earlier results
+每个非平凡因子的拆分降低 $\rho$，继承子轨和 cap 钳制使 $Q$ 与 $\sigma$ 不增加。用 $W=(s+2)^D\exp(\Phi)$ 支付递归。写 $c_\theta=\frac12\log(1/\theta)$，$c_\beta=\log(1/\beta)$，$a$ 为固定的节点计费指数。内部状态 $s>N^\gamma$，因此 $N^a\le \exp((a/\gamma)x)$。
 
-The repository also gives the complete v2 pseudocode, including the general and degree-sensitive string recursions and their locally specified subprocedures. The weighted phase and degree analyses apply to those entries. [Pseudocode](v2/README.md) · [V2 complexity](v2/complexity.md)
+| 递归来源 | 分支数上界 | $\Phi$ 的最小扣减 |
+| --- | --- | --- |
+| 受影响窗口、矩形或进入列 | $N^a$ | $Ac_\theta x-2B$ |
+| 可见的未受影响窗口 | $N^a$ | $A\kappa x-2B$ |
+| $r\ge2$ 的实际产品细化 | $N^a2^rr!$ | $A(r-1)x-2B$ |
+| 实际 $b$ 点本原商枚举 | $N^a\exp(a(\log b)^2)$ | $(A/3)x\log b-2B$ |
+| 原父域继续 | $q^a$ | $Ac_\beta\log q-2B$ |
+| 建立或提升保留行 | 固定常数 | $B$ |
 
-The archived driver included a search over binary programs and general graph and string solvers stated in a preprint. Its $\exp(O((\log(n+2))^2))$ bound used those solvers. The self-contained worst-case bound above follows from explicit finite operations. A uniform polynomial or quasipolynomial bound for those operations remains open in this analysis.
+相位内只把阶至多二的单因子预处理和它紧接着的大商步骤或轨道下降合并计费。纯轨道链的子域不交，即使最大子域只少一个点，$(s+2)^D$ 与子权重前因子的总和也留出至少 $(D/2)s^{D-1}$ 的差。这个差支付扫描和提升的多项式开销。一般聚合中，大配置的矩形子调用和原父域的 cap 继续分别收费。
 
-The archived branch-specific and restricted-negative results have their original hypotheses and continue to describe the previous solver. This includes the same-group recursion bound, equality-subclass reductions, and strict spectral bounds using the original record interface. The present code supplies its own cell and parity reductions and recovers the residual point–line bound directly by binary equations. [Archived proofs](https://github.com/kasnria001/gi_research/blob/781f41b2b5979ce405cefdd448522efd9dad8a9b/docs/complexity.md) · [Source results](library.md#research-comparisons)
+令 $M_N=\lceil N^\gamma\rceil$，$F(N)$ 为新鲜状态的最坏开销。直接阈值、完整小配置的 $N^{2\alpha}$ 个位置、行终端的 $N^{1-\alpha}$ 个位置都不超过 $M_N$。终端余下的显式矩阵和群运算耗时 $\exp(O(\log^2(N+2)))$。对上表取足够大的固定 $A,B,D$，继承子权重的总和至多父权重的一半。第 7.5 节的具体不等式给出
+
+~~~math
+F(N)\leq \exp(C\log^2(N+2))(1+F(M_N)).
+~~~
+
+逐层的平方对数由收缩率 $\gamma<1$ 给出几何和。终止先按新鲜大小归纳。相位之内每种付费操作严格降低有下界的势能，纯轨道步严格缩小活动域。 [第 6–7 节](https://arxiv.org/pdf/2611.01399v2)
+
+## 有界度递归
+
+固定 $\ell=\log(d+2)$，把 $\log(|v^G|+2)+\sigma(G,\Omega,v)$ 在活动点 $v$ 上取最大值得到 $\psi$。势能为 $\Psi=A((\psi+\rho)\ell+Q)$，权重为 $(s+2)^3\exp(\Psi)$。此时 $\rho=O(\log(s+2))$，$Q\le \log(s)\log d$。一个商有 $b$ 块时，核轨道至多 $s/b$，使 $\psi$ 至少下降 $(\log b)/3$，支付 $b^{O(\ell)}$ 个陪集。产品分支枚举实际坐标商，指数至多 $2^r d^{r-1}$，而塔的 $\rho$ 降至少 $r-1$。
+
+证书和比较的子调用分成 $q^{O(1)}$ 个族，每个族的活动域不交。每个窗口点要么落在至多原域 $\theta$ 倍的轨道中，要么支付可见预算下降，因此 $A c_\theta\ell$ 支付一个族的权重损失。聚合后的继续用 $A c_\beta\log q$ 支付其标号选择。配置上的新鲜一般调用有至多 $q^2\le d^2$ 个点。将这些直接开销吸收到 $K=(L+2)^{O(1)}\exp(O(\ell^2))$ 后，可对整棵递归树用 $KW$ 归纳。正规化的每个大商步骤占至多父权重的四分之一。若 $d\ge m$，直接使用一般入口，避免把 $\ell^2$ 项计得过大。否则 $\ell\le\log(m+2)$，吸收到最终的 $\exp(O(\log(m+2)\ell))$。 [第 8 节](https://arxiv.org/pdf/2611.01399v2)
+
+## 图归约的界
+
+图比较每次使用至多 $O((n\max(2,d))^2)$ 个槽对。槽群是由旧球作用和独立的同顶点槽置换组成的扩张，再在有序槽对上取像。组成因子条件按层保持，所有图调用数是 $n$ 的多项式。同阶普通图还可以在共同度数比较后选择补图来取更低的最大度数。补图保留同构和自同构群。
+
+在独立邻接位查询模型中，两个同阶无边图迫使确定性算法读取两份上三角的全部 $n(n-1)$ 位。翻转任何未读位会使其中一张图多出一条边，并改变正确答案。把上三角读入后可在本地复用这些位，因而这个查询界是紧的，显式输入的最坏位时间至少为 $\Omega(n^2)$。
+
+稳定颜色类最大的大小为 $b$ 时，也可以在顶点与有序对的联合域上直接运行有界度入口。把允许群初始化为各稳定色类上的对称群的直积，给顶点位置和成对位置加区别标记，用生成元同时作用于两类位置。保留自同构条件、色约束和原图邻接位。这个输入族的界为 $(L+2)^{O(1)}\exp(O(\log(n+2)\log(b+2)))$。对分量分解只比较等阶分量，每个分量对只比较一次，最大叶子阶为 $t$ 时得到 $(L+2)^{O(1)}\exp(O(\log^2(t+2)))$。
+
+## 结构化请求的比较结果
+
+CFI 型奇偶云的基图若连通、$r$-正则、围长至少五且 $r\ge3$，异云点至多有 $2^{r-3}$ 个共同邻居，同云中相差两位的点有 $(r-2)2^{r-2}$ 个。两位翻转连通一个奇偶类，所以按共同邻居数的阈值连边并取分量便可恢复云。逐条基边验证两半的配对后，总奇偶不同给出多项式时间拒绝。总奇偶相同且每个云的颜色均匀时，一次基图比较和生成树上的翻转足以恢复同构。二元点线图的证明把剩余的 $t$ 维可逆商作用枚举限制到至多 $2^{t^2}$ 项。对每个商作用，联立全部物理块给出的仿射方程求剪切，从而得到 $(L+2)^{O(1)}2^{t^2}$ 的界。 [奇偶云证明](https://github.com/kasnria001/gi_research/blob/2433680ccbf757f05cb09bc4a0f017eab2a15799/paper/recent.tex) · [点线复杂度证明](https://github.com/kasnria001/gi_research/blob/2433680ccbf757f05cb09bc4a0f017eab2a15799/docs/complexity.md)
+
+配套仓库的界按其各自证明构造的实际请求计费。
+
+- 取稳定颜色类内和为零的邻接不变空间 $W$。当 $A|_W$ 的全部特征值严格大于 $-2$，配套的整数支撑恢复和规约给出 $(L+2)^{O(1)}$ 的界。补图把对应条件换成严格小于 $1$。若需要固定 $\tau$ 个临时源点才过这个检验，且计入固定点的选取和目标行，则界为 $(L+2)^{O(1)}(n+2)^{O(\tau+1)}$。 [严格谱端点及钉点界](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/uniform-equitable-minus-two-clock.md)
+- 固定 $\epsilon>0$。令 $D_\epsilon(t)$ 为截至阶数 $t$ 的实际负请求中，源群没有阶数参数 $r\ge\epsilon n$ 且 $r\ge9$ 的交错组成因子时的最坏计费。相应的削减给出 $(L+2+D_\epsilon(n+3))^{O_\epsilon(1)}$。检测到满足条件的因子时，剩余比较的尺寸可降到 $\lfloor(1-\epsilon)n\rfloor+3$。证明对候选路径和删除部分的比较及原图回传计费。 [交错因子与实际负请求](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/obstacles-272.md)
+- 可识别的三角图纤维若只以空表或保持邻接的完美匹配相连，可从星团恢复符号并沿匹配传递，包括基环上的非平凡匹配乘积。单一增广颜色下，$s$ 个纤维的子图有 $3+s+\sum_C m_C$ 个点，其中 $m_C$ 是纤维 $C$ 的符号数。子图严格缩阶时，回传总耗时是输入位数和实际子调用时间的多项式。 [三角图纤维的符号恢复](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/triangle-fiber-matching-clock.md)
+
+同群递归、等式子类、限定负例与证明系统的分析保留各自的前提。 [研究证明索引](https://github.com/kasnria001/gi_research/blob/781f41b2b5979ce405cefdd448522efd9dad8a9b/docs/complexity.md) · [配套仓库固定提交](https://github.com/kasnria001/gi_algorithm/tree/28951564b60baf7cd959b5adaa677084bdbaae3d)
