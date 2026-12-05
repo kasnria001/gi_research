@@ -84,7 +84,7 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         lists ← ColumnLists(P,Q,L,R,a)
         if a list is empty: continue
         append [L,R,a,lists] to pending
-    fast ← SparseRelationSmallIndexTransport(P,Q,pending,cases)
+    fast ← SparseRelationSmallIndexTransport(P,Q,X,Y,pending,cases)
     if fast ≠ NOT_APPLICABLE: return fast
     column_bound ← sum over pending of the products of the sizes of its column lists
     b,b2 ← largest and second largest sizes of the physical color classes
@@ -139,7 +139,7 @@ VisitColumns(columns,span,lists):
         if h is outside span:
             VisitColumns(columns followed by h, span union {u XOR h for u in span}, lists)
 
-SparseRelationSmallIndexTransport(P,Q,pending,cases):
+SparseRelationSmallIndexTransport(P,Q,X,Y,pending,cases):
     if length(cases) ≠ 1 or length(pending) ≠ 1: return NOT_APPLICABLE
     [L,R,a,lists] ← pending[0]
     if a ≠ 0: return NOT_APPLICABLE
@@ -188,7 +188,7 @@ SparseRelationSmallIndexTransport(P,Q,pending,cases):
         define fg(0)=0 and fg(q)=1+g[q-1] for q>0
         Dg ← [fg(1),fg(2),fg(4),...,fg(2^(k-1))]
         append VertexMap(VectorMap(L,L,0,[],Dg),P,P) to S
-    return [r,ReduceGenerators(number of physical source vertices,S)]
+    return [r,ReduceGenerators(|V(X)|,S)]
 
 LinearPermutation(g,k):
     define f(0)=0 and f(q)=1+g[q-1] for q=1,...,2^k-1
