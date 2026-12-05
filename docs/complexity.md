@@ -49,6 +49,8 @@ The attachment's contrast between stable refinement and an explicit input reduct
 
 ## Relation to earlier results
 
+The repository also gives the complete v2 pseudocode, including the general and degree-sensitive string recursions and their locally specified subprocedures. The weighted phase and degree analyses apply to those entries. [Pseudocode](v2/README.md) · [V2 complexity](v2/complexity.md)
+
 The archived driver included a search over binary programs and general graph and string solvers stated in a preprint. Its $\exp(O((\log(n+2))^2))$ bound used those solvers. The self-contained worst-case bound above follows from explicit finite operations. A uniform polynomial or quasipolynomial bound for those operations remains open in this analysis.
 
 The archived branch-specific and restricted-negative results have their original hypotheses and continue to describe the previous solver. This includes the same-group recursion bound, equality-subclass reductions, and strict spectral bounds using the original record interface. The present code supplies its own cell and parity reductions and recovers the residual point–line bound directly by binary equations. [Archived proofs](https://github.com/kasnria001/gi_research/blob/781f41b2b5979ce405cefdd448522efd9dad8a9b/docs/complexity.md) · [Source results](library.md#research-comparisons)
