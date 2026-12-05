@@ -18,7 +18,7 @@ The current PointLine fast paths also have a documented strongly-regular symplec
 
 ## PointLine reference check
 
-Run `python3 experiments/pointline_sparse_basis.py` to compare the adaptive sparse-constraint basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, nonuniform line-color, 6-regular cycle-cube, and strongly-regular symplectic obstruction examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation.
+Run `python3 experiments/pointline_sparse_basis.py` to compare the adaptive sparse-constraint basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, nonuniform line-color, 6-regular cycle-cube, and strongly-regular symplectic obstruction plus full PointLine-lift examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation.
 
 ## Build the paper
 
