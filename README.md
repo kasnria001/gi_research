@@ -16,6 +16,7 @@ The response is a JSON object with an `isomorphic` boolean and a `map` array. Ar
 | [Complete algorithm](docs/algorithm.md) | Each reduction, exact comparison, and witness lift |
 | [Complexity analysis](docs/complexity.md) | Worst-case bound, parameterized bounds, and parity-cloud example |
 | [Local operations and research references](docs/library.md) | Permutation generators, linear equations, and links to earlier proofs |
+| [V2 source port](docs/v2-port.md) | Executable upstream primitives, the rooted graph reduction, and the remaining recursion work |
 
 ## What is proved
 

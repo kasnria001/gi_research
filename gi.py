@@ -10,6 +10,7 @@ from itertools import combinations
 from math import factorial
 
 import point_line
+from permutation_group import add_generator, compose, inverse
 
 
 @dataclass(frozen=True)
@@ -358,29 +359,6 @@ def _lift_parity(source, target, quotient_map):
     return tuple(result)
 
 
-def _compose(g, h):
-    return tuple(g[u] for u in h)
-
-
-def _inverse(permutation):
-    result = [0] * len(permutation)
-    for i, j in enumerate(permutation):
-        result[j] = i
-    return tuple(result)
-
-
-def _insert_generator(slots, candidate):
-    for i in range(len(candidate)):
-        v = candidate[i]
-        if i == v:
-            continue
-        key = (i, v)
-        if key not in slots:
-            slots[key] = (candidate, _inverse(candidate))
-            return
-        candidate = _compose(slots[key][1], candidate)
-
-
 def _table_leaf(root, bits):
     node = root
     for bit in bits:
@@ -397,7 +375,7 @@ def _orbit_constraint(source, target, a, b, generators, identity, need_stabilize
     indexes_a = {u: i for i, u in enumerate(a)}
     indexes_b = {v: j for j, v in enumerate(b)}
     for gen in generators:
-        inv = _inverse(gen)
+        inv = inverse(gen)
         lookup = tuple(indexes_a[inv[u]] * len(b) + indexes_b[inv[v]] for u in a for v in b)
         actions.append((gen, lookup))
     if all(tuple(source[i] for i in lookup) == source for _, lookup in actions):
@@ -411,15 +389,15 @@ def _orbit_constraint(source, target, a, b, generators, identity, need_stabilize
         table, rep = queue.popleft()
         for gen, lookup in actions:
             neighbor = tuple(table[i] for i in lookup)
-            proposed = _compose(gen, rep)
+            proposed = compose(gen, rep)
             leaf = _table_leaf(records, neighbor)
             if leaf[2] is None:
                 if neighbor == target and not need_stabilizer:
                     return proposed, []
-                leaf[2] = (proposed, _inverse(proposed))
+                leaf[2] = (proposed, inverse(proposed))
                 queue.append((neighbor, proposed))
             if need_stabilizer:
-                _insert_generator(stabilizer, _compose(leaf[2][1], proposed))
+                add_generator(stabilizer, compose(leaf[2][1], proposed))
     match = _table_leaf(records, target)[2]
     if match is None:
         return None
@@ -449,7 +427,7 @@ def _solve_tables(x, y, blocks, alignment):
         if found is None:
             return None
         representative, generators = found
-        alignment = _compose(alignment, representative)
+        alignment = compose(alignment, representative)
     return alignment
 
 
