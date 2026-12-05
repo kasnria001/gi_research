@@ -148,25 +148,27 @@ VisitColumns(columns,span,lists):
 ConnectedSparsePairRelationTransport(P,Q,X,pending):
     if pending is empty: return NOT_APPLICABLE
     N ← number of nonzero vectors in P and Q
-    labels ← the distinct values of P.binary[u,v] over 1 ≤ u < v ≤ N
-        ordered by their common integer encoding
+    k ← floor_log2(|pending[0].L|)
+    require |pending[0].L| = 2^k and N = 2^k-1
+    group all unordered pairs {u,v} by the exact label P.binary[u,v]
+    let M = binomial(N,2)
 
     chosen ← NONE
-    for λ in labels:
-        A ← the simple graph on 1,...,N with edge uv iff P.binary[u,v] = λ
-        if A is connected and maximum_degree(A) ≤ 5:
-            chosen ← [λ,A,DIRECT]
-            break
-        A ← the simple graph on 1,...,N with edge uv iff P.binary[u,v] ≠ λ
-        if A is connected and maximum_degree(A) ≤ 5:
-            chosen ← [λ,A,COMPLEMENT]
-            break
+    for each label λ with frequency mλ:
+        if N-1 ≤ mλ ≤ floor(5N/2):
+            A ← the graph of pairs carrying label λ
+            if A is connected and maximum_degree(A) ≤ 5:
+                chosen ← [λ,A,DIRECT]
+                break
+        if N-1 ≤ M-mλ ≤ floor(5N/2):
+            A ← the graph of pairs not carrying label λ
+            if A is connected and maximum_degree(A) ≤ 5:
+                chosen ← [λ,A,COMPLEMENT]
+                break
     if chosen = NONE: return NOT_APPLICABLE
 
     [λ,A,mode] ← chosen
-    B ← the analogous target graph:
-        edge uv iff Q.binary[u,v] = λ when mode = DIRECT
-        edge uv iff Q.binary[u,v] ≠ λ when mode = COMPLEMENT
+    B ← the analogous target graph using Q.binary and the same λ,mode
     if sorted_degree_sequence(A) ≠ sorted_degree_sequence(B):
         return []
     if B is not connected or maximum_degree(B) > 5:
@@ -174,7 +176,6 @@ ConnectedSparsePairRelationTransport(P,Q,X,pending):
 
     maps ← []
     for [L,R,a,lists] in pending:
-        j ← a
         LA ← the prefix L[0,...,2^a-1]
         RA ← the prefix R[0,...,2^a-1]
         if not TablesAgree(P,Q,LA,RA): continue
@@ -183,9 +184,9 @@ ConnectedSparsePairRelationTransport(P,Q,X,pending):
             d ← L[1]
             for y = 1,...,N:
                 if P.unary[d] ≠ Q.unary[y]: continue
-                ExtendLinearBases(LA=[0,d],RA=[0,y],j=1)
+                ExtendLinearBases([0,d],[0,y],1)
         else:
-            ExtendLinearBases(LA,RA,j)
+            ExtendLinearBases(LA,RA,a)
 
     if maps is empty: return []
     r0 ← the first map in maps
@@ -194,7 +195,6 @@ ConnectedSparsePairRelationTransport(P,Q,X,pending):
 
 ExtendLinearBases(LA,RA,j):
     if j = k:
-        if not TablesAgree(P,Q,LA,RA): return
         f ← VertexMap(VectorMap(LA,RA,k,[],[]),P,Q)
         append f to maps
         return
@@ -204,7 +204,7 @@ ExtendLinearBases(LA,RA,j):
     choose the lexicographically first edge {q,r} of A
         with q in W and r outside W
     if no such edge exists: return
-        (this cannot occur because A is connected and W is nonempty proper)
+        (A is connected and W is a nonempty proper subset)
 
     u ← the unique index with LA[u] = q
     qtarget ← RA[u]
@@ -213,6 +213,7 @@ ExtendLinearBases(LA,RA,j):
     for z in the neighbors of qtarget in B, in increasing order:
         dtarget ← qtarget XOR z
         if dtarget is in Wtarget: continue
+        if P.unary[d] ≠ Q.unary[dtarget]: continue
         Lnew[0,...,2^j-1] ← LA
         Rnew[0,...,2^j-1] ← RA
         for x = 0,...,2^j-1:
