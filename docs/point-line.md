@@ -151,6 +151,18 @@ SparseConstraintBasisTransport(P,Q,X,pending):
     k ← floor_log2(|pending[0].L|)
     require |pending[0].L| = 2^k and N = 2^k-1
 
+    if all source unary values are one common value α
+       and all target unary values are the same α
+       and all source binary values on distinct pairs are one common value β
+       and all target binary values are the same β:
+        f ← identity on the nonzero vector masks
+        S ← []
+        for i = 0,...,k-1:
+            for j = 0,...,k-1 with j ≠ i:
+                define g(x) = x XOR (((x >> i) AND 1) << j)
+                append VertexMap(g,P,P) to S
+        return [VertexMap(f,P,Q),ReduceGenerators(|V(X)|,S)]
+
     group nonzero vectors by unary value on each side
     for each source vector q, group all r ≠ q by the exact label P.binary[q,r]
     for each target vector q, group all z ≠ q by the exact label Q.binary[q,z]
