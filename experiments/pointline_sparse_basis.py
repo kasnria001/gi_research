@@ -240,14 +240,14 @@ def relabel_graph(graph, permutation):
     return result
 
 
-def binary_table(graph, line_color=None):
+def binary_table(graph, line_color=None, edge_field=None):
     n = len(graph) - 1
     table = [[None] * (n + 1) for _ in range(n + 1)]
     for u in range(1, n + 1):
         for v in range(1, n + 1):
             if u == v:
                 continue
-            edge = int(v in graph[u])
+            edge = int(v in graph[u]) if edge_field is None else edge_field(u, v)
             color = 0 if line_color is None else line_color(u, v)
             table[u][v] = (edge, color)
     return table
@@ -318,10 +318,10 @@ def test_nonuniform_line_color_relation():
     unary_source = [None] + [0] * n
     unary_target = [None] + [0] * n
     line_color = lambda u, v: int(v in source_graph[u])
-    binary_source = binary_table(source_graph, line_color)
+    binary_source = binary_table(source_graph, line_color, edge_field=lambda u, v: 0)
     binary_target = transform_binary_table(binary_source, target_relabel)
 
-    # The sparse relation is the line-color=1 graph, not the adjacency field.
+    # The sparse relation is the line-color=1 graph, not the constant adjacency field.
     found, _ = connected_sparse_search(
         k, source_graph, target_graph,
         unary_source, unary_target, binary_source, binary_target
