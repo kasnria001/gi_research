@@ -329,6 +329,26 @@ def gf16_multiply(a, b):
     return result
 
 
+def symplectic_form(x, y, k):
+    """Standard nondegenerate alternating form on F_2^k, k even."""
+    value = 0
+    for i in range(0, k, 2):
+        value ^= ((x >> i) & 1) * ((y >> (i + 1)) & 1)
+        value ^= ((x >> (i + 1)) & 1) * ((y >> i) & 1)
+    return value
+
+
+def symplectic_graph(k):
+    n = (1 << k) - 1
+    graph = [set() for _ in range(n + 1)]
+    for x in range(1, n + 1):
+        for y in range(x + 1, n + 1):
+            if symplectic_form(x, y, k):
+                graph[x].add(y)
+                graph[y].add(x)
+    return graph
+
+
 def cycle_cube_over_gf16():
     n = 15
     powers = []
@@ -550,6 +570,54 @@ def test_cycle_cube_rescued_by_2wl():
 
 
 
+def test_symplectic_2wl_obstruction():
+    k = 4
+    n = (1 << k) - 1
+    permutation = [0, 8, 9, 1, 14, 2, 7, 6, 10, 12, 4, 3, 13, 11, 15, 5]
+    inverse = [0] * (n + 1)
+    for source in range(1, n + 1):
+        inverse[permutation[source]] = source
+
+    base = symplectic_graph(k)
+    graph = relabel_graph(base, permutation)
+    assert max(map(len, graph[1:])) == 8
+    assert min(map(len, graph[1:])) == 8
+
+    unary_source = [None] + [0] * n
+    unary_target = [None] + [0] * n
+    binary_source = binary_table(graph)
+    binary_target = binary_source
+
+    ux, uy, px, py = pair_refine_2wl(
+        unary_source, unary_target, binary_source, binary_target
+    )
+    bucket_sizes = []
+    for q in range(1, n + 1):
+        labels = {px[q][r] for r in range(1, n + 1) if r != q}
+        for label in labels:
+            bucket_sizes.append(sum(
+                1 for r in range(1, n + 1)
+                if r != q and px[q][r] == label
+            ))
+    assert sorted(set(bucket_sizes)) == [6, 8]
+
+    found, nodes, complete = sparse_constraint_search(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    assert not complete
+    assert not found
+
+    # Exhaustive GL(4,2) check: this random conjugate has only the identity
+    # among its linear automorphisms.
+    expected = brute_force_linear_transports(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    assert len(expected) == 1
+    identity = tuple(range(1, n + 1))
+    assert identity in expected
+    return len(expected), max(bucket_sizes), nodes
+
+
 def test_disconnected_unique_pair_labels():
     k = 3
     n = (1 << k) - 1
@@ -585,10 +653,12 @@ if __name__ == "__main__":
     line_color_count = test_nonuniform_line_color_relation()
     rigid_count = test_rigid_linear_transport()
     cube_count, cube_nodes, cube_degree = test_cycle_cube_rescued_by_2wl()
+    symplectic_count, symplectic_bucket, symplectic_nodes = test_symplectic_2wl_obstruction()
     unique_count, unique_nodes = test_disconnected_unique_pair_labels()
     print(f"cycle-square: {count} linear transports, {nodes} search nodes")
     print(f"nonuniform line-color relation: {line_color_count} linear transports")
     print(f"rigid relabelled relation: {rigid_count} linear transport")
     print(f"cycle-cube (raw degree {cube_degree}, refined bucket max 2): {cube_count} linear transports, {cube_nodes} search nodes after 2-WL")
+    print(f"symplectic obstruction: {symplectic_count} linear automorphism, 2-WL bucket max {symplectic_bucket}, fast-path nodes {symplectic_nodes}")
     print(f"disconnected unique pair labels: {unique_count} linear transport, {unique_nodes} search nodes")
     print("all exhaustive checks passed")
