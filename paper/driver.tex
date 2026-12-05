@@ -1,27 +1,20 @@
-\algtitle{alg:driver}{Graph isomorphism and scheduling}
+\algtitle{alg:driver}{Serial graph isomorphism with bounded trials}
 \begin{tabbing}
-\hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
+\hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
 \textbf{procedure} \(\textsc{GI}(X,Y,\text{colors},\text{pins})\)\\
-\> \textbf{if} the orders, pin list, or color multiplicities are incompatible \textbf{then return} \(\Empty\)\\
-\> Give each prescribed pair a common additional color and check multiplicities\\
-\> \textbf{if} augmented multiplicities differ \textbf{then return} \(\Empty\)\\
+\> \textbf{if} orders or pins are incompatible \textbf{then return} \(\Empty\)\\
+\> Give each prescribed pair a common additional color\\
+\> \textbf{if} augmented color multiplicities differ \textbf{then return} \(\Empty\)\\
 \> Read and cache the two adjacency bit strings\\
-\> \textbf{if} both graphs are edgeless \textbf{then return} \(\Map(f)\) pairing each common class in order\\
-\> \textbf{return} \(\textsc{Graph}(X,Y,\mathrm{true},\mathrm{true})\)\\[2pt]
-\textbf{procedure} \(\textsc{Graph}(X,Y,\mathit{split},\mathit{strategies})\)\\
-\> \(L\gets [\,A(X,Y),B(X,Y),C(X,Y),D(X,Y),E(X,Y)\,]\)\\
-\> \textbf{if} \(\mathit{strategies}\) \textbf{then} append \(F(X,Y)\) to \(L\)\\
-\> \textbf{if} \(\mathit{split}\) \textbf{then} append \(\textsc{Decompose}(X,Y,\mathit{strategies})\) to \(L\)\\
-\> \textbf{return} \(\textsc{First}(L,\mathrm{witness},(X,Y))\)\\[2pt]
-\textbf{procedure} \(\textsc{First}(L,\mathit{need},I)\)\\
-\> \textbf{while} \(L\ne[\,]\) \textbf{do}\\
-\>\> \textbf{for each} live task \(t\) in fixed order \textbf{do}\\
-\>\>\> Advance \(t\) by one elementary step\\
-\>\>\> \textbf{if} \(t\) returns a trusted \(\Empty\) for \(I\) \textbf{then return} \(\Empty\)\\
-\>\>\> \textbf{if} \(t\) returns a complete \(\Coset\) and \(\mathit{need}=\mathrm{coset}\) \textbf{then return} it\\
-\>\>\> \textbf{if} a map or coset representative is proposed and \(\mathit{need}=\mathrm{witness}\)\\
-\>\>\>\> Schedule verification on \(I\) in the subsequent slots of \(t\)\\
-\>\>\> \textbf{if} verification succeeds \textbf{then return} \(\Map(f)\)\\
-\>\>\> \textbf{if} \(t\) returns \(\Skip\) \textbf{then} remove \(t\)\\
-\> \textbf{return} \(\Skip\)
+\> \textbf{if} both graphs are edgeless \textbf{then return} \(\Map(f)\) pairing each class in order\\
+\> \(L\gets[\,A,B,C,D,E,F,\textsc{Decompose}\,]\)\\
+\> \textbf{for} \(b=1,2,4,8,\ldots\) \textbf{do}\\
+\>\> \textbf{for each} plan \(Q\) in \(L\), in order, \textbf{do}\\
+\>\>\> \(r\gets\textsc{RunBounded}(Q,(X,Y),b)\)\\
+\>\>\> \textbf{if} \(r\) is a certified root \(\Empty\) or verified root \(\Map(f)\) \textbf{then return} \(r\)\\[2pt]
+\textbf{procedure} \(\textsc{RunBounded}(Q,I,b)\)\\
+\> Start \(Q\) on the read-only cache with an empty private work state\\
+\> Execute up to \(b\) elementary steps, charging all child work and verification\\
+\> \textbf{if} a certified \(\Empty\) or verified \(\Map(f)\) for \(I\) is reached \textbf{then return} it\\
+\> Discard the private state and return \(\Skip\)
 \end{tabbing}

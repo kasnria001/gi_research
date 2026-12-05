@@ -1,5 +1,5 @@
 \section{Supporting pseudocode}\label{sec:pseudocode}
-The hard-wired library identifiers A1, A2, G1, C1--C4, S1, and F1 denote the entry points specified in the companion repository \cite{release}. Both \(X\) and \(Y\) are retained in the original numbering for final verification. Each operation below is charged to the task that advances it. The registry determines a finite ordered list at a node. A descendant of the controlled interpreter does not start a fresh strategy enumeration.
+The hard-wired library identifiers A1, A2, G1, C1--C4, S1, and F1 denote the entry points specified in the companion repository \cite{release}. Both \(X\) and \(Y\) are retained in the original numbering for final verification. All elementary work is charged to the enclosing bounded trial. The registry determines a finite ordered list at a node. A descendant of the controlled interpreter does not start a fresh strategy enumeration.
 
 \algtitle{alg:baseline}{Baseline, refinement, and union/join decomposition}
 \begin{tabbing}
@@ -16,13 +16,13 @@ The hard-wired library identifiers A1, A2, G1, C1--C4, S1, and F1 denote the ent
 \> \textbf{if} stable multiplicities differ \textbf{then return} \(\Empty\)\\
 \> Choose a common-class alignment \(g\) and let \(K\) be the product of class groups\\
 \> Form the two strings \(x,y\) on vertex and pair positions in source coordinates\\
-\> Solve by \(\textsc{First}([\textsc{String},\text{restricted A2}],\mathrm{coset},(\Omega,K,x,y))\)\\
+\> Solve by \(\textsc{Choose}([\textsc{String},\text{restricted A2}],\mathrm{coset},(\Omega,K,x,y))\)\\
 \> \textbf{if} the result is \(\Empty\) \textbf{then return} \(\Empty\)\\
 \> \textbf{return} its representative composed with \(g\) and lifted to vertices\\[2pt]
 \textbf{procedure} \(\textsc{Decompose}(X,Y,\mathit{strategies})\)\\
 \> Build the decomposition trees on both sides using \(\textsc{Split}\)\\
 \> \textbf{if} both are single leaves \textbf{then return} \(\Skip\)\\
-\> Compare all same-size leaf pairs using \(\textsc{Graph}(\cdot,\cdot,\mathrm{false},\mathit{strategies})\)\\
+\> Compare all same-size leaf pairs using the reference graph menu with splitting disabled\\
 \> Assign common type names to the leaf isomorphism classes and cache maps\\
 \> Name internal nodes by union/join and their multisets of child type names\\
 \> \textbf{if} root types differ \textbf{then return} \(\Empty\)\\
@@ -38,13 +38,13 @@ The hard-wired library identifiers A1, A2, G1, C1--C4, S1, and F1 denote the ent
 \begin{tabbing}
 \hspace*{1.5em}\=\hspace*{1.5em}\=\hspace*{1.5em}\=\kill
 \textbf{procedure} \(C(X,Y)\)\\
-\> Create the ordered tasks C1--C4 with their admissible parameter choices\\
-\> In each task recover and check actual entry data, run it, and lift the result\\
-\> \textbf{return} \(\textsc{First}\) of these tasks on the original graph request\\[2pt]
+\> Form the ordered alternatives C1--C4 with their admissible parameter choices\\
+\> In each alternative recover and check actual entry data, run it, and lift the result\\
+\> \textbf{return} \(\textsc{Choose}\) of these alternatives on the original graph request\\[2pt]
 \textbf{procedure} \(D(X,Y)\)\\
 \> Run \(A\) with its inherited recursion state\\
 \> At each internal string call \(J\), suspend the original continuation\\
-\> Solve \(J\) by \(\textsc{First}([\text{original string call},\textsc{String}(J)],\mathrm{coset},J)\)\\
+\> Solve \(J\) by \(\textsc{Choose}([\text{original string call},\textsc{String}(J)],\mathrm{coset},J)\)\\
 \> Resume the continuation with the exact result
 \end{tabbing}
 
@@ -55,8 +55,8 @@ The hard-wired library identifiers A1, A2, G1, C1--C4, S1, and F1 denote the ent
 \> \textbf{if} every generator fixes \(x\) \textbf{then}\\
 \>\> \textbf{if} \(x=y\) \textbf{then return} \(\Coset(1,K)\)\\
 \>\> \textbf{return} \(\Empty\)\\
-\> \(L\gets[\text{A2},\textsc{Orbit},\textsc{Quotient},\textsc{OrbitChain},\textsc{FeatureChain},\text{S1 tasks}]\)\\
-\> \textbf{return} \(\textsc{First}(L,\mathrm{coset},(\Omega,K,x,y))\)\\[2pt]
+\> \(L\gets[\text{A2},\textsc{Orbit},\textsc{Quotient},\textsc{OrbitChain},\textsc{FeatureChain},\text{S1 alternatives}]\)\\
+\> \textbf{return} \(\textsc{Choose}(L,\mathrm{coset},(\Omega,K,x,y))\)\\[2pt]
 \textbf{procedure} \(\textsc{Orbit}(\Omega,K,x,y)\)\\
 \> Enumerate the orbit of \(x\) by generator breadth-first search, recording \(h_sx=s\)\\
 \> Collect \(h_t^{-1}ah_s\) for each generator edge \(s\overset{a}{\longrightarrow}t\)\\

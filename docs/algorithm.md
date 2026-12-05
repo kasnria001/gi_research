@@ -4,7 +4,7 @@
 
 **Output.** EMPTY, or MAP($f$) where $f$ is a bijection preserving adjacency, nonadjacency, original colors, and prescribed pairs. Recursive string requests instead return EMPTY or a complete left coset $gK$ of source permutations. SKIP withdraws a branch. A handle for a recursive request stores the input, a parent continuation, and the requested answer kind. All subroutines use the versions in the [fixed library](library.md).
 
-## Algorithm 1. Root driver and scheduler
+## Algorithm 1. Serial graph isomorphism
 
 ~~~text
 procedure GRAPH-ISOMORPHISM(X, Y, colors, pins)
@@ -16,31 +16,53 @@ procedure GRAPH-ISOMORPHISM(X, Y, colors, pins)
     read each independent adjacency bit once into a compact cache
     if both graphs are edgeless:
         return MAP(pair vertices in order within each common color)
-    return GRAPH(X, Y, split = true, strategies = true)
+    request ← the prepared graph pair and its augmented colors
+    plans ← [BASELINE, REFINEMENT, ROOT-LIBRARY, INHERITED-SOLVER,
+             POINT-LINE, STRATEGIES, DECOMPOSE(strategies = true)]
+    for budget ← 1, 2, 4, 8, …:
+        for plan in plans:
+            outcome ← RUN-BOUNDED(plan, request, budget)
+            if outcome is a certified root EMPTY or a verified root MAP:
+                return outcome
 
-procedure GRAPH(X, Y, split, strategies)
-    tasks ← [BASELINE(X,Y), REFINEMENT(X,Y), ROOT-LIBRARY(X,Y),
-             INHERITED-SOLVER(X,Y), POINT-LINE(X,Y)]
-    if strategies: append STRATEGIES(X,Y) to tasks
-    if split: append DECOMPOSE(X,Y,strategies) to tasks
-    return FIRST(tasks, witness, (X,Y))
+procedure RUN-BOUNDED(plan, request, budget)
+    start the plan on the shared read-only cache with fresh private state
+    execute at most budget elementary steps of the plan
+    if a certified root EMPTY or a verified root MAP was reached:
+        return that answer
+    discard private state and signal an unfinished or withdrawn attempt
+~~~
 
-procedure FIRST(tasks, need, request)
-    while tasks is nonempty:
-        for each live task in its fixed order:
-            advance the task by one elementary computation step
-            if a verified EMPTY for request is returned: return EMPTY
-            if a complete COSET for request is returned:
-                if need = coset: return that COSET
-                schedule verification of its representative in the same task
-            if need = witness and a mapping is proposed:
-                verify it against request within that task's subsequent time slots
-                if verification succeeds: return MAP(mapping)
-            if the task withdraws: remove it
+Each trial runs on one control stack to an answer, withdrawal, or timeout before the next trial starts. Its budget includes initialization, traversal of the input cache, every child, lifting, and original-input verification. A complete coset returned to the root contributes a candidate representative, which must pass the same graph-map verification. A failed map check follows the plan's continuation. An unfinished attempt, a withdrawal, and an exact rejection of a strictly constrained child each have their own meaning. Only an exact answer for the root request can end the driver.
+
+### Reference semantics inside a plan
+
+The inner call semantics are fixed by the [previous specification](https://github.com/kasnria001/gi_research/blob/529c883b95ff107387c0559982b8b6df73a72112/docs/algorithm.md). This preserves the actual answers seen by subsequent recursive calls, including coset representatives and their generator lists. In the reference semantics a graph child uses the same ordered menu as the former `GRAPH` with its requested split and strategy flags. An inner `CHOOSE` is a serial subroutine over configurations. It uses the former fixed elementary-step order to choose between alternatives for the same request.
+
+~~~text
+procedure REFERENCE-GRAPH(request, split, strategies)
+    plans ← [BASELINE, REFINEMENT, ROOT-LIBRARY, INHERITED-SOLVER, POINT-LINE]
+    if strategies: append STRATEGIES to plans
+    if split: append DECOMPOSE with the same strategies flag to plans
+    return CHOOSE(plans, witness, request)
+
+procedure CHOOSE(alternatives, need, request)
+    create a private ordered table of alternative configurations
+    while a configuration is live:
+        select the next live configuration in cyclic order
+        apply its next elementary transition
+        retire it if it withdraws
+        if it returns a certified EMPTY for request: return EMPTY
+        if need = coset and it returns a complete COSET for request:
+            return that COSET
+        if need = witness and the transition finishes a valid map check:
+            return MAP(the verified map)
+        if need = witness and it proposes a map or a coset representative:
+            set that configuration's continuation to check the candidate
     return SKIP
 ~~~
 
-A rejected proposal resumes its task or withdraws it, according to that task's continuation. An exact EMPTY must be attached to the current request. A failed test in a child with extra constraints excludes only that child. Work done during verification, task startup, and recursive scheduling occupies the task's own time slots.
+Implement this table and its cursor as ordinary data on the trial's work tapes. Only the current transition executes. A child may suspend its parent continuation on the same stack. The outer cutoff applies to **all** the elementary work of the trial, including the inner selection and verification transitions. The inner calls never start another copy of the outer budget loop. Preserving their order also preserves cache reuse inside a trial. Give each trial its own writable state, and retain no partially run root plan across calls. Original input positions and plan-local caches are tracked independently.
 
 ## Algorithm 2. Baseline, refinement, and decomposition
 
@@ -62,7 +84,7 @@ procedure REFINEMENT(X,Y)
     K ← product of the symmetric groups of the source classes
     write vertex-color and adjacency strings x and y on source positions,
         pulling the target string back by g
-    run FIRST on STRING(K,x,y) and restricted A2(K,x,y), requesting a coset
+    run CHOOSE on STRING(K,x,y) and restricted A2(K,x,y), requesting a coset
     multiply a returned representative by g and lift it to the vertices
     propagate EMPTY if the transporter is empty
 
@@ -70,7 +92,7 @@ procedure DECOMPOSE(X,Y,strategies)
     build a tree on each side by applying SPLIT recursively
     if both trees consist of one leaf: return SKIP
     compare every pair of same-size leaves, including pairs on the same side,
-        by GRAPH(leaf1, leaf2, split = false, strategies = strategies)
+        by REFERENCE-GRAPH(leaf1, leaf2, split = false, strategies = strategies)
     assign a common type identifier to each isomorphism class of leaves
     assign each internal node the common identifier for
         (union or join, multiset of child type identifiers)
@@ -85,7 +107,7 @@ procedure SPLIT(G)
     return a leaf containing G
 ~~~
 
-Use the same ordering of type keys on both sides. Store one map for every checked same-type leaf pair. Apply the edgeless and empty checks before creating tasks. The fixed arbitrary alignment in REFINEMENT is only a change of coordinates. Every permissible graph map has the form $gk$.
+Use the same ordering of type keys on both sides. Store one map for every checked same-type leaf pair. Apply the same edgeless and empty checks to the child requests before selecting a plan. The fixed arbitrary alignment in REFINEMENT is only a change of coordinates. Every permissible graph map has the form $gk$.
 
 ## Algorithm 3. Root library and inherited recursion
 
@@ -94,7 +116,7 @@ procedure ROOT-LIBRARY(X,Y)
     tasks ← empty list
     for each registered routine and parameter choice in fixed library order:
         append ROOT-CANDIDATE(routine, choice, X,Y) to tasks
-    return FIRST(tasks, witness, (X,Y))
+    return CHOOSE(tasks, witness, (X,Y))
 
 procedure ROOT-CANDIDATE(routine, choice, X,Y)
     run the prescribed discovery and check its entry conditions
@@ -105,7 +127,7 @@ procedure ROOT-CANDIDATE(routine, choice, X,Y)
 procedure INHERITED-SOLVER(X,Y)
     execute BASELINE with its original recursive state
     at each eligible internal string-transporter call (Ω,K,x,y):
-        run FIRST([original call, STRING(Ω,K,x,y)], coset, current call)
+        run CHOOSE([original call, STRING(Ω,K,x,y)], coset, current call)
         return the complete result to the suspended original continuation
 ~~~
 
@@ -120,7 +142,7 @@ procedure STRING(Ω,K,x,y)
     if every generator of K fixes x:
         if x = y: return COSET(identity,K)
         return EMPTY
-    return FIRST([A2, ORBIT-ENUMERATION, QUOTIENT, ORBIT-CHAIN,
+    return CHOOSE([A2, ORBIT-ENUMERATION, QUOTIENT, ORBIT-CHAIN,
                   FEATURE-CHAIN, registered string terminals],
                  coset, (Ω,K,x,y))
 
@@ -220,4 +242,4 @@ procedure STRATEGIES(request)
             discard this trial state
 ~~~
 
-The interpreter supports ordinary work-tape computation and three controlled actions. A program may start or advance a registered task, create or continue a child request through a checked library routine, and propose a complete positive map for verification. Handles and continuations are interpreter-owned. Only a library return can set the trusted EMPTY or COSET flag. Disable strategies in every descendant controlled by this interpreter. Count child creation, validation, interpretation, and replay against the same step budget. These restrictions fix the proof system being analyzed and prevent arbitrary programs from certifying their own negative answers.
+The [upstream proof recipes](library.md#recent-controlled-strategies) specify fixed programs available to this enumeration through the existing entry points. The interpreter supports ordinary work-tape computation and three controlled actions. A program may start or advance a registered task, create or continue a child request through a checked library routine, and propose a complete positive map for verification. Handles and continuations are interpreter-owned. Only a library return can set the trusted EMPTY or COSET flag. Disable strategies in every descendant controlled by this interpreter. Count child creation, validation, interpretation, and replay against the same step budget. These restrictions fix the proof system being analyzed and prevent arbitrary programs from certifying their own negative answers.
