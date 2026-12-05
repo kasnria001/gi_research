@@ -4,7 +4,7 @@
 
 ## 有理端点和实际关联表
 
-对每色 $C$ 取首点 $p_C$。把每个 $u\in C\setminus\{p_C\}$ 的向量 $e_u-e_{p_C}$ 作为 $B$ 的一列。任选基不会影响正定性。稳定性使 $W=\operatorname{im}B$ 成为邻接不变空间。对原图用 $A+2I$ 检验，对补图用 $I-A$ 检验，因为在 $W$ 上补邻接为 $-I-A$。
+对每色 $C$ 取首点 $p_C$。把每个 $u\in C\setminus\lbrace p_C\rbrace$ 的向量 $e_u-e_{p_C}$ 作为 $B$ 的一列。任选基不会影响正定性。稳定性使 $W=\operatorname{im}B$ 成为邻接不变空间。对原图用 $A+2I$ 检验，对补图用 $I-A$ 检验，因为在 $W$ 上补邻接为 $-I-A$。
 
 ~~~text
 Positive(K):

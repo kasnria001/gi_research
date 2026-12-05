@@ -81,7 +81,7 @@ InvariantSource(S):
 | `Solvable` | `Pointwise[56]`，`Preimage[0]`，`Blocks[0]` |
 | `Vector` | `Membership[52]`，`Pointwise[56]`，`Blocks[0]`，`NormalClosure[0]`，`Derived[0]`，`Word[52]` |
 
-`CentralizerNormal` 取 `[G,N]`，返回 $G$ 中逐元素中心化 $N$ 的生成元。两个 `Johnson` 表都以 `[G,m,k]` 作为输入，输出每个作用点对应的升序 $k$ 元子集。一般识别用 $m\ge5$、$m+2>(k+1)^2$，有界度识别用 $m\ge8$、$3k\le m$。其它表只调用本表地址。
+`CentralizerNormal` 取 `[G,N]`，返回 $G$ 中逐元素中心化 $N$ 的生成元。两个 `Johnson` 表都以 `[G,m,k]` 作为输入，输出每个作用点对应的升序 $k$ 元子集。一般识别用 $m\ge5$、 $m+2\gt (k+1)^2$，有界度识别用 $m\ge8$、 $3k\le m$。其它表只调用本表地址。
 
 ## 地址索引
 

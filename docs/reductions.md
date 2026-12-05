@@ -215,7 +215,7 @@ LiftSymbols(answer,T,U):
 
 ## 实际同步换位与大表删除
 
-这里的表是同一原色中的一个实际点轨道。每份换位从原邻接的强制对开始，逐边通过后才加入生成群。父算法使用配套研究中满足 $2r>m$ 的大轨道删除，其中 $m$ 为当前最大稳定色类。 [同步换位、商和物理删除](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/dominant-alternating-orbit-reduction-clock.md)
+这里的表是同一原色中的一个实际点轨道。每份换位从原邻接的强制对开始，逐边通过后才加入生成群。父算法使用配套研究中满足 $2r\gt m$ 的大轨道删除，其中 $m$ 为当前最大稳定色类。 [同步换位、商和物理删除](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/dominant-alternating-orbit-reduction-clock.md)
 
 ~~~text
 ForcedSwaps(G,c,u,v):
@@ -279,7 +279,7 @@ LiftTables(answer,A,B):
 
 同构搬运强制对闭包和核验成功的换位，故这些换位生成的 $N$ 是源群的正规子群。辅助图的分量是它的点轨。每个生成元在一个轨道内至多一份换位，连通边换位生成该轨的全对称像。
 
-对一个选出的 $r$ 点表，任何外点在表内的 $k$ 邻集若非空非满，会在该点的 $N$-轨内遍历 $\binom rk$ 个邻集。轨道大小至多 $m<2r$，故 $k=1$ 或 $r-1$。每种邻集在该轨等量出现，且 $m<2r$，所以恰好一份，得到同阶的匹配表或补匹配表。所涉第二个轨道也被删除。表内恒定来自全对称像。沿匹配环的复合与全对称群交换，只能是恒等。这样所有 `require` 均可由构造保证。每色至多一份大表，表名字被固定。任一保留点的对应和各匹配簇任意独立的根标签双射都能拼回原图，也覆盖全部原同构。研究给出的 $H/N$ 组成因子结论及短支撑推广仍在对应证明中。 [大交错因子证明](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/dominant-alternating-orbit-reduction-clock.md#为什么大交错商不能幸存) · [一般线性阶因子](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/obstacles-272.md)
+对一个选出的 $r$ 点表，任何外点在表内的 $k$ 邻集若非空非满，会在该点的 $N$-轨内遍历 $\binom rk$ 个邻集。轨道大小至多 $m\lt 2r$，故 $k=1$ 或 $r-1$。每种邻集在该轨等量出现，且 $m\lt 2r$，所以恰好一份，得到同阶的匹配表或补匹配表。所涉第二个轨道也被删除。表内恒定来自全对称像。沿匹配环的复合与全对称群交换，只能是恒等。这样所有 `require` 均可由构造保证。每色至多一份大表，表名字被固定。任一保留点的对应和各匹配簇任意独立的根标签双射都能拼回原图，也覆盖全部原同构。研究给出的 $H/N$ 组成因子结论及短支撑推广仍在对应证明中。 [大交错因子证明](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/dominant-alternating-orbit-reduction-clock.md#为什么大交错商不能幸存) · [一般线性阶因子](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/obstacles-272.md)
 
 ## 谱端点的可认证支撑
 
