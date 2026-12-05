@@ -84,10 +84,10 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         lists ← ColumnLists(P,Q,L,R,a)
         if a list is empty: continue
         append [L,R,a,lists] to pending
-    fast ← SparseRelationSmallIndexTransport(P,Q,X,Y,pending,cases)
+    b,b2 ← largest and second largest sizes of the physical color classes
+    fast ← SparseRelationSmallIndexTransport(P,Q,X,cX,Y,cY,b,b2,pending,cases)
     if fast ≠ NOT_APPLICABLE: return fast
     column_bound ← sum over pending of the products of the sizes of its column lists
-    b,b2 ← largest and second largest sizes of the physical color classes
     J ← b! * b2!
     if column_bound > J*J: return CellChain(X,cX,Y,cY,b,J)
     for [L,R,a,lists] in pending:
@@ -139,7 +139,7 @@ VisitColumns(columns,span,lists):
         if h is outside span:
             VisitColumns(columns followed by h, span union {u XOR h for u in span}, lists)
 
-SparseRelationSmallIndexTransport(P,Q,X,Y,pending,cases):
+SparseRelationSmallIndexTransport(P,Q,X,cX,Y,cY,b,b2,pending,cases):
     if length(cases) ≠ 1 or length(pending) ≠ 1: return NOT_APPLICABLE
     [L,R,a,lists] ← pending[0]
     if a ≠ 0: return NOT_APPLICABLE
@@ -166,6 +166,34 @@ SparseRelationSmallIndexTransport(P,Q,X,Y,pending,cases):
 
     N ← 2^k-1
     G ← [N,[identity(N)] followed by ReduceGenerators(N,iso[1])]
+
+    fixed ← []
+    for q=1,...,N:
+        if every generator g of G fixes q-1:
+            append [L[q],R[1+iso[0][q-1]]] to fixed
+    if fixed is nonempty:
+        [L1,R1,a1] ← PairedBases(P,Q,fixed)
+        if inconsistent: return []
+        lists1 ← ColumnLists(P,Q,L1,R1,a1)
+        if any list in lists1 is empty: return []
+        C1 ← the product of the sizes of all lists in lists1
+        J ← b! * b2!
+        if C1 > J*J: return CellChain(X,cX,Y,cY,b,J)
+        result ← empty coset accumulator
+        for columns in EnumerateColumns(lists1):
+            D ← the linear map given by columns
+            equations ← ShearEquations(P,Q,L1,R1,a1,D)
+            if equations are inconsistent: continue
+            solution ← SolveBinary(equations,a1*(k-a1))
+            if solution is inconsistent: continue
+            [B1,kernel1] ← solution
+            f1 ← VertexMap(VectorMap(L1,R1,a1,B1,D),P,Q)
+            K1 ← [inverse(f1) ∘ VertexMap(
+                    VectorMap(L1,L1,a1,B1 XOR h,D),P,P)
+                  for each h in kernel1]
+            add [f1,K1] to result
+        return result
+
     cap ← N^4
     [T,Kgens,status] ← RightCosetsByLinearSubgroup(G,k,cap)
     if status = TOO_LARGE: return NOT_APPLICABLE
