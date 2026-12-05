@@ -163,9 +163,11 @@ SparseConstraintBasisTransport(P,Q,X,pending):
                 append VertexMap(g,P,P) to S
         return [VertexMap(f,P,Q),ReduceGenerators(|V(X)|,S)]
 
-    group nonzero vectors by unary value on each side
-    for each source vector q, group all r ≠ q by the exact label P.binary[q,r]
-    for each target vector q, group all z ≠ q by the exact label Q.binary[q,z]
+    [unaryX,unaryY,pairX,pairY] ← PairRefine2WL(P,Q)
+    if their diagonal or ordered-pair color histograms differ: return []
+    group nonzero vectors by unaryX and unaryY
+    for each source vector q, group all r ≠ q by pairX[q,r]
+    for each target vector q, group all z ≠ q by pairY[q,z]
 
     maps ← []
     unsupported ← false
@@ -175,8 +177,8 @@ SparseConstraintBasisTransport(P,Q,X,pending):
         if not TablesAgree(P,Q,LA,RA): continue
 
         if a = 0:
-            d ← L[1]
-            candidates ← target unary bucket with value P.unary[d]
+            d ← 1
+            candidates ← target unary bucket with value unaryY[d]
             if its size differs from the source unary bucket size: continue
             for y in candidates:
                 ExtendLinearBases([0,d],[0,y],1)
@@ -201,14 +203,14 @@ ExtendLinearBases(LA,RA,j):
     best ← NONE
 
     for each source vector d outside W:
-        c ← size of the source unary bucket of P.unary[d]
+        c ← size of the source unary bucket of unaryX[d]
         if c ≤ 5 and (best = NONE or c < best.count):
-            best ← [UNARY,d,P.unary[d],c]
+            best ← [UNARY,d,unaryX[d],c]
 
     for each q in W:
         u ← the unique index with LA[u] = q
         for each r outside W:
-            λ ← P.binary[q,r]
+            λ ← pairX[q,r]
             c ← size of the source pair-label bucket at q for λ
             if c ≤ 5 and (best = NONE or c < best.count):
                 best ← [PAIR,q,r,λ,c]
@@ -238,7 +240,7 @@ ExtendLinearBases(LA,RA,j):
         for z in candidates:
             dtarget ← qtarget XOR z
             if dtarget in Wtarget: continue
-            if P.unary[d] ≠ Q.unary[dtarget]: continue
+            if unaryX[d] ≠ unaryY[dtarget]: continue
             Lnew,Rnew ← ExtendPairedBasis(LA,RA,d,dtarget)
             if TablesAgree(P,Q,Lnew,Rnew):
                 ExtendLinearBases(Lnew,Rnew,j+1)
@@ -251,6 +253,42 @@ ExtendPairedBasis(LA,RA,d,dtarget):
         Lnew[x+|LA|] ← LA[x] XOR d
         Rnew[x+|RA|] ← RA[x] XOR dtarget
     return [Lnew,Rnew]
+
+PairRefine2WL(P,Q):
+    N ← number of nonzero vectors
+    for each ordered pair (u,v), u,v in 1,...,N:
+        if u = v:
+            sigX[u,v] ← [DIAGONAL,P.unary[u]]
+            sigY[u,v] ← [DIAGONAL,Q.unary[u]]
+        else:
+            sigX[u,v] ← [OFF_DIAGONAL,P.binary[u,v]]
+            sigY[u,v] ← [OFF_DIAGONAL,Q.binary[u,v]]
+    [CX,CY] ← JointCompress(sigX,sigY)
+
+    repeat:
+        for each ordered pair (u,v):
+            nextSigX[u,v] ← [CX[u,v],
+                multiset of [CX[u,w],CX[w,v]] over w=1,...,N]
+            nextSigY[u,v] ← [CY[u,v],
+                multiset of [CY[u,w],CY[w,v]] over w=1,...,N]
+        [NX,NY] ← JointCompress(nextSigX,nextSigY)
+        oldCount ← number of distinct colors in CX and CY together
+        newCount ← number of distinct colors in NX and NY together
+        CX,CY ← NX,NY
+    until newCount = oldCount
+
+    unaryX[u] ← CX[u,u]
+    unaryY[u] ← CY[u,u]
+    pairX[u,v] ← CX[u,v] for u ≠ v
+    pairY[u,v] ← CY[u,v] for u ≠ v
+    return [unaryX,unaryY,pairX,pairY]
+
+JointCompress(A,B):
+    take all signatures appearing in A and B
+    sort their distinct values lexicographically
+    assign consecutive common integer colors in that order
+    replace every signature in A and B by its common integer color
+    return [A,B]
 
 TablesAgree(P,Q,L,R):
     for x = 1,...,|L|-1:
