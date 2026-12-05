@@ -84,6 +84,10 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         lists ← ColumnLists(P,Q,L,R,a)
         if a list is empty: continue
         append [L,R,a,lists] to pending
+    signature ← CosetBlockSignatureTransport(P,Q,pending)
+    if signature ≠ NOT_APPLICABLE:
+        if signature is nonempty: add signature to result
+        return result
     b,b2 ← largest and second largest sizes of the physical color classes
     fast ← SparseConstraintBasisTransport(P,Q,X,pending)
     if fast ≠ NOT_APPLICABLE:
@@ -449,6 +453,94 @@ VertexMap(f,P,Q):
 签名保留旧颜色，故只会细分，不会合并。至多 $N^2-1$ 轮后稳定。稳定对角色作为新的 unary 颜色，稳定非对角色作为新的 binary 候选标签。对角和非对角颜色直方图分别比较；若不一致，任何点线同构都不可能存在。
 
 任何真实点线同构保持初始 unary/binary 表，因此归纳保持每一轮 2-WL 颜色。故细化后的颜色桶仍是所有真实同构必须满足的必要条件。它们只用于缩小候选集，最终仍由原始完整表 `TablesAgree` 核验，不会把 2-WL 等价误当成同构。
+
+## 子空间—陪集完整块签名
+
+前面的自适应搜索只用一个 unary 桶或一个点对标签限制新基向量。这里把约束提升为整个子空间与一个陪集之间的关系块。
+
+设当前已经核验的线性映射为 $f:W\to W'$，$\dim W=\dim W'=a$，且 $d\notin W$。任何线性扩展都必须满足
+\[
+F(d+q)=y+f(q),\qquad y=F(d),\quad q\in W.
+\]
+因此 $F$ 在 $U_d=W\cup(d+W)$ 上的全部表值，完全由 $f$ 与 $y$ 决定。
+
+定义有序块签名
+\[
+\Sigma_P(W,d)=
+\left(
+  (P.unary[d+q])_{q\in W},  (P.binary[q,d+r])_{q\in W\setminus\{0\},\ r\in W},  (P.binary[d+q,d+r])_{q<r\in W}
+\right).
+\]
+目标侧的签名按 $f$ 诱导的索引顺序定义：
+\[
+\Sigma_Q(W',y;f)=
+\left(
+  (Q.unary[y+f(q)])_{q\in W},  (Q.binary[f(q),y+f(r)])_{q\in W\setminus\{0\},\ r\in W},  (Q.binary[y+f(q),y+f(r)])_{q<r\in W}
+\right).
+\]
+实际实现使用联合 2-WL 稳定对角色和稳定有序对色代替原始表值；颜色编号必须在源、目标两侧联合压缩。完整原表仍在终端核验。
+
+**局部完备性。** $Sigma_P(W,d)=\Sigma_Q(W',y;f)$ 当且仅当由 $f$ 与 $d\mapsto y$ 定义的线性双射 $W+\langle d\rangle\to W'+\langle y\rangle$ 保持扩展子空间上的全部 unary 和 binary 表值。证明是直接分块：$W\times W$ 已由当前不变量保证，签名恰好覆盖 $W$ 与 $d+W$ 的交叉块、陪集内部块和陪集上的 unary 值。
+
+**全补集直方图剪枝。** 对当前 $W,f$，计算
+\[
+\mathcal H_P(W)=\{!{\Sigma_P(W,d):d\notin W\}!},\qquad
+\mathcal H_Q(W',f)=\{!{\Sigma_Q(W',y;f):y\notin W'\}!}.
+\]
+任何完整线性同构都把 $V\setminus W$ 双射到 $V\setminus W'$，并逐项保持块签名。因此两个多重集不相等时，该部分映射不可能延伸，可安全剪枝。若直方图相等，固定下一枚源基向量 $d=L[2^a]$，只枚举满足
+\[
+\Sigma_Q(W',y;f)=\Sigma_P(W,d)
+\]
+的目标向量 $y$。这不会遗漏任何完整同构。选定 $y$ 后用 $F(d+q)=y+f(q)$ 扩展整份基，再递归。
+
+伪代码如下：
+
+~~~text
+CosetBlockSignatureTransport(P,Q,pending):
+    if pending is empty: return NOT_APPLICABLE
+    run PairRefine2WL jointly on P and Q
+    N ← number of nonzero vectors; k ← log2(N+1)
+    a0 ← ceil(log2(4k+1))
+    budget ← N^(a0+2)
+    maps ← empty set; nodes ← 0; aborted ← false
+
+    for [L,R,a,lists] in pending:
+        LA,RA ← first 2^a entries of L,R
+        if not TablesAgree(P,Q,LA,RA): continue
+        Search(LA,RA,a,L)
+
+    if aborted: return NOT_APPLICABLE
+    if maps is empty: return []
+    r0 ← first map in maps
+    S ← [inverse(r0) ∘ f for f in maps]
+    return [r0,ReduceGenerators(|V(X)|,S)]
+
+Search(LA,RA,j,L):
+    nodes ← nodes+1
+    if nodes > budget: aborted ← true; return
+    if j = k:
+        append VectorMap(LA,RA,k,[],[]) to maps
+        return
+
+    W ← {LA[i] : 0 ≤ i < 2^j}
+    Wtarget ← {RA[i] : 0 ≤ i < 2^j}
+    compute every source signature ΣP(W,d), d outside W
+    compute every target signature ΣQ(Wtarget,y;f), y outside Wtarget
+    if the two signature multisets differ: return
+
+    d ← L[2^j]
+    candidates ← {y outside Wtarget : ΣQ(Wtarget,y;f)=ΣP(W,d)}
+    for y in candidates:
+        Lnew,Rnew ← ExtendPairedBasis(LA,RA,d,y)
+        Search(Lnew,Rnew,j+1,L)
+        if aborted: return
+~~~
+
+**复杂度。** 令 $m=|W|=2^a$。每个签名含 $m+(m-1)m+\binom m2=O(m^2)$ 个字段。为所有 $d$ 构造签名、排序分组及比较源目标直方图，每个节点耗时至多 $O(Nm^2\log N)\le O(N^3\log N)$。节点总数被显式预算 $N^{a_0+2}$ 截断，故该快速路径的最坏费用为
+\[
+O(N^{a_0+5}\log N)=N^{O(\log\log N)}.
+\]
+若超过预算，丢弃所有局部结果并安全回退旧路径；因此它不改变完整算法原有的正确性或一般最坏上界。
 
 ## 自适应稀疏约束线性基扩展
 
