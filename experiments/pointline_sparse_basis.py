@@ -570,6 +570,59 @@ def test_cycle_cube_rescued_by_2wl():
 
 
 
+def test_symplectic_pointline_lift():
+    k = 4
+    n = (1 << k) - 1
+    permutation = [0, 8, 9, 1, 14, 2, 7, 6, 10, 12, 4, 3, 13, 11, 15, 5]
+    private_graph = relabel_graph(symplectic_graph(k), permutation)
+
+    triples = set()
+    for x in range(1, n + 1):
+        for y in range(x + 1, n + 1):
+            triples.add(tuple(sorted((x, y, x ^ y))))
+    lines = sorted(triples)
+    m = len(lines)
+    assert m == n * (n - 1) // 6
+
+    root = 0
+    point0 = 1 + m
+    private0 = point0 + n
+    total = private0 + n
+    adjacency = [set() for _ in range(total)]
+
+    def add_edge(u, v):
+        adjacency[u].add(v)
+        adjacency[v].add(u)
+
+    for index, triple in enumerate(lines, start=1):
+        add_edge(root, index)
+        for x in triple:
+            add_edge(index, point0 + x - 1)
+    for x in range(1, n + 1):
+        add_edge(point0 + x - 1, private0 + x - 1)
+        for y in private_graph[x]:
+            if x < y:
+                add_edge(private0 + x - 1, private0 + y - 1)
+
+    assert total == 66
+    assert sorted(set(map(len, adjacency))) == [4, 8, 9, 35]
+
+    distance = {root: 0}
+    queue = [root]
+    for u in queue:
+        for v in adjacency[u]:
+            if v not in distance:
+                distance[v] = distance[u] + 1
+                queue.append(v)
+    assert len(distance) == total
+    assert [sum(value == layer for value in distance.values()) for layer in range(4)] == [1, m, n, n]
+    for x in range(1, n + 1):
+        point = point0 + x - 1
+        outside = [v for v in adjacency[point] if distance[v] != 1]
+        assert outside == [private0 + x - 1]
+    return total, m
+
+
 def test_symplectic_2wl_obstruction():
     k = 4
     n = (1 << k) - 1
@@ -650,11 +703,13 @@ if __name__ == "__main__":
     rigid_count = test_rigid_linear_transport()
     cube_count, cube_nodes, cube_degree = test_cycle_cube_rescued_by_2wl()
     symplectic_count, symplectic_bucket, symplectic_nodes = test_symplectic_2wl_obstruction()
+    pointline_vertices, pointline_lines = test_symplectic_pointline_lift()
     unique_count, unique_nodes = test_disconnected_unique_pair_labels()
     print(f"cycle-square: {count} linear transports, {nodes} search nodes")
     print(f"nonuniform line-color relation: {line_color_count} linear transports")
     print(f"rigid relabelled relation: {rigid_count} linear transport")
     print(f"cycle-cube (raw degree {cube_degree}, refined bucket max 2): {cube_count} linear transports, {cube_nodes} search nodes after 2-WL")
     print(f"symplectic obstruction: {symplectic_count} linear automorphism, 2-WL bucket max {symplectic_bucket}, fast-path nodes {symplectic_nodes}")
+    print(f"symplectic PointLine lift: {pointline_vertices} vertices, {pointline_lines} lines, layer checks passed")
     print(f"disconnected unique pair labels: {unique_count} linear transport, {unique_nodes} search nodes")
     print("all exhaustive checks passed")
