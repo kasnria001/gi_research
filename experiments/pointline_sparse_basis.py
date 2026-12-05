@@ -205,7 +205,7 @@ def sparse_constraint_search(k, unary_source, unary_target,
             if d in source_span:
                 continue
             color = unary_x[d]
-            count = len(unary_source_buckets[color])
+            count = sum(1 for value in unary_source_buckets[color] if value not in source_span)
             if count <= 5 and (best is None or count < best[0]):
                 best = (count, "unary", d, color)
 
@@ -215,7 +215,7 @@ def sparse_constraint_search(k, unary_source, unary_target,
                 if r in source_span:
                     continue
                 label = pair_x[q][r]
-                count = len(pair_source_buckets[q][label])
+                count = sum(1 for value in pair_source_buckets[q][label] if value not in source_span)
                 if count <= 5 and (best is None or count < best[0]):
                     best = (count, "pair", q, r, label, q_index)
 
@@ -226,7 +226,7 @@ def sparse_constraint_search(k, unary_source, unary_target,
         count = best[0]
         if best[1] == "unary":
             _, _, d, color = best
-            candidates = unary_target_buckets.get(color, [])
+            candidates = [value for value in unary_target_buckets.get(color, []) if value not in target_span]
             if len(candidates) != count:
                 return
             for target_image in candidates:
@@ -242,7 +242,7 @@ def sparse_constraint_search(k, unary_source, unary_target,
         else:
             _, _, q, r, label, q_index = best
             q_target = right_basis[q_index]
-            candidates = pair_target_buckets[q_target].get(label, [])
+            candidates = [value for value in pair_target_buckets[q_target].get(label, []) if value not in target_span]
             if len(candidates) != count:
                 return
             d = q ^ r
