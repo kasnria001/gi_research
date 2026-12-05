@@ -95,6 +95,59 @@ def tables_agree(left, right, unary_source, unary_target, binary_source, binary_
     return True
 
 
+def pair_refine_2wl(unary_source, unary_target, binary_source, binary_target):
+    """Joint 2-WL refinement on ordered pairs of nonzero vectors."""
+    n = len(unary_source) - 1
+
+    def compress(sig_x, sig_y):
+        keys = sorted(set(
+            [sig_x[u][v] for u in range(1, n + 1) for v in range(1, n + 1)] +
+            [sig_y[u][v] for u in range(1, n + 1) for v in range(1, n + 1)]
+        ))
+        ids = {key: i for i, key in enumerate(keys)}
+        cx = [[None] * (n + 1) for _ in range(n + 1)]
+        cy = [[None] * (n + 1) for _ in range(n + 1)]
+        for u in range(1, n + 1):
+            for v in range(1, n + 1):
+                cx[u][v] = ids[sig_x[u][v]]
+                cy[u][v] = ids[sig_y[u][v]]
+        return cx, cy
+
+    sig_x = [[None] * (n + 1) for _ in range(n + 1)]
+    sig_y = [[None] * (n + 1) for _ in range(n + 1)]
+    for u in range(1, n + 1):
+        for v in range(1, n + 1):
+            if u == v:
+                sig_x[u][v] = (0, unary_source[u])
+                sig_y[u][v] = (0, unary_target[u])
+            else:
+                sig_x[u][v] = (1, binary_source[u][v])
+                sig_y[u][v] = (1, binary_target[u][v])
+    cx, cy = compress(sig_x, sig_y)
+
+    while True:
+        sig_x = [[None] * (n + 1) for _ in range(n + 1)]
+        sig_y = [[None] * (n + 1) for _ in range(n + 1)]
+        for u in range(1, n + 1):
+            for v in range(1, n + 1):
+                mx = tuple(sorted((cx[u][w], cx[w][v]) for w in range(1, n + 1)))
+                my = tuple(sorted((cy[u][w], cy[w][v]) for w in range(1, n + 1)))
+                sig_x[u][v] = (cx[u][v], mx)
+                sig_y[u][v] = (cy[u][v], my)
+        nx, ny = compress(sig_x, sig_y)
+        old_count = len({cx[u][v] for u in range(1, n + 1) for v in range(1, n + 1)} |
+                        {cy[u][v] for u in range(1, n + 1) for v in range(1, n + 1)})
+        new_count = len({nx[u][v] for u in range(1, n + 1) for v in range(1, n + 1)} |
+                        {ny[u][v] for u in range(1, n + 1) for v in range(1, n + 1)})
+        cx, cy = nx, ny
+        if new_count == old_count:
+            break
+
+    ux = [None] + [cx[u][u] for u in range(1, n + 1)]
+    uy = [None] + [cy[u][u] for u in range(1, n + 1)]
+    return ux, uy, cx, cy
+
+
 def sparse_constraint_search(k, unary_source, unary_target,
                               binary_source, binary_target, initial_pairs=()):
     """Enumerate all linear table isomorphisms using adaptive small constraints."""
@@ -103,11 +156,14 @@ def sparse_constraint_search(k, unary_source, unary_target,
     nodes = 0
     unsupported = False
 
+    unary_x, unary_y, pair_x, pair_y = pair_refine_2wl(
+        unary_source, unary_target, binary_source, binary_target
+    )
     unary_source_buckets = {}
     unary_target_buckets = {}
     for q in range(1, n + 1):
-        unary_source_buckets.setdefault(unary_source[q], []).append(q)
-        unary_target_buckets.setdefault(unary_target[q], []).append(q)
+        unary_source_buckets.setdefault(unary_x[q], []).append(q)
+        unary_target_buckets.setdefault(unary_y[q], []).append(q)
 
     pair_source_buckets = [dict() for _ in range(n + 1)]
     pair_target_buckets = [dict() for _ in range(n + 1)]
@@ -115,8 +171,8 @@ def sparse_constraint_search(k, unary_source, unary_target,
         for r in range(1, n + 1):
             if q == r:
                 continue
-            pair_source_buckets[q].setdefault(binary_source[q][r], []).append(r)
-            pair_target_buckets[q].setdefault(binary_target[q][r], []).append(r)
+            pair_source_buckets[q].setdefault(pair_x[q][r], []).append(r)
+            pair_target_buckets[q].setdefault(pair_y[q][r], []).append(r)
 
     initial = paired_basis(k, initial_pairs)
     if initial is None:
@@ -148,7 +204,7 @@ def sparse_constraint_search(k, unary_source, unary_target,
         for d in range(1, n + 1):
             if d in source_span:
                 continue
-            color = unary_source[d]
+            color = unary_x[d]
             count = len(unary_source_buckets[color])
             if count <= 5 and (best is None or count < best[0]):
                 best = (count, "unary", d, color)
@@ -158,7 +214,7 @@ def sparse_constraint_search(k, unary_source, unary_target,
             for r in range(1, n + 1):
                 if r in source_span:
                     continue
-                label = binary_source[q][r]
+                label = pair_x[q][r]
                 count = len(pair_source_buckets[q][label])
                 if count <= 5 and (best is None or count < best[0]):
                     best = (count, "pair", q, r, label, q_index)
@@ -194,7 +250,7 @@ def sparse_constraint_search(k, unary_source, unary_target,
                 target_image = q_target ^ z
                 if target_image in target_span:
                     continue
-                if unary_source[d] != unary_target[target_image]:
+                if unary_x[d] != unary_y[target_image]:
                     continue
                 new_left = left_basis + [value ^ d for value in left_basis]
                 new_right = right_basis + [value ^ target_image for value in right_basis]
@@ -260,6 +316,25 @@ def gf16_multiply(a, b):
         if a & 16:
             a ^= 0b10011
     return result
+
+
+def cycle_cube_over_gf16():
+    n = 15
+    powers = []
+    value = 1
+    for _ in range(n):
+        powers.append(value)
+        value = gf16_multiply(value, 2)
+    assert value == 1 and len(set(powers)) == n
+
+    graph = [set() for _ in range(n + 1)]
+    for i in range(n):
+        for offset in (1, 2, 3, n - 1, n - 2, n - 3):
+            u = powers[i]
+            v = powers[(i + offset) % n]
+            graph[u].add(v)
+            graph[v].add(u)
+    return graph
 
 
 def cycle_square_over_gf16():
@@ -418,6 +493,47 @@ def test_rigid_linear_transport():
     return len(found)
 
 
+def test_cycle_cube_rescued_by_2wl():
+    k = 4
+    n = (1 << k) - 1
+    source_graph = cycle_cube_over_gf16()
+    assert connected(source_graph)
+    assert max(map(len, source_graph[1:])) == 6
+    target_relabel = map_from_basis((3, 5, 9, 8), k)
+    target_graph = relabel_graph(source_graph, target_relabel)
+
+    unary_source = [None] + [0] * n
+    unary_target = [None] + [0] * n
+    binary_source = binary_table(source_graph)
+    binary_target = transform_binary_table(binary_source, target_relabel)
+
+    raw_counts = [sum(1 for r in range(1, n + 1)
+                      if r != q and binary_source[q][r][0] == 1)
+                  for q in range(1, n + 1)]
+    assert min(raw_counts) == 6
+
+    ux, uy, px, py = pair_refine_2wl(
+        unary_source, unary_target, binary_source, binary_target
+    )
+    refined_counts = [len(set(px[q][r] for r in range(1, n + 1) if r != q))
+                      for q in range(1, n + 1)]
+    assert max(refined_counts) > 0
+    assert min(len([r for r in range(1, n + 1)
+                    if r != q and px[q][r] == px[q][next(r for r in range(1, n + 1) if r != q)]])
+               for q in range(1, n + 1)) >= 1
+
+    found, nodes, complete = sparse_constraint_search(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    expected = brute_force_linear_transports(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    assert complete
+    assert found == expected
+    assert len(found) == 15
+    return len(found), nodes, max(raw_counts)
+
+
 def test_disconnected_unique_pair_labels():
     k = 3
     n = (1 << k) - 1
@@ -452,9 +568,11 @@ if __name__ == "__main__":
     count, nodes = test_cycle_square_nonrigid()
     line_color_count = test_nonuniform_line_color_relation()
     rigid_count = test_rigid_linear_transport()
+    cube_count, cube_nodes, cube_degree = test_cycle_cube_rescued_by_2wl()
     unique_count, unique_nodes = test_disconnected_unique_pair_labels()
     print(f"cycle-square: {count} linear transports, {nodes} search nodes")
     print(f"nonuniform line-color relation: {line_color_count} linear transports")
     print(f"rigid relabelled relation: {rigid_count} linear transport")
+    print(f"cycle-cube (raw degree {cube_degree}): {cube_count} linear transports, {cube_nodes} search nodes after 2-WL")
     print(f"disconnected unique pair labels: {unique_count} linear transport, {unique_nodes} search nodes")
     print("all exhaustive checks passed")
