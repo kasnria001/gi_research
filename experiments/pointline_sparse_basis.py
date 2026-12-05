@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exhaustive small-instance checks for the connected sparse PointLine search.
+"""Exhaustive small-instance checks for the 2-WL adaptive PointLine search.
 
 This is a reference test for the linear-basis extension subroutine. It is not
 the full graph-isomorphism implementation.
