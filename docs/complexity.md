@@ -12,7 +12,7 @@ Let $s$ be the order of a prepared request. It has $c$ stable classes with sizes
 
 | Procedure | Bound apart from a polynomial in the input bit length |
 | --- | --- |
-| Cell transport | $B=(h!\,h_2!)^2$ |
+| Cell transport | $B=(h!\cdot h_2!)^2$ |
 | Pivot search | $H=h^{\lfloor(s-c)/2\rfloor}$ for a nonempty request |
 | Binary point–line transport | $2^{t^2}$ for the largest residual quotient dimension $t$ still to compare. A spanning private cycle or an ordinary single-edge decoration has a polynomial route. |
 | Parity clouds of different total parity | Polynomial, including discovery. |

@@ -66,7 +66,7 @@ Use the representation that reduces the largest component the most, breaking tie
 
 ## 4. Choosing the remaining exact procedure
 
-For a prepared request of order $n$ with $c$ stable classes, let $h$ be the largest class size and let $h_2$ be the second largest, or zero when there is one class. Compute $B=(h!\,h_2!)^2$ and $H=h^{\lfloor(n-c)/2\rfloor}$. The square charges sequential scans of the orbit records in the multitape model. Use the smaller bound to choose one of the procedures below. A recognized point–line request first tries the cheap direct tests, and uses its residual solver when the largest remaining matrix bound fits $\min(B,H)$.
+For a prepared request of order $n$ with $c$ stable classes, let $h$ be the largest class size and let $h_2$ be the second largest, or zero when there is one class. Compute $B=(h!\cdot h_2!)^2$ and $H=h^{\lfloor(n-c)/2\rfloor}$. The square charges sequential scans of the orbit records in the multitape model. Use the smaller bound to choose one of the procedures below. A recognized point–line request first tries the cheap direct tests, and uses its residual solver when the largest remaining matrix bound fits $\min(B,H)$.
 
 ### Cell transport
 
