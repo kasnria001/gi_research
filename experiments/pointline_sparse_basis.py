@@ -406,10 +406,10 @@ def test_rigid_linear_transport():
     binary_source = binary_table(source_graph)
     binary_target = transform_binary_table(binary_source, target_relabel)
 
-    found, _ = connected_sparse_search(
-        k, source_graph, target_graph,
-        unary_source, unary_target, binary_source, binary_target
+    found, _, complete = sparse_constraint_search(
+        k, unary_source, unary_target, binary_source, binary_target
     )
+    assert complete
     expected = brute_force_linear_transports(
         k, unary_source, unary_target, binary_source, binary_target
     )
