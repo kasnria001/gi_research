@@ -85,8 +85,14 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         if a list is empty: continue
         append [L,R,a,lists] to pending
     b,b2 ← largest and second largest sizes of the physical color classes
+    fast ← ConnectedSparsePairRelationTransport(P,Q,X,pending)
+    if fast ≠ NOT_APPLICABLE:
+        if fast is nonempty: add fast to result
+        return result
     fast ← SparseRelationSmallIndexTransport(P,Q,X,cX,Y,cY,b,b2,pending,cases)
-    if fast ≠ NOT_APPLICABLE: return fast
+    if fast ≠ NOT_APPLICABLE:
+        if fast is nonempty: add fast to result
+        return result
     column_bound ← sum over pending of the products of the sizes of its column lists
     J ← b! * b2!
     if column_bound > J*J: return CellChain(X,cX,Y,cY,b,J)
@@ -138,6 +144,90 @@ VisitColumns(columns,span,lists):
     for h in lists[j] in increasing order:
         if h is outside span:
             VisitColumns(columns followed by h, span union {u XOR h for u in span}, lists)
+
+ConnectedSparsePairRelationTransport(P,Q,X,pending):
+    if pending is empty: return NOT_APPLICABLE
+    N ← number of nonzero vectors in P and Q
+    labels ← the distinct values of P.binary[u,v] over 1 ≤ u < v ≤ N
+        ordered by their common integer encoding
+
+    chosen ← NONE
+    for λ in labels:
+        A ← the simple graph on 1,...,N with edge uv iff P.binary[u,v] = λ
+        if A is connected and maximum_degree(A) ≤ 5:
+            chosen ← [λ,A,DIRECT]
+            break
+        A ← the simple graph on 1,...,N with edge uv iff P.binary[u,v] ≠ λ
+        if A is connected and maximum_degree(A) ≤ 5:
+            chosen ← [λ,A,COMPLEMENT]
+            break
+    if chosen = NONE: return NOT_APPLICABLE
+
+    [λ,A,mode] ← chosen
+    B ← the analogous target graph:
+        edge uv iff Q.binary[u,v] = λ when mode = DIRECT
+        edge uv iff Q.binary[u,v] ≠ λ when mode = COMPLEMENT
+    if sorted_degree_sequence(A) ≠ sorted_degree_sequence(B):
+        return []
+    if B is not connected or maximum_degree(B) > 5:
+        return []
+
+    maps ← []
+    for [L,R,a,lists] in pending:
+        j ← a
+        LA ← the prefix L[0,...,2^a-1]
+        RA ← the prefix R[0,...,2^a-1]
+        if not TablesAgree(P,Q,LA,RA): continue
+
+        if a = 0:
+            d ← L[1]
+            for y = 1,...,N:
+                if P.unary[d] ≠ Q.unary[y]: continue
+                ExtendLinearBases(LA=[0,d],RA=[0,y],j=1)
+        else:
+            ExtendLinearBases(LA,RA,j)
+
+    if maps is empty: return []
+    r0 ← the first map in maps
+    S ← [inverse(r0) ∘ f for each later map f in maps]
+    return [r0,ReduceGenerators(|V(X)|,S)]
+
+ExtendLinearBases(LA,RA,j):
+    if j = k:
+        if not TablesAgree(P,Q,LA,RA): return
+        f ← VertexMap(VectorMap(LA,RA,k,[],[]),P,Q)
+        append f to maps
+        return
+
+    W ← {LA[u] : 1 ≤ u < 2^j}
+    Wtarget ← {RA[u] : 1 ≤ u < 2^j}
+    choose the lexicographically first edge {q,r} of A
+        with q in W and r outside W
+    if no such edge exists: return
+        (this cannot occur because A is connected and W is nonempty proper)
+
+    u ← the unique index with LA[u] = q
+    qtarget ← RA[u]
+    d ← q XOR r
+
+    for z in the neighbors of qtarget in B, in increasing order:
+        dtarget ← qtarget XOR z
+        if dtarget is in Wtarget: continue
+        Lnew[0,...,2^j-1] ← LA
+        Rnew[0,...,2^j-1] ← RA
+        for x = 0,...,2^j-1:
+            Lnew[x+2^j] ← LA[x] XOR d
+            Rnew[x+2^j] ← RA[x] XOR dtarget
+        if TablesAgree(P,Q,Lnew,Rnew):
+            ExtendLinearBases(Lnew,Rnew,j+1)
+
+TablesAgree(P,Q,L,R):
+    for x = 1,...,|L|-1:
+        if P.unary[L[x]] ≠ Q.unary[R[x]]: return false
+    for 1 ≤ x < y < |L|:
+        if P.binary[L[x],L[y]] ≠ Q.binary[R[x],R[y]]:
+            return false
+    return true
 
 SparseRelationSmallIndexTransport(P,Q,X,cX,Y,cY,b,b2,pending,cases):
     if length(cases) ≠ 1 or length(pending) ≠ 1: return NOT_APPLICABLE
@@ -266,6 +356,42 @@ VertexMap(f,P,Q):
 ~~~
 
 循环的判据是非孤立支点都度二、队列搜索只得到一个连通分量、且支点掩码生成全空间。检验张成时从 $\lbrace 0\rbrace$ 起逐点做上述异或扩展。每个基础组生成元是一条坐标指令，在 $L$ 基下把某一位 $q_j$ 加到某一位 $u_i$，或把 $q_j$ 加到 $q_i$（$`i\ne j`$）。逐条在全部 $2^k$ 个掩码执行。比较每个源一元字段与其像的一元字段，并比较每个源二元字段与两下标的像处的二元字段，便可核验一份向量映射。前类生成任意剪切，后类经列加法及三个列加法实现的交换生成全部可逆商。空陪集累加器在第一次得到答案时存代表，随后增添各分支的源生成元和代表差，按主流程的成员删除规则保留。
+
+## 连通稀疏关系的线性基扩展
+
+对不同非零向量 $u,v$，完整二元表值为 $P.binary[u,v]$，它同时记录私有点邻接位和对应三点线的颜色。任选一个二元表值 $\lambda$，定义关系图 $A_\lambda$：顶点为非零向量，边表示二元表值等于 $\lambda$。也允许使用其补图，即边表示二元表值不等于 $\lambda$。
+
+如果源、目标两侧存在同一个这样的关系图，满足：
+
+1. 它连通；
+2. 最大度数至多固定常数 $\Delta=5$；
+3. 两侧的度数序列相同；
+
+则可以直接枚举所有保持完整 PointLine 表的线性映射，而不计算 $G\cap GL(k,2)$。
+
+算法从 `PairedBases` 已经确定的子空间映射开始。若固定子空间为零，先选源空间的一根基向量，枚举其至多 $N=2^k-1$ 个可能目标像。假设当前已知线性映射 $f$ 在子空间 $W$ 上成立，且 $0<\dim W<k$。由于 $A_\lambda$ 连通，必有一条关系边
+\[
+\{q,r\},\qquad q\in W\setminus\{0\},\quad r\notin W.
+\]
+令 $d=q+r$，则 $d\notin W$。任何合法线性扩张都满足
+\[
+f(r)=f(q)+f(d).
+\]
+又因为 $\{q,r\}$ 是所选关系图的一条边，$f(r)$ 必须是目标关系图中 $f(q)$ 的邻居。因此
+\[
+f(d)\in\{f(q)+z:z\in N_B(f(q))\},
+\]
+候选至多 $\Delta$ 个。逐个尝试这些候选，把 $d$ 加入源基、把候选 $f(d)$ 加入目标基，并核验扩展子空间上的全部 unary 与 binary 表值。
+
+**完备性。** 对任何真实线性同构，所选跨边 $\{q,r\}$ 必须映成同一关系图中的边，所以它的 $f(d)$ 必在上述候选集合内。归纳于子空间维数，搜索不会遗漏任何线性同构。终端核验完整二元表，故也不会接受伪同构。
+
+**复杂度。** 初始至多 $N$ 个候选；之后每层至多 $\Delta$ 个候选，共 $k=\log_2(N+1)$ 层。因此每个 pending 分支至多
+\[
+O(N\Delta^k)=O(N^{1+\log_2\Delta})
+\]
+个搜索节点。特殊循环对齐分支至多 $2N$ 个；每个节点的完整表核验是多项式时间。固定 $\Delta=5$ 时总时间是 $N^{O(1)}$。所有成功映射用首个代表及其与其余代表的差生成完整源稳定子群。
+
+这个方法覆盖连通的固定度数关系图，不论其自同构群是否平凡、是否具有小指数线性子群。它也覆盖关系图补图连通且固定度数的情形。若不存在这样的连通稀疏二元关系，则回退到小指数群交或原列枚举。
 
 ## 固定子空间与小指数线性子群快速分支
 
