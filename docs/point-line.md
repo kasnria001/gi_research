@@ -165,10 +165,10 @@ SparseConstraintBasisTransport(P,Q,X,pending):
         return [VertexMap(f,P,Q),ReduceGenerators(|V(X)|,S)]
 
     [unaryX,unaryY,pairX,pairY] ← PairRefine2WL(P,Q)
-    if histogram of [CX[u,u] for u=1,...,N] differs from
-       histogram of [CY[u,u] for u=1,...,N]: return []
-    if histogram of [CX[u,v] for u ≠ v] differs from
-       histogram of [CY[u,v] for u ≠ v]: return []
+    if histogram of [unaryX[u] for u=1,...,N] differs from
+       histogram of [unaryY[u] for u=1,...,N]: return []
+    if histogram of [pairX[u,v] for u ≠ v] differs from
+       histogram of [pairY[u,v] for u ≠ v]: return []
     group nonzero vectors by unaryX and unaryY
     for each source vector q, group all r ≠ q by pairX[q,r]
     for each target vector q, group all z ≠ q by pairY[q,z]
