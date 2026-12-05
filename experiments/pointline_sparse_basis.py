@@ -199,13 +199,24 @@ def sparse_constraint_search(k, unary_source, unary_target,
 
         source_span = set(left_basis[1:])
         target_span = set(right_basis[1:])
+        unary_outside_counts = {}
+        for value in range(1, n + 1):
+            if value not in source_span:
+                color = unary_x[value]
+                unary_outside_counts[color] = unary_outside_counts.get(color, 0) + 1
+        pair_outside_counts = [dict() for _ in range(n + 1)]
+        for q in source_span:
+            for r in range(1, n + 1):
+                if r not in source_span:
+                    label = pair_x[q][r]
+                    pair_outside_counts[q][label] = pair_outside_counts[q].get(label, 0) + 1
         best = None
 
         for d in range(1, n + 1):
             if d in source_span:
                 continue
             color = unary_x[d]
-            count = sum(1 for value in unary_source_buckets[color] if value not in source_span)
+            count = unary_outside_counts[color]
             if count <= 5 and (best is None or count < best[0]):
                 best = (count, "unary", d, color)
 
@@ -215,7 +226,7 @@ def sparse_constraint_search(k, unary_source, unary_target,
                 if r in source_span:
                     continue
                 label = pair_x[q][r]
-                count = sum(1 for value in pair_source_buckets[q][label] if value not in source_span)
+                count = pair_outside_counts[q][label]
                 if count <= 5 and (best is None or count < best[0]):
                     best = (count, "pair", q, r, label, q_index)
 
