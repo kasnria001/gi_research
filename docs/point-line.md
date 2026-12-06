@@ -103,7 +103,7 @@ SolvePointLine(P,Q,X,cX,Y,cY):
     if fast ≠ NOT_APPLICABLE:
         if fast is nonempty: add fast to result
         return result
-    faithful ← FaithfulSymplecticComponentTransport(P,Q,cases)
+    faithful ← FaithfulPointLineTransport(P,Q,cases)
     if faithful ≠ NOT_APPLICABLE: return faithful
     column_bound ← sum over pending of the products of the sizes of its column lists
     J ← b! * b2!
@@ -630,12 +630,12 @@ FaithfulPointLineTransport(P,Q,cases):
     for each case_index, case in cases:
         [pinsP,pinsQ] ← empty maps
         valid ← true
-        for each prescribed pair (p,q) in case:
+        for each pair_index, prescribed pair (p,q) in case:
             if p already maps to a different q or q is already used:
                 valid ← false
                 break
-            pinsP[p] ← case_index of this pair
-            pinsQ[q] ← case_index of this pair
+            pinsP[p] ← pair_index
+            pinsQ[q] ← pair_index
         if not valid: continue
 
         AX ← BuildFaithfulComponentAuxiliaryGraph(P,alphaP,pinsP)
