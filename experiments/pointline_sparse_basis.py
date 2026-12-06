@@ -1327,6 +1327,126 @@ def build_component_auxiliary_structure(graph, k, unary, binary):
     }
 
 
+def colored_auxiliary_isomorphism(source, target):
+    """Exact individualization-refinement isomorphism for small colored multigraphs."""
+    def unpack(aux):
+        keys = sorted(aux["nodes"], key=repr)
+        index = {key: i for i, key in enumerate(keys)}
+        labels = [aux["nodes"][key] for key in keys]
+        adjacency = [[] for _ in keys]
+        for endpoints, edge_color in aux["edges"]:
+            left, right = sorted(endpoints, key=repr)
+            u, v = index[left], index[right]
+            adjacency[u].append((v, edge_color))
+            adjacency[v].append((u, edge_color))
+        return keys, labels, adjacency
+
+    keys_x, labels_x, adj_x = unpack(source)
+    keys_y, labels_y, adj_y = unpack(target)
+    if len(keys_x) != len(keys_y) or len(source["edges"]) != len(target["edges"]):
+        return None
+
+    def compress(sig_x, sig_y):
+        palette = sorted(set(sig_x + sig_y), key=repr)
+        color_id = {signature: i for i, signature in enumerate(palette)}
+        return (
+            [color_id[signature] for signature in sig_x],
+            [color_id[signature] for signature in sig_y],
+        )
+
+    initial_x, initial_y = compress(labels_x, labels_y)
+
+    def refine(colors_x, colors_y):
+        while True:
+            signatures_x = [
+                (colors_x[u], tuple(sorted(
+                    ((edge_color, colors_x[v]) for v, edge_color in adj_x[u]),
+                    key=repr,
+                )))
+                for u in range(len(keys_x))
+            ]
+            signatures_y = [
+                (colors_y[u], tuple(sorted(
+                    ((edge_color, colors_y[v]) for v, edge_color in adj_y[u]),
+                    key=repr,
+                )))
+                for u in range(len(keys_y))
+            ]
+            next_x, next_y = compress(signatures_x, signatures_y)
+            histogram_x = sorted(next_x.count(c) for c in set(next_x))
+            histogram_y = sorted(next_y.count(c) for c in set(next_y))
+            if len(set(next_x)) != len(set(next_y)) or histogram_x != histogram_y:
+                return None
+            old_count = len(set(colors_x + colors_y))
+            new_count = len(set(next_x + next_y))
+            colors_x, colors_y = next_x, next_y
+            if new_count == old_count:
+                return colors_x, colors_y
+
+    def verify(mapping):
+        if any(labels_x[u] != labels_y[mapping[u]] for u in range(len(keys_x))):
+            return False
+        mapped_edges = {
+            (frozenset((keys_y[mapping[u]], keys_y[mapping[v]])), edge_color)
+            for u in range(len(keys_x))
+            for v, edge_color in adj_x[u]
+            if u < v
+        }
+        return mapped_edges == target["edges"]
+
+    def search(colors_x, colors_y):
+        refined = refine(colors_x, colors_y)
+        if refined is None:
+            return None
+        colors_x, colors_y = refined
+        classes_x = {}
+        classes_y = {}
+        for u, color in enumerate(colors_x):
+            classes_x.setdefault(color, []).append(u)
+        for u, color in enumerate(colors_y):
+            classes_y.setdefault(color, []).append(u)
+        if set(classes_x) != set(classes_y):
+            return None
+        if any(len(classes_x[c]) != len(classes_y[c]) for c in classes_x):
+            return None
+
+        ambiguous = [c for c in classes_x if len(classes_x[c]) > 1]
+        if not ambiguous:
+            target_by_color = {colors_y[u]: u for u in range(len(keys_y))}
+            mapping = [target_by_color[colors_x[u]] for u in range(len(keys_x))]
+            return mapping if verify(mapping) else None
+
+        color = min(
+            ambiguous,
+            key=lambda c: (
+                len(classes_x[c]),
+                -max(len(adj_x[u]) for u in classes_x[c]),
+            ),
+        )
+        source_vertex = max(classes_x[color], key=lambda u: len(adj_x[u]))
+        next_color = max(colors_x + colors_y) + 1
+        for target_vertex in classes_y[color]:
+            individualized_x = list(colors_x)
+            individualized_y = list(colors_y)
+            individualized_x[source_vertex] = next_color
+            individualized_y[target_vertex] = next_color
+            result = search(individualized_x, individualized_y)
+            if result is not None:
+                return result
+        return None
+
+    mapping = search(initial_x, initial_y)
+    if mapping is None:
+        return None
+    return {
+        "node_map": {
+            keys_x[u]: keys_y[mapping[u]]
+            for u in range(len(keys_x))
+        },
+        "branching_witness": mapping,
+    }
+
+
 def check_component_auxiliary_transport(source, target, point_map):
     """Check the induced isomorphism of compressed auxiliary structures."""
     n = source["n"]
@@ -1442,6 +1562,7 @@ def check_component_auxiliary_transport(source, target, point_map):
 
 
 def test_multiple_anonymous_component_transport():
+
     k = 6
     n = (1 << k) - 1
     graph = symplectic_graph(k)
@@ -1477,6 +1598,13 @@ def test_multiple_anonymous_component_transport():
 
     transported = check_component_auxiliary_transport(source_aux, target_aux, point_map)
     assert transported is not None
+    exact_transport = colored_auxiliary_isomorphism(source_aux, target_aux)
+    assert exact_transport is not None
+    exact_component_permutation = [
+        exact_transport["node_map"][("COMPONENT", i)][1]
+        for i in range(3)
+    ]
+    assert exact_component_permutation == transported["component_permutation"]
     permutation = transported["component_permutation"]
     assert sorted(permutation) == [0, 1, 2]
     assert sum(permutation[i] == i for i in range(3)) == 1
@@ -1484,6 +1612,11 @@ def test_multiple_anonymous_component_transport():
 
     identity_map = list(range(n + 1))
     assert check_component_auxiliary_transport(source_aux, target_aux, identity_map) is None
+    assert colored_auxiliary_isomorphism(source_aux, source_aux) is not None
+    assert colored_auxiliary_isomorphism(asymmetric_aux := build_component_auxiliary_structure(
+        graph, k, unary,
+        binary_table(graph, line_color=lambda u, v: block_pairings(u, v)[0]),
+    ), target_aux) is None
 
     asymmetric_binary = binary_table(
         graph,
