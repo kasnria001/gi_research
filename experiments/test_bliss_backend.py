@@ -41,7 +41,7 @@ def _build_two_component_pair():
         graph, k, unary, target_binary
     )
     assert source_aux is not None and target_aux is not None
-    return k, n, graph, unary, source_binary, source_aux, target_aux, pairings
+    return k, n, graph, unary, source_binary, target_binary, source_aux, target_aux, pairings
 
 
 def test_bliss_cross_transport_and_source_group():
@@ -65,10 +65,9 @@ def test_bliss_cross_transport_and_source_group():
         for r in range(n + 1):
             assert point_map[q ^ r] == (point_map[q] ^ point_map[r])
             if q != 0 and r != 0 and q != r:
-                assert binary[q][r] == (
-                    (int(point_map[r] in graph[point_map[q]]),
-                     tuple(reversed(binary[point_map[q]][point_map[r]][1])))
-                ) if False else binary[q][r]
+                assert source_binary[q][r] == target_binary[
+                    point_map[q]
+                ][point_map[r]]
 
     address_generators = []
     for generator in result.automorphism_generators:
@@ -90,7 +89,7 @@ def test_bliss_cross_transport_and_source_group():
 
 
 def test_bliss_detects_nonisomorphism_and_edge_colors():
-    _, _, _, _, _, source_aux, target_aux, _ = _build_two_component_pair()
+    _, _, _, _, _, _, source_aux, target_aux, _ = _build_two_component_pair()
     mutated = {
         "nodes": dict(source_aux["nodes"]),
         "edges": set(source_aux["edges"]),
@@ -100,19 +99,26 @@ def test_bliss_detects_nonisomorphism_and_edge_colors():
     assert not result.isomorphic
     assert result.mapping is None
 
-    # Swapping the ordered LEFT/RIGHT endpoint roles changes the colored graph.
-    swapped_edges = set()
-    for endpoints, color in target_aux["edges"]:
-        if color == ("PAIR_LEFT",):
-            color = ("PAIR_RIGHT",)
-        elif color == ("PAIR_RIGHT",):
-            color = ("PAIR_LEFT",)
-        swapped_edges.add((endpoints, color))
-    swapped = {
-        "nodes": dict(target_aux["nodes"]),
-        "edges": swapped_edges,
+    # Change exactly one edge-role color; a correct backend must reject it.
+    changed_edges = set()
+    changed_one = False
+    record = ("PAIR_RECORD", 1, 2)
+    left_endpoint = ("ADDRESS", 1)
+    for endpoints, color in source_aux["edges"]:
+        if (
+            not changed_one
+            and endpoints == frozenset((record, left_endpoint))
+            and color == ("PAIR_LEFT",)
+        ):
+            color = ("TAMPERED_EDGE_ROLE",)
+            changed_one = True
+        changed_edges.add((endpoints, color))
+    assert changed_one
+    edge_mutation = {
+        "nodes": dict(source_aux["nodes"]),
+        "edges": changed_edges,
     }
-    assert not colored_graph_transport(source_aux, swapped).isomorphic
+    assert not colored_graph_transport(source_aux, edge_mutation).isomorphic
 
 
 def test_bliss_symmetric_component_permutation_group():
