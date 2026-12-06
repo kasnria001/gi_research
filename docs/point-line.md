@@ -619,9 +619,9 @@ C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 FaithfulSymplecticComponentTransport(P,Q,cases):
     if cases != [[]]: return NOT_APPLICABLE
     recover hidden symplectic addresses on both sides
-    detect all complete nondegenerate true-transvection components
-    if either side has fewer than two components: return NOT_APPLICABLE
-    if component-dimension multisets differ: return []
+    detect all complete nondegenerate true-transvection components SX,SY
+    if their counts or dimension multisets differ: return []
+    if |SX| < 2: return NOT_APPLICABLE
 
     AX ← BuildFaithfulComponentAuxiliaryGraph(P)
     AY ← BuildFaithfulComponentAuxiliaryGraph(Q)
