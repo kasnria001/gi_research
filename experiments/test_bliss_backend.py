@@ -81,7 +81,7 @@ def test_bliss_cross_transport_and_source_group():
             for r in range(n + 1):
                 assert permutation[q ^ r] == (permutation[q] ^ permutation[r])
                 if q != 0 and r != 0 and q != r:
-                    assert binary[q][r] == binary[permutation[q]][permutation[r]]
+                    assert source_binary[q][r] == source_binary[permutation[q]][permutation[r]]
         address_generators.append(permutation)
 
     generated = generated_permutation_group(address_generators, n)
