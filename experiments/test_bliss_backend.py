@@ -9,8 +9,10 @@ sys.path.insert(0, str(ROOT))
 
 from experiments.pointline_sparse_basis import (  # noqa: E402
     binary_table,
+    brute_force_linear_transports,
     build_faithful_component_auxiliary_structure,
     generated_permutation_group,
+    observed_true_transvections,
     relabel_graph,
     symplectic_form,
     symplectic_graph,
@@ -220,6 +222,46 @@ def test_bliss_zero_true_transvections_lagrangian_obstruction():
     return result.stats
 
 
+def test_bliss_pin_colored_stabilizer():
+    k = 4
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary = [None] + [0] * n
+    binary = binary_table(graph)
+    pins = {2: 0, 7: 1}
+    auxiliary = build_faithful_component_auxiliary_structure(
+        graph, k, unary, binary, pins=pins
+    )
+    assert auxiliary is not None
+
+    result = colored_graph_transport(auxiliary, auxiliary)
+    expected = brute_force_linear_transports(
+        k, unary, unary, binary, binary,
+        initial_pairs=((2, 2), (7, 7)),
+    )
+    assert result.isomorphic
+    assert result.automorphism_order == len(expected)
+
+    address_generators = []
+    for generator in result.automorphism_generators:
+        permutation = [
+            generator[("ADDRESS", q)][1]
+            for q in range(n + 1)
+        ]
+        assert permutation[2] == 2
+        assert permutation[7] == 7
+        for q in range(n + 1):
+            for r in range(n + 1):
+                assert permutation[q ^ r] == (permutation[q] ^ permutation[r])
+                if q != 0 and r != 0 and q != r:
+                    assert binary[q][r] == binary[
+                        permutation[q]
+                    ][permutation[r]]
+        address_generators.append(permutation)
+    generated = generated_permutation_group(address_generators, n)
+    assert len(generated) == len(expected)
+
+
 def test_bliss_lagrangian_conjugate_without_true_components():
     k = 4
     n = (1 << k) - 1
@@ -400,6 +442,7 @@ if __name__ == "__main__":
     k6_stats = test_bliss_k6_with_residual_symplectic_space()
     k8_stats = test_bliss_k8_scaling()
     lagrangian_stats = test_bliss_lagrangian_conjugate_without_true_components()
+    test_bliss_pin_colored_stabilizer()
     test_bliss_symmetric_component_permutation_group()
     print("Bliss backend: all exact transport and automorphism checks passed")
     print(f"Bliss zero-component Lagrangian test: {zero_component_stats}")
