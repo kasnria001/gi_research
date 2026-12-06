@@ -621,7 +621,8 @@ FaithfulSymplecticComponentTransport(P,Q,cases):
     recover hidden symplectic addresses on both sides
     detect all complete nondegenerate true-transvection components SX,SY
     if their counts or dimension multisets differ: return []
-    if |SX| < 2: return NOT_APPLICABLE
+    # Zero, one, or many certified components are all allowed.
+    # With zero components, the residual space is the full hidden symplectic space.
 
     AX ← BuildFaithfulComponentAuxiliaryGraph(P)
     AY ← BuildFaithfulComponentAuxiliaryGraph(Q)
