@@ -1682,6 +1682,33 @@ def check_component_auxiliary_transport(source, target, point_map):
     }
 
 
+def test_pair_orbit_profile_loses_triple_dependence():
+    k = 6
+    rows = [0] * k
+    for i in range(0, k, 2):
+        rows[i] |= 1 << (i + 1)
+        rows[i + 1] |= 1 << i
+
+    independent = (1, 4, 16)
+    dependent = (1, 4, 5)
+    independent_types = tuple(
+        symplectic_pair_orbit_type(
+            independent[i], independent[j], rows, k
+        )
+        for i, j in ((0, 1), (0, 2), (1, 2))
+    )
+    dependent_types = tuple(
+        symplectic_pair_orbit_type(
+            dependent[i], dependent[j], rows, k
+        )
+        for i, j in ((0, 1), (0, 2), (1, 2))
+    )
+    assert independent_types == dependent_types == (4, 4, 4)
+    assert gf2_rank(independent, k) == 3
+    assert gf2_rank(dependent, k) == 2
+    return independent_types, 3, 2
+
+
 def test_faithful_component_auxiliary_transport():
     k = 4
     n = (1 << k) - 1
@@ -2234,6 +2261,7 @@ if __name__ == "__main__":
     true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
     observed_transport_count = test_observed_symplectic_transport()
     lagrangian_linear_count, lagrangian_extensions, lagrangian_true_count = test_lagrangian_conjugate_partial_maps()
+    coarse_triple_types, independent_rank, dependent_rank = test_pair_orbit_profile_loses_triple_dependence()
     faithful_nodes, faithful_edges, faithful_cross_count, faithful_aut_count, faithful_symmetric_aut_count = test_faithful_component_auxiliary_transport()
     heterogeneous_dimensions, heterogeneous_directions, heterogeneous_pair_records, heterogeneous_aux_nodes, heterogeneous_aux_edges = test_anonymous_heterogeneous_component_dimensions()
     residual_components, residual_vectors, residual_pair_records, residual_aux_nodes, residual_aux_edges, residual_iso_count = test_anonymous_components_with_residual_space()
@@ -2251,6 +2279,7 @@ if __name__ == "__main__":
     print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
     print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
     print(f"Lagrangian-conjugate obstruction: {lagrangian_linear_count} linear automorphism, {lagrangian_extensions} symplectic extensions on U, {lagrangian_true_count} true transvections")
+    print(f"coarse pair-orbit counterexample: pair types {coarse_triple_types}, linear ranks {independent_rank} vs {dependent_rank}")
     print(f"faithful component auxiliary graph: {faithful_nodes} nodes, {faithful_edges} edges, cross transports {faithful_cross_count}, source automorphisms {faithful_aut_count}, symmetric automorphisms {faithful_symmetric_aut_count}")
     print(f"anonymous heterogeneous components: dimensions {heterogeneous_dimensions}, {heterogeneous_directions} true directions, {heterogeneous_pair_records} pair records, {heterogeneous_aux_nodes} auxiliary nodes, {heterogeneous_aux_edges} edges")
     print(f"anonymous residual transport: {residual_components} components, {residual_vectors} residual vectors, {residual_pair_records} pair records, {residual_aux_nodes} auxiliary nodes, {residual_aux_edges} edges, exact auxiliary isomorphisms {residual_iso_count}")
