@@ -644,6 +644,88 @@ FaithfulPointLineTransport(P,Q):
 
 这个精确回退在专用辛终端、块签名和稀疏约束路径之后、旧列枚举之前调用。它覆盖无真辛换位方向的拉格朗日共轭族；是否采用 Bliss 或有理论准多项式界的 GI 后端，决定实际最坏时间。
 
+## 忠实关系图回退：可执行伪代码
+
+该回退不依赖是否识别出真辛换位分量。分量节点和投影槽只作为可选的结构加速；精确性的核心是地址、完整 binary 表和加法记录。
+
+~~~text
+FaithfulPointLineTransport(P,Q):
+    if |P.points| != |Q.points|: return []
+    k ← log2(|P.points|+1)
+    if k is not an integer: return NOT_APPLICABLE
+    N ← 2^k-1
+
+    # Cheap, necessary tests before allocating O(N^2) record nodes.
+    if unary-value histograms differ: return []
+    if full ordered-pair binary-value histograms differ: return []
+    if ordered-pair binary-value histograms after conditioning on
+       each unary color differ: return []
+
+    FX ← BuildFaithfulPointLineGraph(P,k)
+    FY ← BuildFaithfulPointLineGraph(Q,k)
+    if construction is invalid: return NOT_APPLICABLE
+
+    result ← colored_graph_transport(FX,FY)
+    if not result.isomorphic: return []
+
+    f[q] ← result.mapping[("ADDRESS",q)] for q=0,...,N
+    require f[0]=0 and f is a permutation of {0,...,N}
+    require f[q XOR r]=f[q] XOR f[r] for every q,r
+    require P.unary[q]=Q.unary[f[q]] for every q
+    require P.binary[q,r]=Q.binary[f[q],f[r]]
+        for every ordered pair q,r of distinct nonzero vectors
+    if any check fails: raise INTERNAL_CERTIFICATE_ERROR
+
+    representative ← VertexMap(f,P,Q)
+    source_generators ← []
+    for g in result.automorphism_generators:
+        h[q] ← g[("ADDRESS",q)] for q=0,...,N
+        verify h is a permutation, additive, and preserves
+            every source unary and binary table entry
+        if any check fails: raise INTERNAL_CERTIFICATE_ERROR
+        append VertexMap(h,P,P) to source_generators
+
+    return [representative,ReduceGenerators(|V(P)|,source_generators)]
+
+BuildFaithfulPointLineGraph(P,k):
+    create one ADDRESS node A_q for every q in F_2^k
+        node color stores q=0 marker and complete unary value
+    for every ordered pair q,r in F_2^k:
+        create PAIR node B_qr
+        node color stores complete binary value if q,r are
+            distinct and nonzero, otherwise a role-specific sentinel
+        connect B_qr to A_q by a LEFT-colored edge
+        connect B_qr to A_r by a RIGHT-colored edge
+
+        create ADD node D_qr
+        connect D_qr to A_q by ADD_LEFT
+        connect D_qr to A_r by ADD_RIGHT
+        connect D_qr to A_(q XOR r) by ADD_SUM
+
+    if certified orthogonal nondegenerate components are available:
+        for each component S_i:
+            create a dimension-colored COMPONENT node C_i
+            create a vector node V_(i,a) for every a in S_i
+                distinguish zero; connect C_i to all V_(i,a)
+                connect V_(i,a),V_(i,b) when beta(a,b)=1
+            for each address q:
+                create slot T_(q,i)
+                connect it to A_q, C_i, and V_(i,projection_i(q))
+
+        create residual vector nodes and their beta=1 edges
+        connect each A_q to its actual residual projection
+
+    return the colored graph
+~~~
+
+**完整性。** 任一 PointLine 同构保持 unary、binary 和加法，故诱导辅助图同构。反过来，辅助图同构限制到 ADDRESS 节点得到双射 $f$；ADD 记录强制 $f(q+r)=f(q)+f(r)$，PAIR 记录强制完整 binary 表保持，ADDRESS 颜色强制 unary 保持。因此 $f$ 是 PointLine 线性同构。对自同构同理，辅助图自同构群与 PointLine 地址自同构群一一对应。
+
+**计费。** 不含分量信息时有 $N+1$ 个地址点、$O(N^2)$ 个二元/加法记录点和 $O(N^2)$ 条边。加入完整分量向量与槽点后仍为 $O(N^2)$ 个节点和边。边颜色通过唯一细分点转成 Bliss 顶点颜色后仍是 $O(N^2)$ 规模。构造和最终验证均为 $O(N^2)$ 表访问，另加多项式的颜色压缩和回填。总时间为
+\[
+O(N^2\operatorname{polylog}N)+T_{\rm Bliss}(O(N^2),O(N^2)).
+\]
+由于 $n=\Theta(N^2)$，这等于 $\operatorname{poly}(n)+T_{\rm Bliss}(O(n),O(n))$。这里的 $T_{\rm Bliss}$ 不能替换成理论准多项式 GI 时间；当前实现的最坏界仍为指数级。
+
 ## 子空间—陪集完整块签名
 
 前面的自适应搜索只用一个 unary 桶或一个点对标签限制新基向量。这里把约束提升为整个子空间与一个陪集之间的关系块。
