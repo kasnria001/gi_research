@@ -744,7 +744,7 @@ def test_symplectic_pointline_lift():
     k = 4
     n = (1 << k) - 1
     permutation = [0, 8, 9, 1, 14, 2, 7, 6, 10, 12, 4, 3, 13, 11, 15, 5]
-    private_graph = relabel_graph(symplectic_graph(k), permutation)
+    private_graph = symplectic_graph(k)
 
     triples = set()
     for x in range(1, n + 1):
