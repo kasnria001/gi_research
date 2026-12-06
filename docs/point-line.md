@@ -68,8 +68,6 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         read its cyclic order d[0],...,d[l-1] by the same rule
         cases ← fixed plus each cyclic alignment (c[j],d[(i+e*j) mod l])
                  for i = 0,...,l-1 and e = -1,+1
-    faithful ← FaithfulSymplecticComponentTransport(P,Q,cases)
-    if faithful ≠ NOT_APPLICABLE: return faithful
     partial ← PartialSymplecticComponentTransport(P,Q,cases)
     if partial ≠ NOT_APPLICABLE: return partial
     result ← empty coset accumulator
@@ -105,6 +103,8 @@ SolvePointLine(P,Q,X,cX,Y,cY):
     if fast ≠ NOT_APPLICABLE:
         if fast is nonempty: add fast to result
         return result
+    faithful ← FaithfulSymplecticComponentTransport(P,Q,cases)
+    if faithful ≠ NOT_APPLICABLE: return faithful
     column_bound ← sum over pending of the products of the sizes of its column lists
     J ← b! * b2!
     if column_bound > J*J: return CellChain(X,cX,Y,cY,b,J)
