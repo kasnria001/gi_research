@@ -1327,7 +1327,7 @@ def build_component_auxiliary_structure(graph, k, unary, binary, allow_empty_com
     }
 
 
-def build_faithful_component_auxiliary_structure(graph, k, unary, binary):
+def build_faithful_component_auxiliary_structure(graph, k, unary, binary, pins=None):
     """Encode the full PointLine addition/table structure with explicit component vectors."""
     profile = build_component_auxiliary_structure(
         graph, k, unary, binary, allow_empty_components=True
@@ -1344,6 +1344,15 @@ def build_faithful_component_auxiliary_structure(graph, k, unary, binary):
         for basis in component_bases
     ]
     residual_vectors = profile["residual_vectors"]
+    pins = {} if pins is None else dict(pins)
+    if any(
+        not isinstance(vertex, int) or vertex < 0 or vertex > n
+        or not isinstance(label, int) or label < 0
+        for vertex, label in pins.items()
+    ):
+        raise ValueError("pin keys and labels must be nonnegative integer masks")
+    if len(set(pins.values())) != len(pins):
+        raise ValueError("each pin label must identify exactly one address")
     nodes = {}
     edges = set()
 
@@ -1385,7 +1394,10 @@ def build_faithful_component_auxiliary_structure(graph, k, unary, binary):
     for q in range(n + 1):
         address = ("ADDRESS", q)
         value = ("POINT_ZERO",) if q == 0 else unary[q]
-        nodes[address] = ("ADDRESS", repr(value), int(q == 0))
+        pin_color = ("PIN", pins[q]) if q in pins else ("UNPINNED",)
+        nodes[address] = (
+            "ADDRESS", repr(value), int(q == 0), pin_color
+        )
         add_edge(
             address,
             ("RESIDUAL_VECTOR", profile["residual_projection"][q]),
@@ -1433,6 +1445,7 @@ def build_faithful_component_auxiliary_structure(graph, k, unary, binary):
         "component_dimensions": profile["component_dimensions"],
         "addresses": profile["addresses"],
         "inverse_address": profile["inverse_address"],
+        "pins": pins,
         "component_vectors": component_vectors,
         "residual_vectors": residual_vectors,
         "nodes": nodes,
