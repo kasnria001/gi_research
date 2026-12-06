@@ -620,10 +620,12 @@ BuildPointLineRelationAuxiliaryGraph(P):
 FaithfulPointLineTransport(P,Q):
     AX ← BuildPointLineRelationAuxiliaryGraph(P)
     AY ← BuildPointLineRelationAuxiliaryGraph(Q)
-    result ← colored_graph_transport(AX,AY)
-    if not result.isomorphic: return []
+    [phi,AutGenerators,status] ← ColoredGraphTransport(AX,AY)
+    if status = BACKEND_UNAVAILABLE or TOO_LARGE:
+        return NOT_APPLICABLE
+    if status = NO_ISOMORPHISM: return []
 
-    f[q] ← ADDRESS-q image under result.mapping
+    f[q] ← ADDRESS-q image under phi
     verify f is a bijection and f(0)=0
     for all q,r:
         verify f(q XOR r)=f(q) XOR f(r)
@@ -638,6 +640,7 @@ FaithfulPointLineTransport(P,Q):
         append VertexMap(h,P,P) to generators
     return [representative,ReduceGenerators(generators)]
 ~~~
+
 
 这个精确回退在专用辛终端、块签名和稀疏约束路径之后、旧列枚举之前调用。它覆盖无真辛换位方向的拉格朗日共轭族；是否采用 Bliss 或有理论准多项式界的 GI 后端，决定实际最坏时间。
 
