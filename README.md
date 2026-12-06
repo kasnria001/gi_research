@@ -26,7 +26,7 @@ python -m pip install -r requirements-gi.txt
 python3 experiments/test_bliss_backend.py
 ~~~
 
-The $k=6$ residual-space regression uses an auxiliary graph with 8,398 vertices and 20,945 colored edges; Bliss' subdivision encoding has 29,343 vertices and 41,890 edges. The $k=8$ test scales to 131,866 auxiliary vertices and 329,546 colored edges (461,412 Bliss vertices and 659,092 edges). Both return four source automorphism generators and verify group order 36. A separate $k=4$ Lagrangian-conjugate test with no true transvections still builds the faithful graph and correctly returns the trivial linear automorphism group.
+The minimal relation graph's $k=4$ Lagrangian test has 121 vertices and 420 colored edges (541 Bliss vertices, 840 edges; group order 1). The $k=6$ test has 2,017 vertices and 7,812 colored edges (9,829 Bliss vertices, 15,624 edges); the $k=8$ test has 32,641 vertices and 129,540 colored edges (162,181 Bliss vertices, 259,080 edges). The latter two return four source generators and verify group order 36. A separate $k=4$ Lagrangian-conjugate test with no true transvections still builds the faithful graph and correctly returns the trivial linear automorphism group.
 
 ## PointLine reference check
 
