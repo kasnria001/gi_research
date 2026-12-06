@@ -1106,6 +1106,16 @@ def test_partial_symplectic_component_reduction():
         graph, graph, k, unary, unary, binary, binary
     )
     assert data is not None
+    paired = paired_basis(k, data["pairs"])
+    assert paired is not None
+    left_basis, right_basis = paired
+    fixed_dimension = len(data["pairs"])
+    assert fixed_dimension == 2
+    assert len(left_basis) == (1 << k) and len(right_basis) == (1 << k)
+    assert all(
+        left_basis[1 << i] == q and right_basis[1 << i] == r
+        for i, (q, r) in enumerate(data["pairs"])
+    )
     assert len(data["source_component"]["directions"]) == 3
     assert data["source_component"]["dimension"] == 2
     assert data["source_component"]["symplectic_basis"] is not None
@@ -1145,7 +1155,7 @@ def test_partial_symplectic_component_reduction():
             assert (r in graph[q]) == (normalized[r] in target[normalized[q]])
             assert normalized[q ^ r] == (normalized[q] ^ normalized[r])
     assert len(data["pairs"]) == 2
-    return len(data["source_component"]["directions"]), len(component_group), k - 2
+    return len(data["source_component"]["directions"]), len(component_group), k - fixed_dimension
 
 
 def test_symplectic_form_terminal():
