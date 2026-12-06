@@ -187,6 +187,52 @@ def test_bliss_k6_with_residual_symplectic_space():
     return result.stats
 
 
+def test_bliss_k8_scaling():
+    k = 8
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary = [None] + [q >> 4 for q in range(1, n + 1)]
+
+    def pairings(u, v):
+        return (
+            symplectic_form(u & 3, v & 3, 2),
+            symplectic_form((u >> 2) & 3, (v >> 2) & 3, 2),
+        )
+
+    source_binary = binary_table(graph, line_color=pairings)
+    target_binary = binary_table(
+        graph,
+        line_color=lambda u, v: tuple(reversed(pairings(u, v))),
+    )
+    source_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, source_binary
+    )
+    target_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, target_binary
+    )
+    assert source_aux is not None and target_aux is not None
+    assert source_aux["component_dimensions"] == [2, 2]
+    assert len(source_aux["residual_vectors"]) == 16
+
+    result = colored_graph_transport(source_aux, target_aux)
+    assert result.isomorphic
+    assert result.automorphism_order == 36
+    point_map = [
+        result.mapping[("ADDRESS", q)][1]
+        for q in range(n + 1)
+    ]
+    assert point_map[0] == 0
+    assert set(point_map[1:]) == set(range(1, n + 1))
+    for q in range(n + 1):
+        for r in range(n + 1):
+            assert point_map[q ^ r] == (point_map[q] ^ point_map[r])
+            if q != 0 and r != 0 and q != r:
+                assert source_binary[q][r] == target_binary[
+                    point_map[q]
+                ][point_map[r]]
+    return result.stats
+
+
 def test_bliss_symmetric_component_permutation_group():
     k = 4
     n = (1 << k) - 1
@@ -227,6 +273,8 @@ if __name__ == "__main__":
     test_bliss_cross_transport_and_source_group()
     test_bliss_detects_nonisomorphism_and_edge_colors()
     k6_stats = test_bliss_k6_with_residual_symplectic_space()
+    k8_stats = test_bliss_k8_scaling()
     test_bliss_symmetric_component_permutation_group()
     print("Bliss backend: all exact transport and automorphism checks passed")
     print(f"Bliss k=6 residual test: {k6_stats}")
+    print(f"Bliss k=8 scaling test: {k8_stats}")
