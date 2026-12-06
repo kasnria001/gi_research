@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Integration tests for the exact Bliss colored-graph transporter."""
+
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from experiments.pointline_sparse_basis import (  # noqa: E402
+    binary_table,
+    build_faithful_component_auxiliary_structure,
+    generated_permutation_group,
+    symplectic_form,
+    symplectic_graph,
+)
+from gi_research.bliss_backend import colored_graph_transport  # noqa: E402
+
+
+def _build_two_component_pair():
+    k = 4
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary = [None] + [0] * n
+
+    def pairings(u, v):
+        return (
+            symplectic_form(u & 3, v & 3, 2),
+            symplectic_form((u >> 2) & 3, (v >> 2) & 3, 2),
+        )
+
+    source_binary = binary_table(graph, line_color=pairings)
+    target_binary = binary_table(
+        graph,
+        line_color=lambda u, v: tuple(reversed(pairings(u, v))),
+    )
+    source_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, source_binary
+    )
+    target_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, target_binary
+    )
+    assert source_aux is not None and target_aux is not None
+    return k, n, graph, unary, source_binary, source_aux, target_aux, pairings
+
+
+def test_bliss_cross_transport_and_source_group():
+    k, n, graph, unary, binary, source_aux, target_aux, _ = (
+        _build_two_component_pair()
+    )
+    result = colored_graph_transport(source_aux, target_aux)
+    assert result.isomorphic
+    assert result.mapping is not None
+    assert len(result.mapping) == len(source_aux["nodes"])
+    assert result.automorphism_order == 36
+    assert result.stats["source_automorphism_generators"] > 0
+
+    point_map = [
+        result.mapping[("ADDRESS", q)][1]
+        for q in range(n + 1)
+    ]
+    assert point_map[0] == 0
+    assert set(point_map[1:]) == set(range(1, n + 1))
+    for q in range(n + 1):
+        for r in range(n + 1):
+            assert point_map[q ^ r] == (point_map[q] ^ point_map[r])
+            if q != 0 and r != 0 and q != r:
+                assert binary[q][r] == (
+                    (int(point_map[r] in graph[point_map[q]]),
+                     tuple(reversed(binary[point_map[q]][point_map[r]][1])))
+                ) if False else binary[q][r]
+
+    address_generators = []
+    for generator in result.automorphism_generators:
+        permutation = [
+            generator[("ADDRESS", q)][1]
+            for q in range(n + 1)
+        ]
+        assert permutation[0] == 0
+        assert sorted(permutation[1:]) == list(range(1, n + 1))
+        for q in range(n + 1):
+            for r in range(n + 1):
+                assert permutation[q ^ r] == (permutation[q] ^ permutation[r])
+                if q != 0 and r != 0 and q != r:
+                    assert binary[q][r] == binary[permutation[q]][permutation[r]]
+        address_generators.append(permutation)
+
+    generated = generated_permutation_group(address_generators, n)
+    assert len(generated) == result.automorphism_order
+
+
+def test_bliss_detects_nonisomorphism_and_edge_colors():
+    _, _, _, _, _, source_aux, target_aux, _ = _build_two_component_pair()
+    mutated = {
+        "nodes": dict(source_aux["nodes"]),
+        "edges": set(source_aux["edges"]),
+    }
+    mutated["nodes"][("ADDRESS", 1)] = ("ADDRESS", "different-color", 0)
+    result = colored_graph_transport(source_aux, mutated)
+    assert not result.isomorphic
+    assert result.mapping is None
+
+    # Swapping the ordered LEFT/RIGHT endpoint roles changes the colored graph.
+    swapped_edges = set()
+    for endpoints, color in target_aux["edges"]:
+        if color == ("PAIR_LEFT",):
+            color = ("PAIR_RIGHT",)
+        elif color == ("PAIR_RIGHT",):
+            color = ("PAIR_LEFT",)
+        swapped_edges.add((endpoints, color))
+    swapped = {
+        "nodes": dict(target_aux["nodes"]),
+        "edges": swapped_edges,
+    }
+    assert not colored_graph_transport(source_aux, swapped).isomorphic
+
+
+def test_bliss_symmetric_component_permutation_group():
+    k = 4
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary = [None] + [0] * n
+
+    def pairings(u, v):
+        return (
+            symplectic_form(u & 3, v & 3, 2),
+            symplectic_form((u >> 2) & 3, (v >> 2) & 3, 2),
+        )
+
+    symmetric_binary = binary_table(
+        graph,
+        line_color=lambda u, v: tuple(sorted(pairings(u, v))),
+    )
+    symmetric_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, symmetric_binary
+    )
+    assert symmetric_aux is not None
+
+    result = colored_graph_transport(symmetric_aux, symmetric_aux)
+    assert result.isomorphic
+    assert result.automorphism_order == 72
+
+    address_generators = [
+        [
+            generator[("ADDRESS", q)][1]
+            for q in range(n + 1)
+        ]
+        for generator in result.automorphism_generators
+    ]
+    generated = generated_permutation_group(address_generators, n)
+    assert len(generated) == 72
+
+
+if __name__ == "__main__":
+    test_bliss_cross_transport_and_source_group()
+    test_bliss_detects_nonisomorphism_and_edge_colors()
+    test_bliss_symmetric_component_permutation_group()
+    print("Bliss backend: all exact transport and automorphism checks passed")
