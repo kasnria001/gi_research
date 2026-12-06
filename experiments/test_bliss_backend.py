@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Integration tests for the exact Bliss colored-graph transporter."""
+"""Integration tests for the exact Bliss PointLine relation transporter."""
 
 from pathlib import Path
 import sys
@@ -10,8 +10,9 @@ sys.path.insert(0, str(ROOT))
 from experiments.pointline_sparse_basis import (  # noqa: E402
     binary_table,
     brute_force_linear_transports,
-    build_faithful_component_auxiliary_structure,
+    build_pointline_relation_auxiliary_structure,
     generated_permutation_group,
+    map_from_basis,
     observed_true_transvections,
     relabel_graph,
     symplectic_form,
@@ -37,18 +38,35 @@ def _build_two_component_pair():
         graph,
         line_color=lambda u, v: tuple(reversed(pairings(u, v))),
     )
-    source_aux = build_faithful_component_auxiliary_structure(
-        graph, k, unary, source_binary
+    source_aux = build_pointline_relation_auxiliary_structure(
+        unary, source_binary
     )
-    target_aux = build_faithful_component_auxiliary_structure(
-        graph, k, unary, target_binary
+    target_aux = build_pointline_relation_auxiliary_structure(
+        unary, target_binary
     )
     assert source_aux is not None and target_aux is not None
-    return k, n, graph, unary, source_binary, target_binary, source_aux, target_aux, pairings
+    return k, n, graph, unary, source_binary, target_binary, source_aux, target_aux
+
+
+def _address_map(mapping, n):
+    return [mapping[("ADDRESS", q)][1] for q in range(n + 1)]
+
+
+def _verify_pointline_map(point_map, source_binary, target_binary):
+    n = len(point_map) - 1
+    assert point_map[0] == 0
+    assert sorted(point_map[1:]) == list(range(1, n + 1))
+    for q in range(n + 1):
+        for r in range(n + 1):
+            assert point_map[q ^ r] == (point_map[q] ^ point_map[r])
+            if q != 0 and r != 0 and q != r:
+                assert source_binary[q][r] == target_binary[
+                    point_map[q]
+                ][point_map[r]]
 
 
 def test_bliss_cross_transport_and_source_group():
-    k, n, graph, unary, source_binary, target_binary, source_aux, target_aux, _ = (
+    k, n, graph, unary, source_binary, target_binary, source_aux, target_aux = (
         _build_two_component_pair()
     )
     result = colored_graph_transport(source_aux, target_aux)
@@ -58,73 +76,55 @@ def test_bliss_cross_transport_and_source_group():
     assert result.automorphism_order == 36
     assert result.stats["source_automorphism_generators"] > 0
 
-    point_map = [
-        result.mapping[("ADDRESS", q)][1]
-        for q in range(n + 1)
-    ]
-    assert point_map[0] == 0
-    assert set(point_map[1:]) == set(range(1, n + 1))
-    for q in range(n + 1):
-        for r in range(n + 1):
-            assert point_map[q ^ r] == (point_map[q] ^ point_map[r])
-            if q != 0 and r != 0 and q != r:
-                assert source_binary[q][r] == target_binary[
-                    point_map[q]
-                ][point_map[r]]
+    point_map = _address_map(result.mapping, n)
+    _verify_pointline_map(point_map, source_binary, target_binary)
 
     address_generators = []
     for generator in result.automorphism_generators:
-        permutation = [
-            generator[("ADDRESS", q)][1]
-            for q in range(n + 1)
-        ]
-        assert permutation[0] == 0
-        assert sorted(permutation[1:]) == list(range(1, n + 1))
-        for q in range(n + 1):
-            for r in range(n + 1):
-                assert permutation[q ^ r] == (permutation[q] ^ permutation[r])
-                if q != 0 and r != 0 and q != r:
-                    assert source_binary[q][r] == source_binary[permutation[q]][permutation[r]]
+        permutation = _address_map(generator, n)
+        _verify_pointline_map(permutation, source_binary, source_binary)
         address_generators.append(permutation)
 
     generated = generated_permutation_group(address_generators, n)
     assert len(generated) == result.automorphism_order
 
 
-def test_bliss_detects_nonisomorphism_and_edge_colors():
-    _, _, _, _, _, _, source_aux, target_aux, _ = _build_two_component_pair()
-    mutated = {
+def test_bliss_detects_nonisomorphism_and_binary_edge_colors():
+    _, n, _, _, source_binary, _, source_aux, target_aux = (
+        _build_two_component_pair()
+    )
+    mutated_node = {
         "nodes": dict(source_aux["nodes"]),
         "edges": set(source_aux["edges"]),
     }
-    mutated["nodes"][("ADDRESS", 1)] = ("ADDRESS", "different-color", 0)
-    result = colored_graph_transport(source_aux, mutated)
+    mutated_node["nodes"][("ADDRESS", 1)] = (
+        "ADDRESS", "different-unary-color", 0, ("UNPINNED",)
+    )
+    result = colored_graph_transport(source_aux, mutated_node)
     assert not result.isomorphic
     assert result.mapping is None
 
-    # Change exactly one edge-role color; a correct backend must reject it.
-    changed_edges = set()
-    changed_one = False
-    record = ("PAIR_RECORD", 1, 2)
-    left_endpoint = ("ADDRESS", 1)
-    for endpoints, color in source_aux["edges"]:
+    mutated_edges = set()
+    changed = False
+    endpoints = frozenset((("ADDRESS", 1), ("ADDRESS", 2)))
+    for edge_endpoints, color in source_aux["edges"]:
         if (
-            not changed_one
-            and endpoints == frozenset((record, left_endpoint))
-            and color == ("PAIR_LEFT",)
+            not changed
+            and edge_endpoints == endpoints
+            and color == ("BINARY", repr(source_binary[1][2]))
         ):
-            color = ("TAMPERED_EDGE_ROLE",)
-            changed_one = True
-        changed_edges.add((endpoints, color))
-    assert changed_one
-    edge_mutation = {
+            color = ("BINARY", "tampered")
+            changed = True
+        mutated_edges.add((edge_endpoints, color))
+    assert changed
+    mutated_binary = {
         "nodes": dict(source_aux["nodes"]),
-        "edges": changed_edges,
+        "edges": mutated_edges,
     }
-    assert not colored_graph_transport(source_aux, edge_mutation).isomorphic
+    assert not colored_graph_transport(source_aux, mutated_binary).isomorphic
 
 
-def test_bliss_k6_with_residual_symplectic_space():
+def test_bliss_k6_residual_transport():
     k = 6
     n = (1 << k) - 1
     graph = symplectic_graph(k)
@@ -148,78 +148,73 @@ def test_bliss_k6_with_residual_symplectic_space():
         graph,
         line_color=lambda u, v: tuple(reversed(pairings(u, v))),
     )
-    source_aux = build_faithful_component_auxiliary_structure(
-        graph, k, unary_source, source_binary
+    source_aux = build_pointline_relation_auxiliary_structure(
+        unary_source, source_binary
     )
-    target_aux = build_faithful_component_auxiliary_structure(
-        graph, k, unary_target, target_binary
+    target_aux = build_pointline_relation_auxiliary_structure(
+        unary_target, target_binary
     )
     assert source_aux is not None and target_aux is not None
-    assert source_aux["component_dimensions"] == [2, 2]
-    assert len(source_aux["residual_vectors"]) == 4
 
     point_map = [0] * (n + 1)
     for q in range(1, n + 1):
         a, b, w = q & 3, (q >> 2) & 3, q >> 4
         point_map[q] = b | (a << 2) | (residual_isometry(w) << 4)
-
-    for q in range(1, n + 1):
-        assert unary_source[q] == unary_target[point_map[q]]
-        for r in range(1, n + 1):
-            if q != r:
-                assert source_binary[q][r] == target_binary[
-                    point_map[q]
-                ][point_map[r]]
+    _verify_pointline_map(point_map, source_binary, target_binary)
 
     result = colored_graph_transport(source_aux, target_aux)
     assert result.isomorphic
     assert result.automorphism_order == 36
-    actual = [
-        result.mapping[("ADDRESS", q)][1]
-        for q in range(n + 1)
-    ]
-    assert actual[0] == 0
-    assert set(actual[1:]) == set(range(1, n + 1))
-    for q in range(n + 1):
-        for r in range(n + 1):
-            assert actual[q ^ r] == (actual[q] ^ actual[r])
-            if q != 0 and r != 0 and q != r:
-                assert source_binary[q][r] == target_binary[
-                    actual[q]
-                ][actual[r]]
+    actual = _address_map(result.mapping, n)
+    _verify_pointline_map(actual, source_binary, target_binary)
     return result.stats
 
 
-def test_bliss_zero_true_transvections_lagrangian_obstruction():
+def test_bliss_lagrangian_conjugate_without_true_transvections():
     k = 4
     n = (1 << k) - 1
-    permutation = [0, 1, 2, 3, 15, 14, 12, 5, 11, 13, 6, 7, 9, 8, 4, 10]
-    graph = relabel_graph(symplectic_graph(k), permutation)
+    conjugating = [0, 1, 2, 3, 15, 14, 12, 5, 11, 13, 6, 7, 9, 8, 4, 10]
+    graph = relabel_graph(symplectic_graph(k), conjugating)
     unary = [None] + [0] * n
     binary = binary_table(graph)
 
-    source_aux = build_faithful_component_auxiliary_structure(
-        graph, k, unary, binary
-    )
-    assert source_aux is not None
-    assert source_aux["components"] == []
-    assert len(source_aux["residual_vectors"]) == 1 << k
+    true_data = observed_true_transvections(graph, k, unary, binary)
+    assert true_data is not None and true_data[0] == []
 
-    result = colored_graph_transport(source_aux, source_aux)
-    assert result.isomorphic
-    assert result.automorphism_order == 1
-    assert result.automorphism_generators == ()
-    address_map = [
-        result.mapping[("ADDRESS", q)][1]
-        for q in range(n + 1)
-    ]
-    assert address_map == list(range(n + 1))
-    for q in range(n + 1):
-        for r in range(n + 1):
-            assert address_map[q ^ r] == (address_map[q] ^ address_map[r])
-            if q != 0 and r != 0 and q != r:
-                assert binary[q][r] == binary[address_map[q]][address_map[r]]
-    return result.stats
+    source_aux = build_pointline_relation_auxiliary_structure(unary, binary)
+    assert source_aux is not None
+    source_result = colored_graph_transport(source_aux, source_aux)
+    assert source_result.isomorphic
+    assert source_result.automorphism_order == 1
+    assert source_result.automorphism_generators == ()
+
+    # A linear relabeling preserves the physical point-line addition.
+    relabel = map_from_basis((3, 5, 9, 8), k)
+    target_graph = relabel_graph(graph, relabel)
+    target_binary = binary_table(target_graph)
+    target_aux = build_pointline_relation_auxiliary_structure(
+        unary, target_binary
+    )
+    assert target_aux is not None
+    cross = colored_graph_transport(source_aux, target_aux)
+    assert cross.isomorphic
+    assert cross.automorphism_order == 1
+    point_map = _address_map(cross.mapping, n)
+    assert point_map == relabel
+    _verify_pointline_map(point_map, binary, target_binary)
+
+    # A nonlinear physical relabeling of the private graph alone must be
+    # rejected because it does not preserve the fixed q+r line structure.
+    nonlinear = list(range(n + 1))
+    nonlinear[4], nonlinear[5] = nonlinear[5], nonlinear[4]
+    nonlinear_graph = relabel_graph(graph, nonlinear)
+    nonlinear_binary = binary_table(nonlinear_graph)
+    nonlinear_aux = build_pointline_relation_auxiliary_structure(
+        unary, nonlinear_binary
+    )
+    assert nonlinear_aux is not None
+    assert not colored_graph_transport(source_aux, nonlinear_aux).isomorphic
+    return source_result.stats
 
 
 def test_bliss_pin_colored_stabilizer():
@@ -229,8 +224,8 @@ def test_bliss_pin_colored_stabilizer():
     unary = [None] + [0] * n
     binary = binary_table(graph)
     pins = {2: 0, 7: 1}
-    auxiliary = build_faithful_component_auxiliary_structure(
-        graph, k, unary, binary, pins=pins
+    auxiliary = build_pointline_relation_auxiliary_structure(
+        unary, binary, pins=pins
     )
     assert auxiliary is not None
 
@@ -244,113 +239,13 @@ def test_bliss_pin_colored_stabilizer():
 
     address_generators = []
     for generator in result.automorphism_generators:
-        permutation = [
-            generator[("ADDRESS", q)][1]
-            for q in range(n + 1)
-        ]
+        permutation = _address_map(generator, n)
         assert permutation[2] == 2
         assert permutation[7] == 7
-        for q in range(n + 1):
-            for r in range(n + 1):
-                assert permutation[q ^ r] == (permutation[q] ^ permutation[r])
-                if q != 0 and r != 0 and q != r:
-                    assert binary[q][r] == binary[
-                        permutation[q]
-                    ][permutation[r]]
+        _verify_pointline_map(permutation, binary, binary)
         address_generators.append(permutation)
     generated = generated_permutation_group(address_generators, n)
     assert len(generated) == len(expected)
-
-
-def test_bliss_lagrangian_conjugate_without_true_components():
-    k = 4
-    n = (1 << k) - 1
-    conjugating = [0, 1, 2, 3, 15, 14, 12, 5, 11, 13, 6, 7, 9, 8, 4, 10]
-    graph = relabel_graph(symplectic_graph(k), conjugating)
-    unary = [None] + [0] * n
-    binary = binary_table(graph)
-
-    true_data = observed_true_transvections(graph, k, unary, binary)
-    assert true_data is not None
-    assert true_data[0] == []
-
-    source_aux = build_faithful_component_auxiliary_structure(
-        graph, k, unary, binary
-    )
-    assert source_aux is not None
-    assert source_aux["components"] == []
-    assert source_aux["component_dimensions"] == []
-    assert len(source_aux["residual_vectors"]) == 1 << k
-
-    nontrivial_address_sums = 0
-    for q in range(n + 1):
-        for r in range(n + 1):
-            summed_address = (
-                source_aux["addresses"][q] ^ source_aux["addresses"][r]
-            )
-            expected_sum = (
-                0 if summed_address == 0
-                else source_aux["inverse_address"][summed_address]
-            )
-            record = ("ADDITION_RECORD", q, r)
-            assert (
-                frozenset((record, ("ADDRESS", expected_sum))),
-                ("ADD_SUM",),
-            ) in source_aux["edges"]
-            if expected_sum != (q ^ r):
-                nontrivial_address_sums += 1
-    assert nontrivial_address_sums > 0
-
-    source_result = colored_graph_transport(source_aux, source_aux)
-    assert source_result.isomorphic
-    assert source_result.automorphism_order == 1
-    assert source_result.automorphism_generators == ()
-
-    # Arbitrarily relabel the physical points. The recovered hidden address
-    # addition, not raw integer XOR on physical labels, must transport them.
-    relabel = [0] + list(range(1, n + 1))
-    relabel[4], relabel[5] = relabel[5], relabel[4]
-    target_graph = relabel_graph(graph, relabel)
-    target_binary = binary_table(target_graph)
-    target_aux = build_faithful_component_auxiliary_structure(
-        target_graph, k, unary, target_binary
-    )
-    assert target_aux is not None
-    assert target_aux["components"] == []
-
-    cross = colored_graph_transport(source_aux, target_aux)
-    assert cross.isomorphic
-    assert cross.automorphism_order == 1
-    point_map = [
-        cross.mapping[("ADDRESS", q)][1]
-        for q in range(n + 1)
-    ]
-    assert point_map == relabel
-
-    for q in range(n + 1):
-        for r in range(n + 1):
-            source_sum_address = (
-                source_aux["addresses"][q] ^ source_aux["addresses"][r]
-            )
-            source_sum = (
-                0 if source_sum_address == 0
-                else source_aux["inverse_address"][source_sum_address]
-            )
-            target_sum_address = (
-                target_aux["addresses"][point_map[q]]
-                ^ target_aux["addresses"][point_map[r]]
-            )
-            target_sum = (
-                0 if target_sum_address == 0
-                else target_aux["inverse_address"][target_sum_address]
-            )
-            assert point_map[source_sum] == target_sum
-            if q != 0 and r != 0 and q != r:
-                assert binary[q][r] == target_binary[
-                    point_map[q]
-                ][point_map[r]
-                ]
-    return source_result.stats
 
 
 def test_bliss_k8_scaling():
@@ -370,32 +265,19 @@ def test_bliss_k8_scaling():
         graph,
         line_color=lambda u, v: tuple(reversed(pairings(u, v))),
     )
-    source_aux = build_faithful_component_auxiliary_structure(
-        graph, k, unary, source_binary
+    source_aux = build_pointline_relation_auxiliary_structure(
+        unary, source_binary
     )
-    target_aux = build_faithful_component_auxiliary_structure(
-        graph, k, unary, target_binary
+    target_aux = build_pointline_relation_auxiliary_structure(
+        unary, target_binary
     )
     assert source_aux is not None and target_aux is not None
-    assert source_aux["component_dimensions"] == [2, 2]
-    assert len(source_aux["residual_vectors"]) == 16
 
     result = colored_graph_transport(source_aux, target_aux)
     assert result.isomorphic
     assert result.automorphism_order == 36
-    point_map = [
-        result.mapping[("ADDRESS", q)][1]
-        for q in range(n + 1)
-    ]
-    assert point_map[0] == 0
-    assert set(point_map[1:]) == set(range(1, n + 1))
-    for q in range(n + 1):
-        for r in range(n + 1):
-            assert point_map[q ^ r] == (point_map[q] ^ point_map[r])
-            if q != 0 and r != 0 and q != r:
-                assert source_binary[q][r] == target_binary[
-                    point_map[q]
-                ][point_map[r]]
+    point_map = _address_map(result.mapping, n)
+    _verify_pointline_map(point_map, source_binary, target_binary)
     return result.stats
 
 
@@ -415,8 +297,8 @@ def test_bliss_symmetric_component_permutation_group():
         graph,
         line_color=lambda u, v: tuple(sorted(pairings(u, v))),
     )
-    symmetric_aux = build_faithful_component_auxiliary_structure(
-        graph, k, unary, symmetric_binary
+    symmetric_aux = build_pointline_relation_auxiliary_structure(
+        unary, symmetric_binary
     )
     assert symmetric_aux is not None
 
@@ -425,10 +307,7 @@ def test_bliss_symmetric_component_permutation_group():
     assert result.automorphism_order == 72
 
     address_generators = [
-        [
-            generator[("ADDRESS", q)][1]
-            for q in range(n + 1)
-        ]
+        _address_map(generator, n)
         for generator in result.automorphism_generators
     ]
     generated = generated_permutation_group(address_generators, n)
@@ -437,15 +316,13 @@ def test_bliss_symmetric_component_permutation_group():
 
 if __name__ == "__main__":
     test_bliss_cross_transport_and_source_group()
-    test_bliss_detects_nonisomorphism_and_edge_colors()
-    zero_component_stats = test_bliss_zero_true_transvections_lagrangian_obstruction()
-    k6_stats = test_bliss_k6_with_residual_symplectic_space()
-    k8_stats = test_bliss_k8_scaling()
-    lagrangian_stats = test_bliss_lagrangian_conjugate_without_true_components()
+    test_bliss_detects_nonisomorphism_and_binary_edge_colors()
+    k6_stats = test_bliss_k6_residual_transport()
+    lagrangian_stats = test_bliss_lagrangian_conjugate_without_true_transvections()
     test_bliss_pin_colored_stabilizer()
+    k8_stats = test_bliss_k8_scaling()
     test_bliss_symmetric_component_permutation_group()
-    print("Bliss backend: all exact transport and automorphism checks passed")
-    print(f"Bliss zero-component Lagrangian test: {zero_component_stats}")
+    print("Bliss backend: all exact PointLine relation checks passed")
     print(f"Bliss k=6 residual test: {k6_stats}")
+    print(f"Bliss Lagrangian no-transvection test: {lagrangian_stats}")
     print(f"Bliss k=8 scaling test: {k8_stats}")
-    print(f"Bliss Lagrangian no-component test: {lagrangian_stats}")
