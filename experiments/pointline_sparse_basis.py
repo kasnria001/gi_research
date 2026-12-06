@@ -903,7 +903,7 @@ def test_lagrangian_conjugate_partial_maps():
         extension = lagrangian_parabolic_extension(A, t)
         phi = [0] * (n + 1)
         for q in range(1, n + 1):
-            phi[q] = inverse[extension[permutation[q]]]
+            phi[q] = permutation[extension[inverse[q]]]
 
         for q in range(1, n + 1):
             assert phi[q] in range(1, n + 1)
