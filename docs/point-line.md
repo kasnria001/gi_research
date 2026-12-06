@@ -68,6 +68,8 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         read its cyclic order d[0],...,d[l-1] by the same rule
         cases ← fixed plus each cyclic alignment (c[j],d[(i+e*j) mod l])
                  for i = 0,...,l-1 and e = -1,+1
+    partial ← PartialSymplecticComponentTransport(P,Q,cases)
+    if partial ≠ NOT_APPLICABLE: return partial
     result ← empty coset accumulator
     pending ← []
     for pairs in cases:
@@ -552,6 +554,41 @@ ObservedSymplecticAddresses(A):
 **费用。** 对 $N$ 阶邻接矩阵做二元消元、恢复所有列地址及 Gram 矩阵为多项式时间。枚举 $N$ 个辛方向，每个方向检查 $O(N^2)$ 个加法三元组，总费用 $O(N^3\operatorname{polylog}N)$；输出 $N$ 个物理生成元的回填也是 $O(N|V(X)|)$。所以该终端是确定性多项式时间，不展开 $\operatorname{Sp}(k,2)$，也不枚举 $GL(k,2)$。
 
 它正好解决标准辛图及线性重标号辛图上的极大各向同性子空间障碍。它不解决任意随机置换共轭：若真实辛换位没有一个保持 PointLine 加法，该终端会安全回退。这个边界与旧研究中“无真换位的高秩输入”一致，后续需要处理可用方向图的非平凡分量，而不能把“未找到真换位”误认为自群平凡。
+
+## 非退化真辛换位分量剥离
+
+本节把 `gi_algorithm/docs/true-symplectic-transvections.md` 的方向图分量方法用于 PointLine。当前第一版只处理源、目标各恰有一个可认证的完整非退化分量，且初始 `cases=[[]]` 的入口；多个同型分量的匿名配对尚未接入。
+
+### 真方向必须保持完整表
+
+对每个隐藏辛方向 $w\ne0$，先照前节恢复其物理点置换 $\phi_w$，然后要求同时满足：
+[
+\phi_w(q+r)=\phi_w(q)+\phi_w(r),\quad
+P.unary[q]=P.unary[\phi_w(q)],\quad
+P.binary[q,r]=P.binary[\phi_w(q),\phi_w(r)].
+]
+binary 比较完整的二元记录，既含私有边位，也含点对所在线的颜色。这样得到的集合 $\mathcal T_P$ 恰好是完整 PointLine 自同构中的真辛换位方向。跨图同构共轭辛换位，故把源、目标真方向集合及其配对图的连通分量相互搬运。
+
+在 $\mathcal T_P$ 上按 $\beta(u,v)=1$ 连边。对每个连通分量 $C$，令 $S=\langle C\rangle$。若 $C=S\setminus\{0\}$ 且 $\beta|_S$ 非退化，则全部 $\tau_w$（$w\in C$）生成
+[
+K_S=\operatorname{Sp}(S,\beta|_S),
+]
+并在 $S^\perp$ 上恒等。每个生成元都通过完整表检查，所以 $K_S$ 是真实的 PointLine 线性自同构群。不同方向图分量的张成空间彼此正交。
+
+### 规范化并降低剩余维数
+
+若源、目标各恰有一个这样的分量，维数同为 $s$，任选两侧辛基并逐项配对。将隐藏辛基向量通过地址逆表转回物理 PointLine 点，作为初始固定点对。任意真实跨图同构在该分量上的限制都是辛等距；因为源侧已有完整 $\operatorname{Sp}(S)$ 自同构群，可以在源侧复合一个 $K_S$ 元素，把任意同构规范化到所选辛基映射。因此这个点钉不损失任何同构陪集。
+
+固定该基后，残余线性映射在 $S$ 上已被完全确定。由 $S$ 非退化，它必须把 $S^\perp$ 映到目标 $S'^\perp$，没有跨块剪切。剩余商维数从 $k$ 降到 $k-s$。残余求解器给出逐点固定 $S$ 的稳定子 $H$；加入所有真换位生成元即可恢复完整源群：
+[
+\operatorname{Aut}(P)=\operatorname{Sp}(S)\times H.
+]
+
+伪代码、证明和费用见[非退化真辛换位分量剥离](pointline-transvection-components.md)。额外检测费用为 $O(N^3+N|V(X)|)$，而原列枚举的剩余候选乘积上界变为
+[
+C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
+]
+该入口不改变无证书输入的一般最坏上界。
 
 ## 子空间—陪集完整块签名
 
