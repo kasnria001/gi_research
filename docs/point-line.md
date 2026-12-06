@@ -625,9 +625,10 @@ FaithfulSymplecticComponentTransport(P,Q,cases):
 
     AX ← BuildFaithfulComponentAuxiliaryGraph(P)
     AY ← BuildFaithfulComponentAuxiliaryGraph(Q)
-    [phi,AutGenerators,status] ← ColoredGraphTransport(AX,AY)
-    if status = TOO_LARGE: return NOT_APPLICABLE
-    if status = NO_ISOMORPHISM: return []
+    result ← colored_graph_transport(AX,AY)
+    if not result.isomorphic: return []
+    phi ← result.mapping
+    AutGenerators ← result.automorphism_generators
 
     f[q] ← address vertex image of q under phi
     verify f(0)=0, f(q+r)=f(q)+f(r), and all unary/binary values
@@ -646,7 +647,7 @@ FaithfulSymplecticComponentTransport(P,Q,cases):
 [
 \operatorname{poly}(n)+T_{\rm GI}(O(n),O(n)).
 ]
-它不枚举 $\prod_\rho d_\rho!$，但仍需要一个有色图同构后端，因此不改变一般 GI 后端的渐近最坏复杂度。参考脚本中的有界 IR 只用于小实例核验，不是生产级后端。
+它不枚举 $\prod_\rho d_\rho!$。当前可执行后端为 `gi_research.bliss_backend.colored_graph_transport`，通过 Bliss 返回完整映射与源自同构生成元；Bliss 精确但最坏时间为指数级，因此不能据此声称多项式或准多项式最坏界。若要恢复理论上的准多项式 GI 上界，需要替换为具有该保证的通用后端。参考 IR 继续作为独立小实例 oracle。
 
 ## 子空间—陪集完整块签名
 
