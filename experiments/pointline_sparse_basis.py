@@ -1773,6 +1773,12 @@ def test_multiple_anonymous_component_transport():
         block_permutation_map((1, 0, 2)),
         block_permutation_map((0, 2, 1)),
     ]
+    for generator in quotient_generators:
+        for q in range(1, n + 1):
+            assert unary[q] == unary[generator[q]]
+            for r in range(q + 1, n + 1):
+                assert source_binary[q][r] == source_binary[generator[q]][generator[r]]
+                assert generator[q ^ r] == (generator[q] ^ generator[r])
     full_generators = generators + [list(g) for g in quotient_generators]
     full_group = generated_permutation_group(full_generators, n)
     assert len(full_group) == 6 ** 3 * 6
