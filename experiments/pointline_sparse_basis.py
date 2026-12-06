@@ -1648,6 +1648,28 @@ def test_multiple_anonymous_component_transport():
     assert check_component_auxiliary_transport(asymmetric_aux, asymmetric_aux, identity_map) is not None
     assert check_component_auxiliary_transport(asymmetric_aux, asymmetric_aux, point_map) is None
 
+    symmetric_binary = binary_table(
+        graph,
+        line_color=lambda u, v: tuple(sorted(block_pairings(u, v))),
+    )
+    symmetric_aux = build_component_auxiliary_structure(
+        graph, k, unary, symmetric_binary
+    )
+    assert symmetric_aux is not None
+    symmetric_aut = colored_auxiliary_isomorphism(
+        symmetric_aux, symmetric_aux, all_mappings=True
+    )
+    assert symmetric_aut is not None and symmetric_aut["complete"]
+    assert len(symmetric_aut["node_maps"]) == 6
+    symmetric_component_permutations = {
+        tuple(
+            symmetric_aut_map[("COMPONENT", i)][1]
+            for i in range(3)
+        )
+        for symmetric_aut_map in symmetric_aut["node_maps"]
+    }
+    assert len(symmetric_component_permutations) == 6
+
     generators = []
     for component in source_aux["components"]:
         for direction in component["directions"]:
@@ -1656,6 +1678,24 @@ def test_multiple_anonymous_component_transport():
             generators.append(map_from_basis(columns, k))
     product_group = generated_permutation_group(generators, n)
     assert len(product_group) == 6 ** 3
+
+    def block_permutation_map(permutation):
+        image = [0] * (n + 1)
+        for q in range(1, n + 1):
+            blocks = [(q >> (2 * i)) & 3 for i in range(3)]
+            target = 0
+            for i, block in enumerate(blocks):
+                target |= block << (2 * permutation[i])
+            image[q] = target
+        return tuple(image)
+
+    quotient_generators = [
+        block_permutation_map((1, 0, 2)),
+        block_permutation_map((0, 2, 1)),
+    ]
+    full_generators = generators + [list(g) for g in quotient_generators]
+    full_group = generated_permutation_group(full_generators, n)
+    assert len(full_group) == 6 ** 3 * 6
 
     return (
         len(source_aux["components"]),
@@ -1666,6 +1706,8 @@ def test_multiple_anonymous_component_transport():
         permutation,
         len(exact_transports["node_maps"]),
         len(auxiliary_aut["node_maps"]),
+        len(symmetric_aut["node_maps"]),
+        len(full_group),
     )
 
 
@@ -1866,7 +1908,7 @@ if __name__ == "__main__":
     true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
     observed_transport_count = test_observed_symplectic_transport()
     lagrangian_linear_count, lagrangian_extensions, lagrangian_true_count = test_lagrangian_conjugate_partial_maps()
-    anonymous_components, anonymous_pair_records, anonymous_aux_nodes, anonymous_aux_edges, anonymous_group_order, anonymous_permutation, anonymous_iso_count, anonymous_aut_order = test_multiple_anonymous_component_transport()
+    anonymous_components, anonymous_pair_records, anonymous_aux_nodes, anonymous_aux_edges, anonymous_group_order, anonymous_permutation, anonymous_iso_count, anonymous_aut_order, symmetric_quotient_order, full_group_order = test_multiple_anonymous_component_transport()
     partial_component_directions, partial_component_group, residual_dimension = test_partial_symplectic_component_reduction()
     symplectic_iso_count, symplectic_group_count = test_symplectic_form_terminal()
     random_form_rejected = test_symplectic_form_terminal_rejects_random_conjugate()
@@ -1880,7 +1922,7 @@ if __name__ == "__main__":
     print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
     print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
     print(f"Lagrangian-conjugate obstruction: {lagrangian_linear_count} linear automorphism, {lagrangian_extensions} symplectic extensions on U, {lagrangian_true_count} true transvections")
-    print(f"anonymous component transport: {anonymous_components} components, {anonymous_pair_records} pair records, {anonymous_aux_nodes} auxiliary nodes, {anonymous_aux_edges} edges, quotient kernel order {anonymous_group_order}, auxiliary isomorphisms {anonymous_iso_count}, auxiliary automorphisms {anonymous_aut_order}, permutation {anonymous_permutation}")
+    print(f"anonymous component transport: {anonymous_components} components, {anonymous_pair_records} pair records, {anonymous_aux_nodes} auxiliary nodes, {anonymous_aux_edges} edges, kernel order {anonymous_group_order}, cross-auxiliary isomorphisms {anonymous_iso_count}, asymmetric quotient order {anonymous_aut_order}, symmetric quotient order {symmetric_quotient_order}, full group order {full_group_order}, permutation {anonymous_permutation}")
     print(f"partial symplectic component: {partial_component_directions} true directions, group order {partial_component_group}, residual dimension {residual_dimension}")
     print(f"symplectic-form terminal: {symplectic_iso_count} transports, generated group order {symplectic_group_count}")
     print(f"randomly conjugated form rejected by coordinate-bilinear terminal: {random_form_rejected}")
