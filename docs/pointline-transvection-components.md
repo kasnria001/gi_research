@@ -122,7 +122,8 @@ PartialSymplecticComponentTransport(P,Q,cases):
     SY ← the analogous target components
 
     if SX is empty: return NOT_APPLICABLE
-    if |SX| != 1 or |SY| != 1: return []
+    if |SX| != |SY|: return []
+    if |SX| > 1: return NOT_APPLICABLE
     if dim(span(SX[0])) != dim(span(SY[0])): return []
 
     BX ← a symplectic basis of span(SX[0])
