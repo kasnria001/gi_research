@@ -121,6 +121,72 @@ def test_bliss_detects_nonisomorphism_and_edge_colors():
     assert not colored_graph_transport(source_aux, edge_mutation).isomorphic
 
 
+def test_bliss_k6_with_residual_symplectic_space():
+    k = 6
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary_source = [None] + [q >> 4 for q in range(1, n + 1)]
+
+    def residual_isometry(w):
+        return ((w & 1) << 1) | ((w & 2) >> 1)
+
+    unary_target = [None] + [
+        residual_isometry(q >> 4) for q in range(1, n + 1)
+    ]
+
+    def pairings(u, v):
+        return (
+            symplectic_form(u & 3, v & 3, 2),
+            symplectic_form((u >> 2) & 3, (v >> 2) & 3, 2),
+        )
+
+    source_binary = binary_table(graph, line_color=pairings)
+    target_binary = binary_table(
+        graph,
+        line_color=lambda u, v: tuple(reversed(pairings(u, v))),
+    )
+    source_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary_source, source_binary
+    )
+    target_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary_target, target_binary
+    )
+    assert source_aux is not None and target_aux is not None
+    assert source_aux["component_dimensions"] == [2, 2]
+    assert len(source_aux["residual_vectors"]) == 4
+
+    point_map = [0] * (n + 1)
+    for q in range(1, n + 1):
+        a, b, w = q & 3, (q >> 2) & 3, q >> 4
+        point_map[q] = b | (a << 2) | (residual_isometry(w) << 4)
+
+    for q in range(1, n + 1):
+        assert unary_source[q] == unary_target[point_map[q]]
+        for r in range(1, n + 1):
+            if q != r:
+                assert source_binary[q][r] == target_binary[
+                    point_map[q]
+                ][point_map[r]]
+
+    result = colored_graph_transport(source_aux, target_aux)
+    assert result.isomorphic
+    assert result.automorphism_order == 36
+    actual = [
+        result.mapping[("ADDRESS", q)][1]
+        for q in range(n + 1)
+    ]
+    assert actual[0] == 0
+    assert set(actual[1:]) == set(range(1, n + 1))
+    for q in range(n + 1):
+        for r in range(n + 1):
+            assert actual[q ^ r] == (actual[q] ^ actual[r])
+            if q != 0 and r != 0 and q != r:
+                assert source_binary[q][r] == target_binary[
+                    actual[q]
+                ][actual[r]]
+    return result.stats
+
+
 def test_bliss_symmetric_component_permutation_group():
     k = 4
     n = (1 << k) - 1
@@ -160,5 +226,7 @@ def test_bliss_symmetric_component_permutation_group():
 if __name__ == "__main__":
     test_bliss_cross_transport_and_source_group()
     test_bliss_detects_nonisomorphism_and_edge_colors()
+    k6_stats = test_bliss_k6_with_residual_symplectic_space()
     test_bliss_symmetric_component_permutation_group()
     print("Bliss backend: all exact transport and automorphism checks passed")
+    print(f"Bliss k=6 residual test: {k6_stats}")
