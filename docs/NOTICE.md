@@ -1,6 +1,6 @@
 # 来源与许可证
 
-本仓库的物理规约、色对复合和点线步骤来自 kasnria001 的图同构研究及本仓库的早期推导。点线模块新增的联合 2-WL 对色细化、子空间—陪集完整块签名、自适应稀疏约束线性基扩展、从实际邻接地址恢复辛空间、完整真辛换位终端及非退化真换位分量剥离、固定子空间规约与小指数线性子群快速路径，分别使用有序对颜色细化、整块运输签名、一元/二元桶候选界、邻接列商与辛换位、关系群公共固定点和带成员 oracle 的 Schreier 余类横截方法。多个完整非退化分量的匿名轨道记录辅助图、六类辛有序对轨道及商群核证明参考该仓库 `docs/true-symplectic-transvections.md` 中的“用实际投影的独立轨道消去分量”和“不枚举分量排列的一张较小普通图”；当前 PointLine 版本将其扩展到包含完整 binary/线颜色的轨道记录。
+本仓库的物理规约、色对复合和点线步骤来自 kasnria001 的图同构研究及本仓库的早期推导。点线模块新增的联合 2-WL 对色细化、子空间—陪集完整块签名、自适应稀疏约束线性基扩展、从实际邻接地址恢复辛空间、完整真辛换位终端及非退化真换位分量剥离，分别使用有序对颜色细化、整块运输签名、一元/二元桶候选界、邻接列商与辛换位、关系群公共固定点和 Schreier 余类横截方法。多分量方向图的粗轨道 profile 参考 `gi_algorithm/docs/true-symplectic-transvections.md` 中的独立轨道与匿名分量思想，但逐对轨道 profile 只能作预筛选，不能单独保证一个全局一致的分量等距。当前精确方案是忠实分量辅助图：保留每个分量的实际向量节点、地址投影槽、完整 unary/binary 记录和加法记录；双向正确性与费用见 [忠实分量运输](pointline-faithful-component-transport.md)。
 
 真辛换位与独立分量消去的研究思路参考 kasnria001/gi_algorithm 的 `docs/true-symplectic-transvections.md`；多份辛配对和纤维方法参考该仓库的 `docs/symplectic-pairs.md` 与 `docs/symplectic-fiber-width.md`；其标准小指数子群生成界参见 Ghosh–Kurur, Lemma 3.5。统一的调用顺序、各步完整陪集回填和费用证明见本仓库的算法与复杂度文档。 [配套研究](https://github.com/kasnria001/gi_algorithm/tree/28951564b60baf7cd959b5adaa677084bdbaae3d) · [统一算法](algorithm.md) · [统一费用](complexity.md)
 
