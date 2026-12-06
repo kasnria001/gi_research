@@ -61,6 +61,23 @@ In the current bounded implementation, when each input has exactly one such comp
 \]
 The detection and basis construction are polynomial; the remaining column product is bounded by \(\min(b,2^{k-s})^{k-s}\). Multiple certified components and their anonymous pairing are not yet included in this implementation.
 
+For several certified full nondegenerate transvection components, we avoid enumerating their same-type permutations. Let \(S_1,\ldots,S_d\) be pairwise orthogonal nondegenerate spaces, each with all nonzero directions certified, and put \(W=(\perp_i S_i)^\perp\). The kernel \(K=\prod_i\operatorname{Sp}(S_i)\) acts independently and genuinely on the PointLine structure. A single vector in \(S_i\) has two \(K_i\)-orbits (zero and nonzero). An ordered pair has six possible orbit types: \((0,0)\), \((0,*)\), \((*,0)\), equal nonzero, distinct nonzero orthogonal, or symplectic-paired. The last two types are classified by the symplectic Witt lemma.
+
+For each address \(x=(a_1,\ldots,a_d,w)\), record the unary value on the key \((w,(\mathbf 1_{a_i\ne0})_i)\). For each ordered pair \(x,y\), record the complete binary/line-color value on the key consisting of their two \(W\)-coordinates and the \(d\) ordered-pair orbit types. Since \(K\) is a genuine automorphism group, each record is constant on its orbit; the construction explicitly checks this and falls back if it fails. Build a colored incidence graph with one marker per \(S_i\), one vertex for each \(w\in W\) joined according to \(\beta_W\), unary-record vertices, and binary-record vertices attached to their left and right \(W\)-endpoints and to every component marker with the corresponding orbit-type edge color. Record colors also store multiplicities.
+
+There are at most \(N+1\) unary records and \((N+1)^2\) ordered-pair records. Since \(d\le k/2=O(\log N)\), the auxiliary graph has \(O(N^2)\) vertices and \(O(N^2\log N)\) edges. A single colored-graph isomorphism therefore determines the component permutation and the residual \(W\)-isometry, without an explicit \(\prod_\rho d_\rho!\) loop.
+
+Conversely, any auxiliary isomorphism gives a symplectic map on \(W\), a dimension-preserving permutation \(\sigma\) of the components, and arbitrary symplectic isometries \(h_i:S_i\to S'_{\sigma(i)}\). Their orthogonal direct sum preserves every unary and complete binary record, hence is a PointLine isomorphism. The kernel of the induced action on the auxiliary graph is exactly \(K\): the factors \(\operatorname{Sp}(S_i)\) act trivially on orbit records, and any original automorphism acting trivially on the auxiliary structure fixes \(W\) and each component, so lies in their direct product. Thus
+\[
+1\longrightarrow K\longrightarrow\operatorname{Aut}(P)
+\longrightarrow\operatorname{Aut}(\mathcal A_P)\longrightarrow1.
+\]
+Lift auxiliary automorphism generators by arbitrary component symplectic isometries and the decoded \(W\)-map, then add all certified true-transvection generators for \(K\). This gives the complete physical source group and a complete cross-graph transporter. The cost is
+\[
+\operatorname{poly}(n)+T_{\rm GI}(O(n),O(n\log n)),
+\]
+where \(T_{\rm GI}\) is one auxiliary colored-graph isomorphism with generators; this removes the explicit factorial component-pairing factor, but does not assert that the auxiliary GI call is polynomial.
+
 A conjugated Lagrangian obstruction remains. Write \(k=2t\), \(V=U\oplus U^*\), with \(\dim U=t\), and let \(U\) be Lagrangian. Choose a permutation \(\pi\) of nonzero vectors that is linear (take the identity) on \(U\setminus\{0\}\), and arbitrary on its complement \(C\). Put an edge on PointLine coordinates \(q,r\) when \(\omega(\pi(q),\pi(r))=1\). For every \(A\in GL(U)\), the map
 \[
 g_A(u,\xi)=(Au,A^{-\mathsf T}\xi)
