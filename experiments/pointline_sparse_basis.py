@@ -338,6 +338,131 @@ def symplectic_form(x, y, k):
     return value
 
 
+def gf2_rank(rows, k):
+    work = list(rows)
+    rank = 0
+    for col in range(k):
+        pivot = next((i for i in range(rank, len(work))
+                      if (work[i] >> col) & 1), None)
+        if pivot is None:
+            continue
+        work[rank], work[pivot] = work[pivot], work[rank]
+        for i in range(len(work)):
+            if i != rank and ((work[i] >> col) & 1):
+                work[i] ^= work[rank]
+        rank += 1
+    return rank
+
+
+def form_value(rows, x, y, k):
+    jy = 0
+    for i in range(k):
+        if (rows[i] & y).bit_count() & 1:
+            jy |= 1 << i
+    return (x & jy).bit_count() & 1
+
+
+def recognize_nondegenerate_alternating_form(binary, k):
+    """Return the Gram rows if the edge field is a nondegenerate alternating form."""
+    n = len(binary) - 1
+    if n != (1 << k) - 1 or k % 2:
+        return None
+
+    rows = []
+    for i in range(k):
+        row = 0
+        for j in range(k):
+            value = binary[1 << i][1 << j][0]
+            row |= (value & 1) << j
+        rows.append(row)
+
+    for i in range(k):
+        if (rows[i] >> i) & 1:
+            return None
+        for j in range(k):
+            if ((rows[i] >> j) & 1) != ((rows[j] >> i) & 1):
+                return None
+    if gf2_rank(rows, k) != k:
+        return None
+
+    for x in range(1, n + 1):
+        for y in range(x + 1, n + 1):
+            if binary[x][y][0] != form_value(rows, x, y, k):
+                return None
+    return rows
+
+
+def symplectic_basis(rows, k):
+    """Find columns p1,q1,... with B(pi,qi)=1 and all other pairings zero."""
+    basis = [1 << i for i in range(k)]
+    result = []
+    while basis:
+        pair = None
+        for i in range(len(basis)):
+            for j in range(i + 1, len(basis)):
+                if form_value(rows, basis[i], basis[j], k):
+                    pair = (i, j)
+                    break
+            if pair is not None:
+                break
+        if pair is None:
+            return None
+        i, j = pair
+        p, q = basis[i], basis[j]
+        result.extend([p, q])
+        remaining = [v for h, v in enumerate(basis) if h not in (i, j)]
+        basis = [
+            v ^ (p if form_value(rows, v, q, k) else 0)
+              ^ (q if form_value(rows, v, p, k) else 0)
+            for v in remaining
+        ]
+    return result
+
+
+def symplectic_isometry_columns(source_rows, target_rows, k):
+    """Return columns of D with B_target(Dx,Dy)=B_source(x,y)."""
+    source_basis = symplectic_basis(source_rows, k)
+    target_basis = symplectic_basis(target_rows, k)
+    if source_basis is None or target_basis is None:
+        return None
+    source_coordinates = map_from_basis(source_basis, k)
+    source_inverse = [0] * (1 << k)
+    for mask, vector in enumerate(source_coordinates):
+        source_inverse[vector] = mask
+    target_coordinates = map_from_basis(target_basis, k)
+    return [target_coordinates[source_inverse[1 << j]] for j in range(k)]
+
+
+def compose_maps(left, right):
+    """Return left after right; both tables include the zero vector."""
+    return tuple(left[right[x]] for x in range(len(right)))
+
+
+def symplectic_transvection_columns(rows, direction, k):
+    return [
+        (1 << i) ^ (direction if form_value(rows, 1 << i, direction, k) else 0)
+        for i in range(k)
+    ]
+
+
+def generated_symplectic_group(rows, k):
+    n = (1 << k) - 1
+    generators = [
+        map_from_basis(symplectic_transvection_columns(rows, v, k), k)
+        for v in range(1, n + 1)
+    ]
+    identity = tuple(range(n + 1))
+    seen = {identity}
+    queue = [identity]
+    for current in queue:
+        for generator in generators:
+            candidate = compose_maps(generator, current)
+            if candidate not in seen:
+                seen.add(candidate)
+                queue.append(candidate)
+    return seen
+
+
 def symplectic_graph(k):
     n = (1 << k) - 1
     graph = [set() for _ in range(n + 1)]
@@ -570,6 +695,51 @@ def test_cycle_cube_rescued_by_2wl():
 
 
 
+def test_symplectic_form_terminal():
+    k = 4
+    n = (1 << k) - 1
+    source_graph = symplectic_graph(k)
+    target_relabel = map_from_basis((3, 5, 9, 8), k)
+    target_graph = relabel_graph(source_graph, target_relabel)
+
+    unary_source = [None] + [0] * n
+    unary_target = [None] + [0] * n
+    binary_source = binary_table(source_graph)
+    binary_target = transform_binary_table(binary_source, target_relabel)
+
+    source_form = recognize_nondegenerate_alternating_form(binary_source, k)
+    target_form = recognize_nondegenerate_alternating_form(binary_target, k)
+    assert source_form is not None and target_form is not None
+
+    columns = symplectic_isometry_columns(source_form, target_form, k)
+    assert columns is not None
+    isometry = map_from_basis(columns, k)
+    for x in range(1, n + 1):
+        for y in range(x + 1, n + 1):
+            assert binary_source[x][y][0] == binary_target[isometry[x]][isometry[y]][0]
+
+    expected = brute_force_linear_transports(
+        k, unary_source, unary_target, binary_source, binary_target
+    )
+    source_group = generated_symplectic_group(source_form, k)
+    transported = {
+        compose_maps(isometry, g)[1:]
+        for g in source_group
+    }
+    assert transported == expected
+    assert len(source_group) == 720
+    return len(expected), len(source_group)
+
+
+def test_symplectic_form_terminal_rejects_random_conjugate():
+    k = 4
+    permutation = [0, 8, 9, 1, 14, 2, 7, 6, 10, 12, 4, 3, 13, 11, 15, 5]
+    graph = relabel_graph(symplectic_graph(k), permutation)
+    table = binary_table(graph)
+    assert recognize_nondegenerate_alternating_form(table, k) is None
+    return True
+
+
 def test_symplectic_pointline_lift():
     k = 4
     n = (1 << k) - 1
@@ -620,6 +790,23 @@ def test_symplectic_pointline_lift():
         point = point0 + x - 1
         outside = [v for v in adjacency[point] if distance[v] != 1]
         assert outside == [private0 + x - 1]
+    line_index = {triple: index for index, triple in enumerate(lines, start=1)}
+    private_table = binary_table(private_graph)
+    private_form = recognize_nondegenerate_alternating_form(private_table, k)
+    assert private_form is not None
+    for direction in range(1, n + 1):
+        columns = symplectic_transvection_columns(private_form, direction, k)
+        point_map = map_from_basis(columns, k)
+        physical_map = [None] * total
+        physical_map[root] = root
+        for index, triple in enumerate(lines, start=1):
+            image_triple = tuple(sorted(point_map[x] for x in triple))
+            physical_map[index] = line_index[image_triple]
+        for x in range(1, n + 1):
+            physical_map[point0 + x - 1] = point0 + point_map[x] - 1
+            physical_map[private0 + x - 1] = private0 + point_map[x] - 1
+        for u in range(total):
+            assert {physical_map[v] for v in adjacency[u]} == adjacency[physical_map[u]]
     return total, m
 
 
@@ -703,6 +890,8 @@ if __name__ == "__main__":
     rigid_count = test_rigid_linear_transport()
     cube_count, cube_nodes, cube_degree = test_cycle_cube_rescued_by_2wl()
     symplectic_count, symplectic_bucket, symplectic_nodes = test_symplectic_2wl_obstruction()
+    symplectic_iso_count, symplectic_group_count = test_symplectic_form_terminal()
+    random_form_rejected = test_symplectic_form_terminal_rejects_random_conjugate()
     pointline_vertices, pointline_lines = test_symplectic_pointline_lift()
     unique_count, unique_nodes = test_disconnected_unique_pair_labels()
     print(f"cycle-square: {count} linear transports, {nodes} search nodes")
@@ -710,6 +899,8 @@ if __name__ == "__main__":
     print(f"rigid relabelled relation: {rigid_count} linear transport")
     print(f"cycle-cube (raw degree {cube_degree}, refined bucket max 2): {cube_count} linear transports, {cube_nodes} search nodes after 2-WL")
     print(f"symplectic obstruction: {symplectic_count} linear automorphism, 2-WL bucket max {symplectic_bucket}, fast-path nodes {symplectic_nodes}")
-    print(f"symplectic PointLine lift: {pointline_vertices} vertices, {pointline_lines} lines, layer checks passed")
+    print(f"symplectic-form terminal: {symplectic_iso_count} transports, generated group order {symplectic_group_count}")
+    print(f"randomly conjugated form rejected by coordinate-bilinear terminal: {random_form_rejected}")
+    print(f"symplectic PointLine lift: {pointline_vertices} vertices, {pointline_lines} lines, transvection checks passed")
     print(f"disconnected unique pair labels: {unique_count} linear transport, {unique_nodes} search nodes")
     print("all exhaustive checks passed")
