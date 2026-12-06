@@ -220,6 +220,97 @@ def test_bliss_zero_true_transvections_lagrangian_obstruction():
     return result.stats
 
 
+def test_bliss_lagrangian_conjugate_without_true_components():
+    k = 4
+    n = (1 << k) - 1
+    conjugating = [0, 1, 2, 3, 15, 14, 12, 5, 11, 13, 6, 7, 9, 8, 4, 10]
+    graph = relabel_graph(symplectic_graph(k), conjugating)
+    unary = [None] + [0] * n
+    binary = binary_table(graph)
+
+    true_data = observed_true_transvections(graph, k, unary, binary)
+    assert true_data is not None
+    assert true_data[0] == []
+
+    source_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, binary
+    )
+    assert source_aux is not None
+    assert source_aux["components"] == []
+    assert source_aux["component_dimensions"] == []
+    assert len(source_aux["residual_vectors"]) == 1 << k
+
+    nontrivial_address_sums = 0
+    for q in range(n + 1):
+        for r in range(n + 1):
+            summed_address = (
+                source_aux["addresses"][q] ^ source_aux["addresses"][r]
+            )
+            expected_sum = (
+                0 if summed_address == 0
+                else source_aux["inverse_address"][summed_address]
+            )
+            record = ("ADDITION_RECORD", q, r)
+            assert (
+                frozenset((record, ("ADDRESS", expected_sum))),
+                ("ADD_SUM",),
+            ) in source_aux["edges"]
+            if expected_sum != (q ^ r):
+                nontrivial_address_sums += 1
+    assert nontrivial_address_sums > 0
+
+    source_result = colored_graph_transport(source_aux, source_aux)
+    assert source_result.isomorphic
+    assert source_result.automorphism_order == 1
+    assert source_result.automorphism_generators == ()
+
+    # Arbitrarily relabel the physical points. The recovered hidden address
+    # addition, not raw integer XOR on physical labels, must transport them.
+    relabel = [0] + list(range(1, n + 1))
+    relabel[4], relabel[5] = relabel[5], relabel[4]
+    target_graph = relabel_graph(graph, relabel)
+    target_binary = binary_table(target_graph)
+    target_aux = build_faithful_component_auxiliary_structure(
+        target_graph, k, unary, target_binary
+    )
+    assert target_aux is not None
+    assert target_aux["components"] == []
+
+    cross = colored_graph_transport(source_aux, target_aux)
+    assert cross.isomorphic
+    assert cross.automorphism_order == 1
+    point_map = [
+        cross.mapping[("ADDRESS", q)][1]
+        for q in range(n + 1)
+    ]
+    assert point_map == relabel
+
+    for q in range(n + 1):
+        for r in range(n + 1):
+            source_sum_address = (
+                source_aux["addresses"][q] ^ source_aux["addresses"][r]
+            )
+            source_sum = (
+                0 if source_sum_address == 0
+                else source_aux["inverse_address"][source_sum_address]
+            )
+            target_sum_address = (
+                target_aux["addresses"][point_map[q]]
+                ^ target_aux["addresses"][point_map[r]]
+            )
+            target_sum = (
+                0 if target_sum_address == 0
+                else target_aux["inverse_address"][target_sum_address]
+            )
+            assert point_map[source_sum] == target_sum
+            if q != 0 and r != 0 and q != r:
+                assert binary[q][r] == target_binary[
+                    point_map[q]
+                ][point_map[r]
+                ]
+    return source_result.stats
+
+
 def test_bliss_k8_scaling():
     k = 8
     n = (1 << k) - 1
@@ -308,8 +399,10 @@ if __name__ == "__main__":
     zero_component_stats = test_bliss_zero_true_transvections_lagrangian_obstruction()
     k6_stats = test_bliss_k6_with_residual_symplectic_space()
     k8_stats = test_bliss_k8_scaling()
+    lagrangian_stats = test_bliss_lagrangian_conjugate_without_true_components()
     test_bliss_symmetric_component_permutation_group()
     print("Bliss backend: all exact transport and automorphism checks passed")
     print(f"Bliss zero-component Lagrangian test: {zero_component_stats}")
     print(f"Bliss k=6 residual test: {k6_stats}")
     print(f"Bliss k=8 scaling test: {k8_stats}")
+    print(f"Bliss Lagrangian no-component test: {lagrangian_stats}")
