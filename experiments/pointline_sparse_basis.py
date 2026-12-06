@@ -852,6 +852,81 @@ def test_observed_symplectic_transport():
     return len(expected)
 
 
+def lagrangian_parabolic_extension(linear_map, t):
+    """Extend A on U by A^{-T} on U* in the standard symplectic space."""
+    size = 1 << t
+    k = 2 * t
+    result = [0] * (1 << k)
+    for mask in range(1 << k):
+        u = mask & (size - 1)
+        xi = mask >> t
+        target_u = linear_map[u]
+        target_xi = None
+        for candidate in range(size):
+            if all(
+                ((candidate & linear_map[v]).bit_count() & 1)
+                == ((xi & v).bit_count() & 1)
+                for v in range(size)
+            ):
+                target_xi = candidate
+                break
+        assert target_xi is not None
+        result[mask] = target_u | (target_xi << t)
+    return result
+
+
+def test_lagrangian_conjugate_partial_maps():
+    k = 4
+    t = 2
+    n = (1 << k) - 1
+    permutation = [0, 1, 2, 3, 15, 14, 12, 5, 11, 13, 6, 7, 9, 8, 4, 10]
+    inverse = [0] * (n + 1)
+    for q in range(1, n + 1):
+        inverse[permutation[q]] = q
+
+    graph = relabel_graph(symplectic_graph(k), permutation)
+    unary = [None] + [0] * n
+    binary = binary_table(graph)
+    linear_automorphisms = brute_force_linear_transports(
+        k, unary, unary, binary, binary
+    )
+    assert len(linear_automorphisms) == 1
+    assert tuple(range(1, n + 1)) in linear_automorphisms
+
+    true_transvections = observed_true_transvections(graph, k)
+    assert true_transvections is not None and true_transvections[0] == []
+
+    partial_maps = []
+    U = {1, 2, 3}
+    for basis in iter_bases(t):
+        A = map_from_basis(basis, t)
+        extension = lagrangian_parabolic_extension(A, t)
+        phi = [0] * (n + 1)
+        for q in range(1, n + 1):
+            phi[q] = inverse[extension[permutation[q]]]
+
+        for q in range(1, n + 1):
+            assert phi[q] in range(1, n + 1)
+        for q in U:
+            assert phi[q] == A[q]
+        for x in range(1, n + 1):
+            for y in range(x + 1, n + 1):
+                assert (y in graph[x]) == (phi[y] in graph[phi[x]])
+        partial_maps.append(tuple(phi[1:]))
+
+    assert len(set(partial_maps)) == 6
+    linear_partial = [
+        f for f in partial_maps
+        if all(
+            f[(x ^ y) - 1] == (f[x - 1] ^ f[y - 1])
+            for x in range(1, n + 1)
+            for y in range(x + 1, n + 1)
+        )
+    ]
+    assert len(linear_partial) == 1
+    return len(linear_automorphisms), len(partial_maps), len(true_transvections[0])
+
+
 def test_symplectic_form_terminal():
     k = 4
     n = (1 << k) - 1
@@ -1048,6 +1123,7 @@ if __name__ == "__main__":
     symplectic_count, symplectic_bucket, symplectic_nodes = test_symplectic_2wl_obstruction()
     true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
     observed_transport_count = test_observed_symplectic_transport()
+    lagrangian_linear_count, lagrangian_extensions, lagrangian_true_count = test_lagrangian_conjugate_partial_maps()
     symplectic_iso_count, symplectic_group_count = test_symplectic_form_terminal()
     random_form_rejected = test_symplectic_form_terminal_rejects_random_conjugate()
     pointline_vertices, pointline_lines = test_symplectic_pointline_lift()
@@ -1059,6 +1135,7 @@ if __name__ == "__main__":
     print(f"symplectic obstruction: {symplectic_count} linear automorphism, 2-WL bucket max {symplectic_bucket}, fast-path nodes {symplectic_nodes}")
     print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
     print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
+    print(f"Lagrangian-conjugate obstruction: {lagrangian_linear_count} linear automorphism, {lagrangian_extensions} symplectic extensions on U, {lagrangian_true_count} true transvections")
     print(f"symplectic-form terminal: {symplectic_iso_count} transports, generated group order {symplectic_group_count}")
     print(f"randomly conjugated form rejected by coordinate-bilinear terminal: {random_form_rejected}")
     print(f"symplectic PointLine lift: {pointline_vertices} vertices, {pointline_lines} lines, transvection checks passed")
