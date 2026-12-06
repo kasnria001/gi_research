@@ -1577,6 +1577,74 @@ def check_component_auxiliary_transport(source, target, point_map):
     }
 
 
+def test_anonymous_components_with_residual_space():
+    k = 6
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary = [None] + [q >> 4 for q in range(1, n + 1)]
+
+    def component_pairings(u, v):
+        first = symplectic_form(u & 3, v & 3, 2)
+        second = symplectic_form((u >> 2) & 3, (v >> 2) & 3, 2)
+        return first, second
+
+    source_binary = binary_table(graph, line_color=component_pairings)
+    target_binary = binary_table(
+        graph,
+        line_color=lambda u, v: tuple(reversed(component_pairings(u, v))),
+    )
+    source_aux = build_component_auxiliary_structure(
+        graph, k, unary, source_binary
+    )
+    target_aux = build_component_auxiliary_structure(
+        graph, k, unary, target_binary
+    )
+    assert source_aux is not None and target_aux is not None
+    assert source_aux["component_dimensions"] == [2, 2]
+    assert len(source_aux["residual_vectors"]) == 4
+
+    point_map = [0] * (n + 1)
+    for q in range(1, n + 1):
+        a, b, w = q & 3, (q >> 2) & 3, q >> 4
+        point_map[q] = b | (a << 2) | (w << 4)
+
+    for q in range(1, n + 1):
+        assert unary[q] == unary[point_map[q]]
+        for r in range(q + 1, n + 1):
+            assert source_binary[q][r] == target_binary[point_map[q]][point_map[r]]
+
+    known = check_component_auxiliary_transport(source_aux, target_aux, point_map)
+    assert known is not None
+    assert known["component_permutation"] == [1, 0]
+    assert known["residual_map"] == {0: 0, 16: 16, 32: 32, 48: 48}
+
+    exact = colored_auxiliary_isomorphism(
+        source_aux, target_aux, all_mappings=True
+    )
+    assert exact is not None and exact["complete"]
+    assert len(exact["node_maps"]) == 1
+    node_map = exact["node_maps"][0]
+    assert [node_map[("COMPONENT", i)][1] for i in range(2)] == [1, 0]
+    assert all(
+        node_map[("RESIDUAL", w)] == ("RESIDUAL", w)
+        for w in source_aux["residual_vectors"]
+    )
+
+    source_aut = colored_auxiliary_isomorphism(
+        source_aux, source_aux, all_mappings=True
+    )
+    assert source_aut is not None and source_aut["complete"]
+    assert len(source_aut["node_maps"]) == 1
+    return (
+        len(source_aux["components"]),
+        len(source_aux["residual_vectors"]),
+        len(source_aux["pair_records"]),
+        len(source_aux["nodes"]),
+        len(source_aux["edges"]),
+        len(exact["node_maps"]),
+    )
+
+
 def test_multiple_anonymous_component_transport():
 
     k = 6
@@ -1908,6 +1976,7 @@ if __name__ == "__main__":
     true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
     observed_transport_count = test_observed_symplectic_transport()
     lagrangian_linear_count, lagrangian_extensions, lagrangian_true_count = test_lagrangian_conjugate_partial_maps()
+    residual_components, residual_vectors, residual_pair_records, residual_aux_nodes, residual_aux_edges, residual_iso_count = test_anonymous_components_with_residual_space()
     anonymous_components, anonymous_pair_records, anonymous_aux_nodes, anonymous_aux_edges, anonymous_group_order, anonymous_permutation, anonymous_iso_count, anonymous_aut_order, symmetric_quotient_order, full_group_order = test_multiple_anonymous_component_transport()
     partial_component_directions, partial_component_group, residual_dimension = test_partial_symplectic_component_reduction()
     symplectic_iso_count, symplectic_group_count = test_symplectic_form_terminal()
@@ -1922,6 +1991,7 @@ if __name__ == "__main__":
     print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
     print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
     print(f"Lagrangian-conjugate obstruction: {lagrangian_linear_count} linear automorphism, {lagrangian_extensions} symplectic extensions on U, {lagrangian_true_count} true transvections")
+    print(f"anonymous residual transport: {residual_components} components, {residual_vectors} residual vectors, {residual_pair_records} pair records, {residual_aux_nodes} auxiliary nodes, {residual_aux_edges} edges, exact auxiliary isomorphisms {residual_iso_count}")
     print(f"anonymous component transport: {anonymous_components} components, {anonymous_pair_records} pair records, {anonymous_aux_nodes} auxiliary nodes, {anonymous_aux_edges} edges, kernel order {anonymous_group_order}, cross-auxiliary isomorphisms {anonymous_iso_count}, asymmetric quotient order {anonymous_aut_order}, symmetric quotient order {symmetric_quotient_order}, full group order {full_group_order}, permutation {anonymous_permutation}")
     print(f"partial symplectic component: {partial_component_directions} true directions, group order {partial_component_group}, residual dimension {residual_dimension}")
     print(f"symplectic-form terminal: {symplectic_iso_count} transports, generated group order {symplectic_group_count}")
