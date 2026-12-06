@@ -68,6 +68,8 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         read its cyclic order d[0],...,d[l-1] by the same rule
         cases ← fixed plus each cyclic alignment (c[j],d[(i+e*j) mod l])
                  for i = 0,...,l-1 and e = -1,+1
+    anonymous ← AnonymousSymplecticComponentTransport(P,Q,cases)
+    if anonymous ≠ NOT_APPLICABLE: return anonymous
     partial ← PartialSymplecticComponentTransport(P,Q,cases)
     if partial ≠ NOT_APPLICABLE: return partial
     result ← empty coset accumulator
@@ -589,6 +591,59 @@ K_S=\operatorname{Sp}(S,\beta|_S),
 C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 ]
 该入口不改变无证书输入的一般最坏上界。
+
+## 多个完整非退化辛分量的匿名联合运输
+
+前节的单分量入口要求唯一分量。现在增加 `AnonymousSymplecticComponentTransport`，把多个完整非退化分量的排列与剩余空间映射一起交给一张辅助有色图求解，不枚举 $\prod_\rho d_\rho!$ 种同型分量配对。
+
+每个选定分量 $S_i$ 的核群为 $K_i=Sp(S_i)$，这些群独立作用。一个地址 $x$ 的分量投影 $a_i$ 在 $K_i$ 下只有零/非零两类；一个有序地址对 $(x,y)$ 的第 $i$ 个分量投影对 $(a_i,b_i)$，其轨道由六类标记：$(0,0)$、$(0,*)$、$(*,0)$、$(=\ne0)$、$(\ne0,\ne0,\beta=0)$、$(\beta=1)$。这正是非退化辛群在单向量及有序向量对上的轨道分类。
+
+辅助图含分量标记点、剩余空间 $W$ 的所有向量点、一元轨道记录点及二元轨道记录点。二元记录同时连接左右两个 $W$ 端点和所有分量标记，边颜色记录每个分量的有序对轨道类型；记录点颜色保存完整 binary/线颜色及轨道重数。因而同型分量的置换由一次辅助图同构整体恢复，而不是逐个猜测。
+
+`AnonymousSymplecticComponentTransport` 的伪代码和双向正确性证明见[多分量匿名联合运输](pointline-anonymous-transvection-components.md)。其辅助图有 $O(N^2)$ 个节点、$O(N^2\log N)$ 条边；相对原 PointLine 图阶 $n=\Theta(N^2)$，这是 $O(n)$ 个辅助节点。它只调用一次有色辅助图同构，并将辅助自群生成元提升，再与
+\[
+K=\prod_i Sp(S_i)
+\]
+的真换位生成元合并。精确群列为
+\[
+1\to K\to\operatorname{Aut}(P)\to\operatorname{Aut}(\mathcal A_P)\to1.
+\]
+因此同时得到完整源自群和全部跨图同构。费用为 $\operatorname{poly}(n)+T_{\rm GI}(O(n),O(n\log n))$，没有显式阶乘分量排列因子；这不是把辅助 GI 子程序宣称为多项式算法。
+
+~~~text
+AnonymousSymplecticComponentTransport(P,Q,cases):
+    if cases != [[]]: return NOT_APPLICABLE
+    recover source and target observed symplectic addresses
+    if either recovery fails: return NOT_APPLICABLE
+    detect all complete nondegenerate true-transvection components SX,SY
+    if |SX| != |SY|: return []
+    if |SX| < 2: return NOT_APPLICABLE
+    if multisets of component dimensions differ: return []
+
+    AX ← BuildAnonymousComponentGraph(P,SX)
+    AY ← BuildAnonymousComponentGraph(Q,SY)
+    if either orbit record is not constant on its certified orbit:
+        return NOT_APPLICABLE
+
+    [phi,AutGenerators,status] ← ColoredGraphTransport(AX,AY)
+    if status = TOO_LARGE: return NOT_APPLICABLE
+    if status = NO_ISOMORPHISM: return []
+
+    decode component permutation sigma and residual-space isometry hW from phi
+    choose a symplectic isometry hi: Si -> S'_{sigma(i)} for each component
+    F ← h1 perpendicular ... perpendicular hd perpendicular hW
+    verify F preserves the full PointLine unary and binary tables
+    r ← VertexMap(F,P,Q)
+
+    Kgens ← all true transvections in the selected source components
+    lifts ← []
+    for g in AutGenerators:
+        decode its component permutation and residual-space map
+        choose arbitrary symplectic isometries on the permuted components
+        lift the resulting orthogonal direct-sum map to P
+        append the lift to lifts
+    return [r,ReduceGenerators(Kgens union lifts)]
+~~~
 
 ## 子空间—陪集完整块签名
 
