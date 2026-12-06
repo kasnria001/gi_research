@@ -1,6 +1,6 @@
 # 非退化真辛换位分量的 PointLine 剥离
 
-本节把 `gi_algorithm/docs/true-symplectic-transvections.md` 的“方向图—非退化分量”方法接入 PointLine。这里记录的是**单个完整非退化分量**的基规范化入口；多个完整分量现在由[匿名辅助图运输](pointline-anonymous-transvection-components.md)统一处理。
+本节把 `gi_algorithm/docs/true-symplectic-transvections.md` 的“方向图—非退化分量”方法接入 PointLine。这里记录的是**单个完整非退化分量**的基规范化入口；多个完整分量现在由[忠实分量辅助图运输](pointline-faithful-component-transport.md)统一处理。粗轨道 profile 只用于预筛选，限制见[历史说明](pointline-anonymous-transvection-components.md)。
 
 ## 1. 从完整 PointLine 表定义真方向
 
