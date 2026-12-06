@@ -1,6 +1,6 @@
 # 来源与许可证
 
-本仓库的物理规约、色对复合和点线步骤来自 kasnria001 的图同构研究及本仓库的早期推导。点线模块新增的联合 2-WL 对色细化、子空间—陪集完整块签名、自适应稀疏约束线性基扩展、从实际邻接地址恢复辛空间并认证全部真辛换位、固定子空间规约与小指数线性子群快速路径，分别使用有序对颜色细化、整块运输签名、一元/二元桶候选界、邻接列商与辛换位、关系群公共固定点和带成员 oracle 的 Schreier 余类横截方法。真辛换位与独立分量消去的研究思路参考 kasnria001/gi_algorithm 的 `docs/true-symplectic-transvections.md`；多份辛配对和纤维方法参考该仓库的 `docs/symplectic-pairs.md` 与 `docs/symplectic-fiber-width.md`；其标准小指数子群生成界参见 Ghosh–Kurur, Lemma 3.5。统一的调用顺序、各步完整陪集回填和费用证明见本仓库的算法与复杂度文档。 [配套研究](https://github.com/kasnria001/gi_algorithm/tree/28951564b60baf7cd959b5adaa677084bdbaae3d) · [统一算法](algorithm.md) · [统一费用](complexity.md)
+本仓库的物理规约、色对复合和点线步骤来自 kasnria001 的图同构研究及本仓库的早期推导。点线模块新增的联合 2-WL 对色细化、子空间—陪集完整块签名、自适应稀疏约束线性基扩展、从实际邻接地址恢复辛空间、完整真辛换位终端及非退化真换位分量剥离、固定子空间规约与小指数线性子群快速路径，分别使用有序对颜色细化、整块运输签名、一元/二元桶候选界、邻接列商与辛换位、关系群公共固定点和带成员 oracle 的 Schreier 余类横截方法。真辛换位与独立分量消去的研究思路参考 kasnria001/gi_algorithm 的 `docs/true-symplectic-transvections.md`；多份辛配对和纤维方法参考该仓库的 `docs/symplectic-pairs.md` 与 `docs/symplectic-fiber-width.md`；其标准小指数子群生成界参见 Ghosh–Kurur, Lemma 3.5。统一的调用顺序、各步完整陪集回填和费用证明见本仓库的算法与复杂度文档。 [配套研究](https://github.com/kasnria001/gi_algorithm/tree/28951564b60baf7cd959b5adaa677084bdbaae3d) · [统一算法](algorithm.md) · [统一费用](complexity.md)
 
 剩余群与字符串调用按照 Hajiaghayi 和 JafariRaviz 的论文及其正式化定义展开。子过程体根据指定提交的计算定义重排为伪代码。保留可到达的行地址、度参数和局部调用顺序，重复子程序体使用相对地址共享。本文具体化了基础截止和度参数阈值，加入源色被群固定时的直接返回，以实际群阶代替基础枚举的固定阶乘上限，以带上限的平方乘法替换按指数计数的幂循环，并在共同细化中删掉重复的坐标映射。 [论文](https://arxiv.org/pdf/2611.01399v2) · [源提交 ad8360c](https://github.com/mahdi-jfri/GraphIsomorphismLog2/tree/ad8360c75578d35d36c40e57e672485a61d09adf)
 
