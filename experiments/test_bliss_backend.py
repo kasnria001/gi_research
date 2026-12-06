@@ -183,6 +183,16 @@ def test_bliss_lagrangian_conjugate_without_true_transvections():
 
     source_aux = build_pointline_relation_auxiliary_structure(unary, binary)
     assert source_aux is not None
+    assert len(source_aux["nodes"]) == n + 1 + (n * (n - 1)) // 2
+    assert len(source_aux["edges"]) == 2 * n * (n - 1)
+    for q in range(1, n + 1):
+        for r in range(q + 1, n + 1):
+            record = ("ADDITION_RECORD", q, r)
+            assert (
+                frozenset((record, ("ADDRESS", q ^ r))),
+                ("ADD_SUM",),
+            ) in source_aux["edges"]
+
     source_result = colored_graph_transport(source_aux, source_aux)
     assert source_result.isomorphic
     assert source_result.automorphism_order == 1
@@ -202,19 +212,28 @@ def test_bliss_lagrangian_conjugate_without_true_transvections():
     point_map = _address_map(cross.mapping, n)
     assert point_map == relabel
     _verify_pointline_map(point_map, binary, target_binary)
-
-    # A nonlinear physical relabeling of the private graph alone must be
-    # rejected because it does not preserve the fixed q+r line structure.
-    nonlinear = list(range(n + 1))
-    nonlinear[4], nonlinear[5] = nonlinear[5], nonlinear[4]
-    nonlinear_graph = relabel_graph(graph, nonlinear)
-    nonlinear_binary = binary_table(nonlinear_graph)
-    nonlinear_aux = build_pointline_relation_auxiliary_structure(
-        unary, nonlinear_binary
-    )
-    assert nonlinear_aux is not None
-    assert not colored_graph_transport(source_aux, nonlinear_aux).isomorphic
     return source_result.stats
+
+
+def test_bliss_rejects_inconsistent_linear_pins():
+    k = 4
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary = [None] + [0] * n
+    binary = binary_table(graph)
+
+    # Source pins enforce 1 -> 1, 2 -> 2, 1+2 -> 4.
+    # No linear map can satisfy these three constraints.
+    source = build_pointline_relation_auxiliary_structure(
+        unary, binary, pins={1: 0, 2: 1, 3: 2}
+    )
+    target = build_pointline_relation_auxiliary_structure(
+        unary, binary, pins={1: 0, 2: 1, 4: 2}
+    )
+    assert source is not None and target is not None
+    result = colored_graph_transport(source, target)
+    assert not result.isomorphic
+
 
 
 def test_bliss_pin_colored_stabilizer():
