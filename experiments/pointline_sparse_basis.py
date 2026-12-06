@@ -1577,6 +1577,56 @@ def check_component_auxiliary_transport(source, target, point_map):
     }
 
 
+def test_anonymous_heterogeneous_component_dimensions():
+    k = 6
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary = [None] + [0] * n
+
+    def component_pairings(u, v):
+        return (
+            symplectic_form(u & 3, v & 3, 2),
+            symplectic_form((u >> 2) & 15, (v >> 2) & 15, 4),
+        )
+
+    binary = binary_table(graph, line_color=component_pairings)
+    auxiliary = build_component_auxiliary_structure(graph, k, unary, binary)
+    assert auxiliary is not None
+    assert sorted(auxiliary["component_dimensions"]) == [2, 4]
+    assert len(auxiliary["true_directions"]) == 3 + 15
+
+    point_map = [0] * (n + 1)
+    for q in range(1, n + 1):
+        a, b, c = q & 3, (q >> 2) & 3, (q >> 4) & 3
+        point_map[q] = a | (c << 2) | (b << 4)
+
+    for q in range(1, n + 1):
+        assert unary[q] == unary[point_map[q]]
+        for r in range(q + 1, n + 1):
+            assert binary[q][r] == binary[point_map[q]][point_map[r]]
+            assert point_map[q ^ r] == (point_map[q] ^ point_map[r])
+
+    normalized = check_component_auxiliary_transport(
+        auxiliary, auxiliary, point_map
+    )
+    assert normalized is not None
+    assert normalized["component_permutation"] == [0, 1]
+    assert normalized["residual_map"] == {0: 0}
+
+    exact = colored_auxiliary_isomorphism(
+        auxiliary, auxiliary, all_mappings=True
+    )
+    assert exact is not None and exact["complete"]
+    assert len(exact["node_maps"]) == 1
+    return (
+        tuple(sorted(auxiliary["component_dimensions"])),
+        len(auxiliary["true_directions"]),
+        len(auxiliary["pair_records"]),
+        len(auxiliary["nodes"]),
+        len(auxiliary["edges"]),
+    )
+
+
 def test_anonymous_components_with_residual_space():
     k = 6
     n = (1 << k) - 1
@@ -1994,6 +2044,7 @@ if __name__ == "__main__":
     true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
     observed_transport_count = test_observed_symplectic_transport()
     lagrangian_linear_count, lagrangian_extensions, lagrangian_true_count = test_lagrangian_conjugate_partial_maps()
+    heterogeneous_dimensions, heterogeneous_directions, heterogeneous_pair_records, heterogeneous_aux_nodes, heterogeneous_aux_edges = test_anonymous_heterogeneous_component_dimensions()
     residual_components, residual_vectors, residual_pair_records, residual_aux_nodes, residual_aux_edges, residual_iso_count = test_anonymous_components_with_residual_space()
     anonymous_components, anonymous_pair_records, anonymous_aux_nodes, anonymous_aux_edges, anonymous_group_order, anonymous_permutation, anonymous_iso_count, anonymous_aut_order, symmetric_quotient_order, full_group_order = test_multiple_anonymous_component_transport()
     partial_component_directions, partial_component_group, residual_dimension = test_partial_symplectic_component_reduction()
@@ -2009,6 +2060,7 @@ if __name__ == "__main__":
     print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
     print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
     print(f"Lagrangian-conjugate obstruction: {lagrangian_linear_count} linear automorphism, {lagrangian_extensions} symplectic extensions on U, {lagrangian_true_count} true transvections")
+    print(f"anonymous heterogeneous components: dimensions {heterogeneous_dimensions}, {heterogeneous_directions} true directions, {heterogeneous_pair_records} pair records, {heterogeneous_aux_nodes} auxiliary nodes, {heterogeneous_aux_edges} edges")
     print(f"anonymous residual transport: {residual_components} components, {residual_vectors} residual vectors, {residual_pair_records} pair records, {residual_aux_nodes} auxiliary nodes, {residual_aux_edges} edges, exact auxiliary isomorphisms {residual_iso_count}")
     print(f"anonymous component transport: {anonymous_components} components, {anonymous_pair_records} pair records, {anonymous_aux_nodes} auxiliary nodes, {anonymous_aux_edges} edges, kernel order {anonymous_group_order}, cross-auxiliary isomorphisms {anonymous_iso_count}, asymmetric quotient order {anonymous_aut_order}, symmetric quotient order {symmetric_quotient_order}, full group order {full_group_order}, permutation {anonymous_permutation}")
     print(f"partial symplectic component: {partial_component_directions} true directions, group order {partial_component_group}, residual dimension {residual_dimension}")
