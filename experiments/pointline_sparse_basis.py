@@ -1373,9 +1373,13 @@ def colored_auxiliary_isomorphism(source, target):
                 for u in range(len(keys_y))
             ]
             next_x, next_y = compress(signatures_x, signatures_y)
-            histogram_x = sorted(next_x.count(c) for c in set(next_x))
-            histogram_y = sorted(next_y.count(c) for c in set(next_y))
-            if len(set(next_x)) != len(set(next_y)) or histogram_x != histogram_y:
+            counts_x = {}
+            counts_y = {}
+            for color in next_x:
+                counts_x[color] = counts_x.get(color, 0) + 1
+            for color in next_y:
+                counts_y[color] = counts_y.get(color, 0) + 1
+            if counts_x != counts_y:
                 return None
             old_count = len(set(colors_x + colors_y))
             new_count = len(set(next_x + next_y))
