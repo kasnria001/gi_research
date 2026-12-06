@@ -1327,6 +1327,111 @@ def build_component_auxiliary_structure(graph, k, unary, binary):
     }
 
 
+def build_faithful_component_auxiliary_structure(graph, k, unary, binary):
+    """Encode the full PointLine addition/table structure with explicit component vectors."""
+    profile = build_component_auxiliary_structure(graph, k, unary, binary)
+    if profile is None:
+        return None
+
+    n = len(graph) - 1
+    rows = profile["rows"]
+    components = profile["components"]
+    component_bases = profile["component_bases"]
+    component_vectors = [
+        span_vectors(gf2_basis(basis, k))
+        for basis in component_bases
+    ]
+    residual_vectors = profile["residual_vectors"]
+    nodes = {}
+    edges = set()
+
+    def add_edge(left, right, color):
+        if left == right:
+            raise AssertionError("faithful auxiliary graph must be loop-free")
+        edges.add((frozenset((left, right)), color))
+
+    for i, component in enumerate(components):
+        dimension = component["dimension"]
+        marker = ("COMPONENT", i)
+        nodes[marker] = ("COMPONENT", dimension)
+        for value in component_vectors[i]:
+            vector_node = ("COMPONENT_VECTOR", i, value)
+            nodes[vector_node] = ("COMPONENT_VECTOR", int(value == 0))
+            add_edge(marker, vector_node, ("IN_COMPONENT",))
+        values = component_vectors[i]
+        for index, left in enumerate(values):
+            for right in values[index + 1:]:
+                if form_value(rows, left, right, k):
+                    add_edge(
+                        ("COMPONENT_VECTOR", i, left),
+                        ("COMPONENT_VECTOR", i, right),
+                        ("COMPONENT_FORM",),
+                    )
+
+    for value in residual_vectors:
+        node = ("RESIDUAL_VECTOR", value)
+        nodes[node] = ("RESIDUAL_VECTOR", int(value == 0))
+    for index, left in enumerate(residual_vectors):
+        for right in residual_vectors[index + 1:]:
+            if form_value(rows, left, right, k):
+                add_edge(
+                    ("RESIDUAL_VECTOR", left),
+                    ("RESIDUAL_VECTOR", right),
+                    ("RESIDUAL_FORM",),
+                )
+
+    for q in range(n + 1):
+        address = ("ADDRESS", q)
+        value = ("POINT_ZERO",) if q == 0 else unary[q]
+        nodes[address] = ("ADDRESS", repr(value), int(q == 0))
+        add_edge(
+            address,
+            ("RESIDUAL_VECTOR", profile["residual_projection"][q]),
+            ("ADDRESS_RESIDUAL",),
+        )
+        for i in range(len(components)):
+            slot = ("ADDRESS_SLOT", q, i)
+            nodes[slot] = ("ADDRESS_SLOT",)
+            add_edge(slot, address, ("SLOT_ADDRESS",))
+            add_edge(slot, ("COMPONENT", i), ("SLOT_COMPONENT",))
+            add_edge(
+                slot,
+                ("COMPONENT_VECTOR", i, profile["projections"][q][i]),
+                ("SLOT_VALUE",),
+            )
+
+    for q in range(n + 1):
+        for r in range(n + 1):
+            record = ("PAIR_RECORD", q, r)
+            value = (
+                ("PAIR_SENTINEL",)
+                if q == 0 or r == 0 or q == r
+                else binary[q][r]
+            )
+            nodes[record] = ("PAIR_RECORD", repr(value))
+            add_edge(record, ("ADDRESS", q), ("PAIR_LEFT",))
+            add_edge(record, ("ADDRESS", r), ("PAIR_RIGHT",))
+
+            total = q ^ r
+            addition = ("ADDITION_RECORD", q, r)
+            nodes[addition] = ("ADDITION_RECORD",)
+            add_edge(addition, ("ADDRESS", q), ("ADD_LEFT",))
+            add_edge(addition, ("ADDRESS", r), ("ADD_RIGHT",))
+            add_edge(addition, ("ADDRESS", total), ("ADD_SUM",))
+
+    return {
+        "k": k,
+        "n": n,
+        "components": components,
+        "component_dimensions": profile["component_dimensions"],
+        "component_vectors": component_vectors,
+        "residual_vectors": residual_vectors,
+        "nodes": nodes,
+        "edges": edges,
+        "profile": profile,
+    }
+
+
 def colored_auxiliary_isomorphism(source, target, all_mappings=False, limit=10000):
     """Exact individualization-refinement isomorphism for small colored multigraphs."""
     def unpack(aux):
@@ -1575,6 +1680,91 @@ def check_component_auxiliary_transport(source, target, point_map):
         "residual_map": residual_map,
         "auxiliary_node_map": node_map,
     }
+
+
+def test_faithful_component_auxiliary_transport():
+    k = 4
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary = [None] + [0] * n
+
+    def component_pairings(u, v):
+        return (
+            symplectic_form(u & 3, v & 3, 2),
+            symplectic_form((u >> 2) & 3, (v >> 2) & 3, 2),
+        )
+
+    source_binary = binary_table(graph, line_color=component_pairings)
+    target_binary = binary_table(
+        graph,
+        line_color=lambda u, v: tuple(reversed(component_pairings(u, v))),
+    )
+    source_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, source_binary
+    )
+    target_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, target_binary
+    )
+    assert source_aux is not None and target_aux is not None
+    assert source_aux["component_dimensions"] == [2, 2]
+
+    def swap_planes(q):
+        return ((q & 3) << 2) | ((q >> 2) & 3)
+
+    source_to_target = [0] + [
+        swap_planes(q) for q in range(1, n + 1)
+    ]
+    for q in range(1, n + 1):
+        for r in range(1, n + 1):
+            assert source_binary[q][r] == target_binary[
+                source_to_target[q]
+            ][source_to_target[r]]
+
+    cross = colored_auxiliary_isomorphism(
+        source_aux, target_aux, all_mappings=True, limit=1000
+    )
+    assert cross is not None and cross["complete"]
+    assert len(cross["node_maps"]) == 36
+
+    source_aut = colored_auxiliary_isomorphism(
+        source_aux, source_aux, all_mappings=True, limit=1000
+    )
+    assert source_aut is not None and source_aut["complete"]
+    assert len(source_aut["node_maps"]) == 36
+
+    for node_map in cross["node_maps"]:
+        point_map = [
+            node_map[("ADDRESS", q)][1]
+            for q in range(n + 1)
+        ]
+        assert point_map[0] == 0
+        assert set(point_map[1:]) == set(range(1, n + 1))
+        for q in range(1, n + 1):
+            for r in range(1, n + 1):
+                assert point_map[q ^ r] == (point_map[q] ^ point_map[r])
+                assert source_binary[q][r] == target_binary[
+                    point_map[q]
+                ][point_map[r]]
+
+    symmetric_binary = binary_table(
+        graph,
+        line_color=lambda u, v: tuple(sorted(component_pairings(u, v))),
+    )
+    symmetric_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, symmetric_binary
+    )
+    symmetric_aut = colored_auxiliary_isomorphism(
+        symmetric_aux, symmetric_aux, all_mappings=True, limit=1000
+    )
+    assert symmetric_aut is not None and symmetric_aut["complete"]
+    assert len(symmetric_aut["node_maps"]) == 72
+    return (
+        len(source_aux["nodes"]),
+        len(source_aux["edges"]),
+        len(cross["node_maps"]),
+        len(source_aut["node_maps"]),
+        len(symmetric_aut["node_maps"]),
+    )
 
 
 def test_anonymous_heterogeneous_component_dimensions():
@@ -2044,6 +2234,7 @@ if __name__ == "__main__":
     true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
     observed_transport_count = test_observed_symplectic_transport()
     lagrangian_linear_count, lagrangian_extensions, lagrangian_true_count = test_lagrangian_conjugate_partial_maps()
+    faithful_nodes, faithful_edges, faithful_cross_count, faithful_aut_count, faithful_symmetric_aut_count = test_faithful_component_auxiliary_transport()
     heterogeneous_dimensions, heterogeneous_directions, heterogeneous_pair_records, heterogeneous_aux_nodes, heterogeneous_aux_edges = test_anonymous_heterogeneous_component_dimensions()
     residual_components, residual_vectors, residual_pair_records, residual_aux_nodes, residual_aux_edges, residual_iso_count = test_anonymous_components_with_residual_space()
     anonymous_components, anonymous_pair_records, anonymous_aux_nodes, anonymous_aux_edges, anonymous_group_order, anonymous_permutation, anonymous_iso_count, anonymous_aut_order, symmetric_quotient_order, full_group_order = test_multiple_anonymous_component_transport()
@@ -2060,6 +2251,7 @@ if __name__ == "__main__":
     print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
     print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
     print(f"Lagrangian-conjugate obstruction: {lagrangian_linear_count} linear automorphism, {lagrangian_extensions} symplectic extensions on U, {lagrangian_true_count} true transvections")
+    print(f"faithful component auxiliary graph: {faithful_nodes} nodes, {faithful_edges} edges, cross transports {faithful_cross_count}, source automorphisms {faithful_aut_count}, symmetric automorphisms {faithful_symmetric_aut_count}")
     print(f"anonymous heterogeneous components: dimensions {heterogeneous_dimensions}, {heterogeneous_directions} true directions, {heterogeneous_pair_records} pair records, {heterogeneous_aux_nodes} auxiliary nodes, {heterogeneous_aux_edges} edges")
     print(f"anonymous residual transport: {residual_components} components, {residual_vectors} residual vectors, {residual_pair_records} pair records, {residual_aux_nodes} auxiliary nodes, {residual_aux_edges} edges, exact auxiliary isomorphisms {residual_iso_count}")
     print(f"anonymous component transport: {anonymous_components} components, {anonymous_pair_records} pair records, {anonymous_aux_nodes} auxiliary nodes, {anonymous_aux_edges} edges, kernel order {anonymous_group_order}, cross-auxiliary isomorphisms {anonymous_iso_count}, asymmetric quotient order {anonymous_aut_order}, symmetric quotient order {symmetric_quotient_order}, full group order {full_group_order}, permutation {anonymous_permutation}")
