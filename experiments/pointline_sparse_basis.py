@@ -1414,7 +1414,12 @@ def build_faithful_component_auxiliary_structure(graph, k, unary, binary):
             add_edge(record, ("ADDRESS", q), ("PAIR_LEFT",))
             add_edge(record, ("ADDRESS", r), ("PAIR_RIGHT",))
 
-            total = q ^ r
+            summed_address = profile["addresses"][q] ^ profile["addresses"][r]
+            total = (
+                0
+                if summed_address == 0
+                else profile["inverse_address"][summed_address]
+            )
             addition = ("ADDITION_RECORD", q, r)
             nodes[addition] = ("ADDITION_RECORD",)
             add_edge(addition, ("ADDRESS", q), ("ADD_LEFT",))
@@ -1426,6 +1431,8 @@ def build_faithful_component_auxiliary_structure(graph, k, unary, binary):
         "n": n,
         "components": components,
         "component_dimensions": profile["component_dimensions"],
+        "addresses": profile["addresses"],
+        "inverse_address": profile["inverse_address"],
         "component_vectors": component_vectors,
         "residual_vectors": residual_vectors,
         "nodes": nodes,
