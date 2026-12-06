@@ -463,6 +463,126 @@ def generated_symplectic_group(rows, k):
     return seen
 
 
+def observed_symplectic_addresses(graph, k):
+    """Build E=F_2^N/ker(A) from the graph adjacency matrix and address each vertex."""
+    n = len(graph) - 1
+    if n != (1 << k) - 1:
+        return None
+
+    columns = [0] * (n + 1)
+    for v in range(1, n + 1):
+        column = 0
+        for u in graph[v]:
+            column |= 1 << (u - 1)
+        columns[v] = column
+
+    basis_vertices = []
+    basis_columns = []
+    for v in range(1, n + 1):
+        if gf2_rank(basis_columns + [columns[v]], n) > len(basis_columns):
+            basis_vertices.append(v)
+            basis_columns.append(columns[v])
+            if len(basis_columns) == k:
+                break
+    if len(basis_columns) != k:
+        return None
+
+    column_to_coordinate = {}
+    for mask in range(1 << k):
+        value = 0
+        for i in range(k):
+            if (mask >> i) & 1:
+                value ^= basis_columns[i]
+        if value in column_to_coordinate:
+            return None
+        column_to_coordinate[value] = mask
+
+    addresses = [0] * (n + 1)
+    address_to_vertex = {}
+    for v in range(1, n + 1):
+        if columns[v] not in column_to_coordinate:
+            return None
+        address = column_to_coordinate[columns[v]]
+        if address == 0 or address in address_to_vertex:
+            return None
+        addresses[v] = address
+        address_to_vertex[address] = v
+    if len(address_to_vertex) != n:
+        return None
+
+    form_rows = [0] * k
+    for i, u in enumerate(basis_vertices):
+        for j, v in enumerate(basis_vertices):
+            if v in graph[u]:
+                form_rows[i] |= 1 << j
+    if gf2_rank(form_rows, k) != k:
+        return None
+    for i in range(k):
+        if (form_rows[i] >> i) & 1:
+            return None
+        for j in range(k):
+            if ((form_rows[i] >> j) & 1) != ((form_rows[j] >> i) & 1):
+                return None
+
+    for u in range(1, n + 1):
+        for v in range(u + 1, n + 1):
+            if form_value(form_rows, addresses[u], addresses[v], k) != int(v in graph[u]):
+                return None
+    return addresses, address_to_vertex, form_rows
+
+
+def observed_true_transvections(graph, k):
+    """Find hidden symplectic transvections that are linear in PointLine coordinates."""
+    data = observed_symplectic_addresses(graph, k)
+    if data is None:
+        return None
+    addresses, address_to_vertex, rows = data
+    n = len(graph) - 1
+    directions = []
+    permutations = {}
+    for direction in range(1, n + 1):
+        image = [0] * (n + 1)
+        for q in range(1, n + 1):
+            address = addresses[q]
+            if form_value(rows, address, direction, k):
+                address ^= direction
+            image[q] = address_to_vertex[address]
+        linear = True
+        for x in range(1, n + 1):
+            for y in range(x + 1, n + 1):
+                if image[x ^ y] != (image[x] ^ image[y]):
+                    linear = False
+                    break
+            if not linear:
+                break
+        if linear:
+            directions.append(direction)
+            permutations[direction] = tuple(image)
+    return directions, permutations, rows
+
+
+def observed_symplectic_isometry(graph_x, graph_y, k):
+    source = observed_symplectic_addresses(graph_x, k)
+    target = observed_symplectic_addresses(graph_y, k)
+    if source is None or target is None:
+        return None
+    addresses_x, _, form_x = source
+    addresses_y, inverse_y, form_y = target
+    columns = symplectic_isometry_columns(form_x, form_y, k)
+    if columns is None:
+        return None
+    hidden_map = map_from_basis(columns, k)
+    n = len(graph_x) - 1
+    point_map = [0] * (n + 1)
+    for q in range(1, n + 1):
+        point_map[q] = inverse_y[hidden_map[addresses_x[q]]]
+    for x in range(1, n + 1):
+        for y in range(x + 1, n + 1):
+            if point_map[x ^ y] != (point_map[x] ^ point_map[y]):
+                return None
+    return tuple(point_map)
+
+
 def symplectic_graph(k):
     n = (1 << k) - 1
     graph = [set() for _ in range(n + 1)]
@@ -695,6 +815,43 @@ def test_cycle_cube_rescued_by_2wl():
 
 
 
+def test_observed_symplectic_transvections():
+    k = 4
+    n = (1 << k) - 1
+    aligned = observed_true_transvections(symplectic_graph(k), k)
+    assert aligned is not None
+    directions, permutations, _ = aligned
+    assert len(directions) == n
+    assert len(permutations) == n
+
+    permutation = [0, 8, 9, 1, 14, 2, 7, 6, 10, 12, 4, 3, 13, 11, 15, 5]
+    conjugate = relabel_graph(symplectic_graph(k), permutation)
+    hidden = observed_true_transvections(conjugate, k)
+    assert hidden is not None
+    assert hidden[0] == []
+    return len(directions), len(hidden[0])
+
+
+def test_observed_symplectic_transport():
+    k = 4
+    n = (1 << k) - 1
+    source = symplectic_graph(k)
+    relabel = map_from_basis((3, 5, 9, 8), k)
+    target = relabel_graph(source, relabel)
+    point_map = observed_symplectic_isometry(source, target, k)
+    assert point_map is not None
+    for x in range(1, n + 1):
+        for y in range(x + 1, n + 1):
+            assert point_map[x ^ y] == (point_map[x] ^ point_map[y])
+            assert (y in source[x]) == (point_map[y] in target[point_map[x]])
+    expected = brute_force_linear_transports(
+        k, [None] + [0] * n, [None] + [0] * n,
+        binary_table(source), transform_binary_table(binary_table(source), relabel)
+    )
+    assert tuple(point_map[1:]) in expected
+    return len(expected)
+
+
 def test_symplectic_form_terminal():
     k = 4
     n = (1 << k) - 1
@@ -890,6 +1047,8 @@ if __name__ == "__main__":
     rigid_count = test_rigid_linear_transport()
     cube_count, cube_nodes, cube_degree = test_cycle_cube_rescued_by_2wl()
     symplectic_count, symplectic_bucket, symplectic_nodes = test_symplectic_2wl_obstruction()
+    true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
+    observed_transport_count = test_observed_symplectic_transport()
     symplectic_iso_count, symplectic_group_count = test_symplectic_form_terminal()
     random_form_rejected = test_symplectic_form_terminal_rejects_random_conjugate()
     pointline_vertices, pointline_lines = test_symplectic_pointline_lift()
@@ -899,6 +1058,8 @@ if __name__ == "__main__":
     print(f"rigid relabelled relation: {rigid_count} linear transport")
     print(f"cycle-cube (raw degree {cube_degree}, refined bucket max 2): {cube_count} linear transports, {cube_nodes} search nodes after 2-WL")
     print(f"symplectic obstruction: {symplectic_count} linear automorphism, 2-WL bucket max {symplectic_bucket}, fast-path nodes {symplectic_nodes}")
+    print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
+    print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
     print(f"symplectic-form terminal: {symplectic_iso_count} transports, generated group order {symplectic_group_count}")
     print(f"randomly conjugated form rejected by coordinate-bilinear terminal: {random_form_rejected}")
     print(f"symplectic PointLine lift: {pointline_vertices} vertices, {pointline_lines} lines, transvection checks passed")
