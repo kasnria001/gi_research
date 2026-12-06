@@ -1158,6 +1158,366 @@ def test_partial_symplectic_component_reduction():
     return len(data["source_component"]["directions"]), len(component_group), k - fixed_dimension
 
 
+def symplectic_pair_orbit_type(a, b, rows, k):
+    """Orbit of an ordered vector pair under the full symplectic group."""
+    if a == 0:
+        return 0 if b == 0 else 1
+    if b == 0:
+        return 2
+    if a == b:
+        return 3
+    return 5 if form_value(rows, a, b, k) else 4
+
+
+def span_vectors(basis):
+    values = [0]
+    for vector in basis:
+        values += [value ^ vector for value in values]
+    return sorted(values)
+
+
+def project_to_symplectic_component(value, basis, rows, k):
+    """Orthogonal projection using a paired symplectic basis e_1,f_1,... ."""
+    result = 0
+    for i in range(0, len(basis), 2):
+        e, f = basis[i], basis[i + 1]
+        if form_value(rows, value, f, k):
+            result ^= e
+        if form_value(rows, value, e, k):
+            result ^= f
+    return result
+
+
+def build_component_auxiliary_structure(graph, k, unary, binary):
+    """Build the orbit-record colored graph for all complete nondegenerate components."""
+    n = len(graph) - 1
+    address_data = observed_symplectic_addresses(graph, k)
+    if address_data is None:
+        return None
+    addresses, inverse_address, rows = address_data
+    true_data = observed_true_transvections(graph, k, unary, binary)
+    if true_data is None:
+        return None
+    directions, direction_permutations, _ = true_data
+    components = certified_full_symplectic_components(directions, rows, k)
+    if not components:
+        return None
+
+    component_bases = [item["symplectic_basis"] for item in components]
+    component_dimensions = [item["dimension"] for item in components]
+    for i in range(len(component_bases)):
+        for j in range(i + 1, len(component_bases)):
+            if any(
+                form_value(rows, x, y, k)
+                for x in component_bases[i]
+                for y in component_bases[j]
+            ):
+                return None
+
+    selected_basis = [v for basis in component_bases for v in basis]
+    orthogonal_vectors = [
+        value for value in range(1 << k)
+        if all(form_value(rows, value, basis_vector, k) == 0
+               for basis_vector in selected_basis)
+    ]
+    residual_basis = gf2_basis(orthogonal_vectors, k)
+    residual_vectors = span_vectors(residual_basis)
+    residual_set = set(residual_vectors)
+
+    projections = {}
+    residual_projection = {}
+    for q in range(n + 1):
+        address = 0 if q == 0 else addresses[q]
+        component_values = tuple(
+            project_to_symplectic_component(address, basis, rows, k)
+            for basis in component_bases
+        )
+        residual = address
+        for value in component_values:
+            residual ^= value
+        if residual not in residual_set:
+            return None
+        projections[q] = component_values
+        residual_projection[q] = residual
+
+    unary_records = {}
+    for q in range(n + 1):
+        support = tuple(int(value != 0) for value in projections[q])
+        key = (residual_projection[q], support)
+        value = ("POINT_ZERO",) if q == 0 else unary[q]
+        if key in unary_records and unary_records[key][0] != value:
+            return None
+        old_count = unary_records.get(key, (value, 0))[1]
+        unary_records[key] = (value, old_count + 1)
+
+    pair_records = {}
+    for q in range(n + 1):
+        for r in range(n + 1):
+            pair_type = tuple(
+                symplectic_pair_orbit_type(
+                    projections[q][i], projections[r][i], rows, k
+                )
+                for i in range(len(components))
+            )
+            key = (residual_projection[q], residual_projection[r], pair_type)
+            value = ("PAIR_SENTINEL",) if q == 0 or r == 0 or q == r else binary[q][r]
+            if key in pair_records and pair_records[key][0] != value:
+                return None
+            old_count = pair_records.get(key, (value, 0))[1]
+            pair_records[key] = (value, old_count + 1)
+
+    nodes = {}
+    edges = set()
+
+    def add_edge(left, right, color):
+        if left == right:
+            raise AssertionError("auxiliary incidence graph must be loop-free")
+        edges.add((frozenset((left, right)), color))
+
+    for i, dimension in enumerate(component_dimensions):
+        nodes[("COMPONENT", i)] = ("COMPONENT", dimension)
+
+    for value in residual_vectors:
+        nodes[("RESIDUAL", value)] = ("RESIDUAL", int(value == 0))
+
+    for key, (value, multiplicity) in unary_records.items():
+        residual, support = key
+        record = ("UNARY_RECORD", key)
+        nodes[record] = ("UNARY_RECORD", repr(value), multiplicity)
+        add_edge(record, ("RESIDUAL", residual), ("UNARY_AT",))
+        for i, bit in enumerate(support):
+            add_edge(record, ("COMPONENT", i), ("UNARY_SUPPORT", bit))
+
+    for key, (value, multiplicity) in pair_records.items():
+        left_residual, right_residual, pair_type = key
+        record = ("PAIR_RECORD", key)
+        left_endpoint = ("PAIR_ENDPOINT", key, "LEFT")
+        right_endpoint = ("PAIR_ENDPOINT", key, "RIGHT")
+        nodes[record] = ("PAIR_RECORD", repr(value), multiplicity)
+        nodes[left_endpoint] = ("PAIR_ENDPOINT", "LEFT")
+        nodes[right_endpoint] = ("PAIR_ENDPOINT", "RIGHT")
+        add_edge(record, left_endpoint, ("PAIR_ENDPOINT", "LEFT"))
+        add_edge(record, right_endpoint, ("PAIR_ENDPOINT", "RIGHT"))
+        add_edge(left_endpoint, ("RESIDUAL", left_residual), ("RESIDUAL_VALUE",))
+        add_edge(right_endpoint, ("RESIDUAL", right_residual), ("RESIDUAL_VALUE",))
+        for i, pair_code in enumerate(pair_type):
+            add_edge(record, ("COMPONENT", i), ("PAIR_TYPE", pair_code))
+
+    for i, left in enumerate(residual_vectors):
+        for right in residual_vectors[i + 1:]:
+            if form_value(rows, left, right, k):
+                add_edge(("RESIDUAL", left), ("RESIDUAL", right), ("RESIDUAL_FORM",))
+
+    return {
+        "k": k,
+        "n": n,
+        "rows": rows,
+        "addresses": addresses,
+        "inverse_address": inverse_address,
+        "components": components,
+        "component_bases": component_bases,
+        "component_dimensions": component_dimensions,
+        "projections": projections,
+        "residual_basis": residual_basis,
+        "residual_vectors": residual_vectors,
+        "residual_projection": residual_projection,
+        "unary_records": unary_records,
+        "pair_records": pair_records,
+        "nodes": nodes,
+        "edges": edges,
+        "true_directions": directions,
+        "true_direction_permutations": direction_permutations,
+    }
+
+
+def check_component_auxiliary_transport(source, target, point_map):
+    """Check the induced isomorphism of compressed auxiliary structures."""
+    n = source["n"]
+    if target["n"] != n or len(point_map) != n + 1:
+        return None
+    if point_map[0] != 0 or set(point_map[1:]) != set(range(1, n + 1)):
+        return None
+
+    source_components = source["components"]
+    target_components = target["components"]
+    d = len(source_components)
+    if len(target_components) != d:
+        return None
+
+    component_permutation = []
+    for i in range(d):
+        candidates = []
+        if source["component_dimensions"][i] < 2:
+            return None
+        for j in range(d):
+            if source["component_dimensions"][i] != target["component_dimensions"][j]:
+                continue
+            preserves_gram = True
+            for q in range(n + 1):
+                for r in range(n + 1):
+                    left = source["projections"][q][i]
+                    right = source["projections"][r][i]
+                    target_left = target["projections"][point_map[q]][j]
+                    target_right = target["projections"][point_map[r]][j]
+                    if form_value(source["rows"], left, right, source["k"]) != form_value(
+                        target["rows"], target_left, target_right, target["k"]
+                    ):
+                        preserves_gram = False
+                        break
+                if not preserves_gram:
+                    break
+            if preserves_gram:
+                candidates.append(j)
+        if len(candidates) != 1:
+            return None
+        component_permutation.append(candidates[0])
+    if len(set(component_permutation)) != d:
+        return None
+
+    residual_map = {}
+    for q in range(n + 1):
+        left = source["residual_projection"][q]
+        right = target["residual_projection"][point_map[q]]
+        if left in residual_map and residual_map[left] != right:
+            return None
+        residual_map[left] = right
+    if set(residual_map) != set(source["residual_vectors"]):
+        return None
+    if set(residual_map.values()) != set(target["residual_vectors"]):
+        return None
+    for left in source["residual_vectors"]:
+        for right in source["residual_vectors"]:
+            if form_value(source["rows"], left, right, source["k"]) != form_value(
+                target["rows"], residual_map[left], residual_map[right], target["k"]
+            ):
+                return None
+
+    node_map = {}
+    for i, j in enumerate(component_permutation):
+        node_map[("COMPONENT", i)] = ("COMPONENT", j)
+    for value, image in residual_map.items():
+        node_map[("RESIDUAL", value)] = ("RESIDUAL", image)
+
+    for key, record_value in source["unary_records"].items():
+        residual, support = key
+        target_support = [0] * d
+        for i, bit in enumerate(support):
+            target_support[component_permutation[i]] = bit
+        target_key = (residual_map[residual], tuple(target_support))
+        if target["unary_records"].get(target_key) != record_value:
+            return None
+        node_map[("UNARY_RECORD", key)] = ("UNARY_RECORD", target_key)
+
+    for key, record_value in source["pair_records"].items():
+        left_residual, right_residual, pair_type = key
+        target_type = [0] * d
+        for i, code in enumerate(pair_type):
+            target_type[component_permutation[i]] = code
+        target_key = (
+            residual_map[left_residual],
+            residual_map[right_residual],
+            tuple(target_type),
+        )
+        if target["pair_records"].get(target_key) != record_value:
+            return None
+        node_map[("PAIR_RECORD", key)] = ("PAIR_RECORD", target_key)
+        node_map[("PAIR_ENDPOINT", key, "LEFT")] = ("PAIR_ENDPOINT", target_key, "LEFT")
+        node_map[("PAIR_ENDPOINT", key, "RIGHT")] = ("PAIR_ENDPOINT", target_key, "RIGHT")
+
+    if set(node_map) != set(source["nodes"]):
+        return None
+    if set(node_map.values()) != set(target["nodes"]):
+        return None
+    for node, image in node_map.items():
+        if source["nodes"][node] != target["nodes"][image]:
+            return None
+
+    mapped_edges = {
+        (frozenset(node_map[node] for node in edge_nodes), color)
+        for edge_nodes, color in source["edges"]
+    }
+    if mapped_edges != target["edges"]:
+        return None
+
+    return {
+        "component_permutation": component_permutation,
+        "residual_map": residual_map,
+        "auxiliary_node_map": node_map,
+    }
+
+
+def test_multiple_anonymous_component_transport():
+    k = 6
+    n = (1 << k) - 1
+    graph = symplectic_graph(k)
+    unary = [None] + [0] * n
+
+    def block_pairings(u, v):
+        return tuple(
+            symplectic_form((u >> (2 * i)) & 3, (v >> (2 * i)) & 3, 2)
+            for i in range(3)
+        )
+
+    source_binary = binary_table(graph, line_color=block_pairings)
+    target_binary = binary_table(
+        graph,
+        line_color=lambda u, v: tuple(reversed(block_pairings(u, v))),
+    )
+
+    source_aux = build_component_auxiliary_structure(graph, k, unary, source_binary)
+    target_aux = build_component_auxiliary_structure(graph, k, unary, target_binary)
+    assert source_aux is not None and target_aux is not None
+    assert len(source_aux["components"]) == 3
+    assert source_aux["component_dimensions"] == [2, 2, 2]
+    assert len(source_aux["true_directions"]) == 9
+
+    point_map = [0] * (n + 1)
+    for q in range(1, n + 1):
+        a, b, c = q & 3, (q >> 2) & 3, (q >> 4) & 3
+        point_map[q] = c | (b << 2) | (a << 4)
+
+    for q in range(1, n + 1):
+        for r in range(q + 1, n + 1):
+            assert source_binary[q][r] == target_binary[point_map[q]][point_map[r]]
+
+    transported = check_component_auxiliary_transport(source_aux, target_aux, point_map)
+    assert transported is not None
+    permutation = transported["component_permutation"]
+    assert sorted(permutation) == [0, 1, 2]
+    assert sum(permutation[i] == i for i in range(3)) == 1
+    assert all(permutation[permutation[i]] == i for i in range(3))
+
+    identity_map = list(range(n + 1))
+    assert check_component_auxiliary_transport(source_aux, target_aux, identity_map) is None
+
+    asymmetric_binary = binary_table(
+        graph,
+        line_color=lambda u, v: block_pairings(u, v)[0],
+    )
+    asymmetric_aux = build_component_auxiliary_structure(graph, k, unary, asymmetric_binary)
+    assert asymmetric_aux is not None
+    assert check_component_auxiliary_transport(asymmetric_aux, asymmetric_aux, identity_map) is not None
+    assert check_component_auxiliary_transport(asymmetric_aux, asymmetric_aux, point_map) is None
+
+    generators = []
+    for component in source_aux["components"]:
+        for direction in component["directions"]:
+            image = source_aux["true_direction_permutations"][direction]
+            columns = [image[1 << i] for i in range(k)]
+            generators.append(map_from_basis(columns, k))
+    product_group = generated_permutation_group(generators, n)
+    assert len(product_group) == 6 ** 3
+
+    return (
+        len(source_aux["components"]),
+        len(source_aux["pair_records"]),
+        len(source_aux["nodes"]),
+        len(source_aux["edges"]),
+        len(product_group),
+        permutation,
+    )
+
+
 def test_symplectic_form_terminal():
     k = 4
     n = (1 << k) - 1
@@ -1355,6 +1715,7 @@ if __name__ == "__main__":
     true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
     observed_transport_count = test_observed_symplectic_transport()
     lagrangian_linear_count, lagrangian_extensions, lagrangian_true_count = test_lagrangian_conjugate_partial_maps()
+    anonymous_components, anonymous_pair_records, anonymous_aux_nodes, anonymous_aux_edges, anonymous_group_order, anonymous_permutation = test_multiple_anonymous_component_transport()
     partial_component_directions, partial_component_group, residual_dimension = test_partial_symplectic_component_reduction()
     symplectic_iso_count, symplectic_group_count = test_symplectic_form_terminal()
     random_form_rejected = test_symplectic_form_terminal_rejects_random_conjugate()
@@ -1368,6 +1729,7 @@ if __name__ == "__main__":
     print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
     print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
     print(f"Lagrangian-conjugate obstruction: {lagrangian_linear_count} linear automorphism, {lagrangian_extensions} symplectic extensions on U, {lagrangian_true_count} true transvections")
+    print(f"anonymous component transport: {anonymous_components} components, {anonymous_pair_records} pair records, {anonymous_aux_nodes} auxiliary nodes, {anonymous_aux_edges} edges, quotient component group order {anonymous_group_order}, permutation {anonymous_permutation}")
     print(f"partial symplectic component: {partial_component_directions} true directions, group order {partial_component_group}, residual dimension {residual_dimension}")
     print(f"symplectic-form terminal: {symplectic_iso_count} transports, generated group order {symplectic_group_count}")
     print(f"randomly conjugated form rejected by coordinate-bilinear terminal: {random_form_rejected}")
