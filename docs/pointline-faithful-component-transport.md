@@ -110,6 +110,6 @@ PointLine 物理图阶 $n=\Theta(N^2)$，所以辅助图点数和边数均为 $O
 
 ## 6. 参考实现与回归
 
-`experiments/pointline_sparse_basis.py` 中的 `build_faithful_component_auxiliary_structure` 构造上述图；`colored_auxiliary_isomorphism` 是一个有界精确 individualization-refinement 参考后端，可在小实例上枚举全部同构和自同构。当前它不是可扩展的生产 GI 引擎。
+`experiments/pointline_sparse_basis.py` 中的 `build_faithful_component_auxiliary_structure` 构造上述图。仓库新增 `gi_research.bliss_backend.colored_graph_transport`，通过 `python-igraph` 的 Bliss 实现精确跨图运输、完整源自同构群生成元和群阶；有界 `colored_auxiliary_isomorphism` 仍保留作独立小实例 oracle。边颜色通过唯一细分顶点转换为 Bliss 顶点颜色，生成元限制到原始节点后是忠实的。具体接口与证明见[Bliss 后端](bliss-backend.md)。
 
-$k=4$、两个二维辛分量的测试得到 $571$ 个节点和 $1406$ 条边。带有序线颜色时，源自群和跨图 transporter 都有 $36=|Sp(2,2)|^2$ 个元素；把两个线颜色槽对称化后，自群阶变成 $72=36\cdot2$，对应两个分量的匿名交换。每个返回的辅助图同构都逐一核验地址加法和完整 binary 表。
+$k=4$、两个二维辛分量的测试得到 $571$ 个节点和 $1406$ 条边。带有序线颜色时，源自群和跨图 transporter 都有 $36=|Sp(2,2)|^2$ 个元素；把两个线颜色槽对称化后，自群阶变成 $72=36\cdot2$，对应两个分量的匿名交换。每个返回的参考 IR 辅助图同构都逐一核验地址加法和完整 binary 表；Bliss 后端集成测试还逐个核验其自同构生成元，并比较生成群阶。
