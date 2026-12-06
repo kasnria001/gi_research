@@ -372,7 +372,7 @@ def recognize_nondegenerate_alternating_form(binary, k):
     for i in range(k):
         row = 0
         for j in range(k):
-            value = binary[1 << i][1 << j][0]
+            value = 0 if i == j else binary[1 << i][1 << j][0]
             row |= (value & 1) << j
         rows.append(row)
 
