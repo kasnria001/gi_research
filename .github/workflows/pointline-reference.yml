@@ -14,5 +14,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Bliss graph-isomorphism backend
+        run: python -m pip install -r requirements-gi.txt
       - name: Run exhaustive PointLine reference checks
         run: python3 experiments/pointline_sparse_basis.py
+      - name: Run exact Bliss transport integration tests
+        run: python3 experiments/test_bliss_backend.py
