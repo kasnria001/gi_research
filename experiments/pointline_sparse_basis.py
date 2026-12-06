@@ -1327,7 +1327,7 @@ def build_component_auxiliary_structure(graph, k, unary, binary):
     }
 
 
-def colored_auxiliary_isomorphism(source, target):
+def colored_auxiliary_isomorphism(source, target, all_mappings=False, limit=10000):
     """Exact individualization-refinement isomorphism for small colored multigraphs."""
     def unpack(aux):
         keys = sorted(aux["nodes"], key=repr)
@@ -1355,6 +1355,7 @@ def colored_auxiliary_isomorphism(source, target):
         )
 
     initial_x, initial_y = compress(labels_x, labels_y)
+    truncated = False
 
     def refine(colors_x, colors_y):
         while True:
@@ -1399,9 +1400,10 @@ def colored_auxiliary_isomorphism(source, target):
         return mapped_edges == target["edges"]
 
     def search(colors_x, colors_y):
+        nonlocal truncated
         refined = refine(colors_x, colors_y)
         if refined is None:
-            return None
+            return []
         colors_x, colors_y = refined
         classes_x = {}
         classes_y = {}
@@ -1410,15 +1412,15 @@ def colored_auxiliary_isomorphism(source, target):
         for u, color in enumerate(colors_y):
             classes_y.setdefault(color, []).append(u)
         if set(classes_x) != set(classes_y):
-            return None
+            return []
         if any(len(classes_x[c]) != len(classes_y[c]) for c in classes_x):
-            return None
+            return []
 
         ambiguous = [c for c in classes_x if len(classes_x[c]) > 1]
         if not ambiguous:
             target_by_color = {colors_y[u]: u for u in range(len(keys_y))}
             mapping = [target_by_color[colors_x[u]] for u in range(len(keys_x))]
-            return mapping if verify(mapping) else None
+            return [mapping] if verify(mapping) else []
 
         color = min(
             ambiguous,
@@ -1429,26 +1431,36 @@ def colored_auxiliary_isomorphism(source, target):
         )
         source_vertex = max(classes_x[color], key=lambda u: len(adj_x[u]))
         next_color = max(colors_x + colors_y) + 1
+        solutions = []
         for target_vertex in classes_y[color]:
             individualized_x = list(colors_x)
             individualized_y = list(colors_y)
             individualized_x[source_vertex] = next_color
             individualized_y[target_vertex] = next_color
-            result = search(individualized_x, individualized_y)
-            if result is not None:
-                return result
-        return None
+            branch_solutions = search(individualized_x, individualized_y)
+            if branch_solutions:
+                if not all_mappings:
+                    return branch_solutions[:1]
+                solutions.extend(branch_solutions)
+                if len(solutions) >= limit:
+                    truncated = True
+                    return solutions[:limit]
+        return solutions
 
-    mapping = search(initial_x, initial_y)
-    if mapping is None:
+    mappings = search(initial_x, initial_y)
+    if not mappings:
         return None
-    return {
-        "node_map": {
+    node_maps = [
+        {
             keys_x[u]: keys_y[mapping[u]]
             for u in range(len(keys_x))
-        },
-        "branching_witness": mapping,
-    }
+        }
+        for mapping in mappings
+    ]
+    if all_mappings:
+        return {"node_maps": node_maps, "complete": not truncated}
+    return {"node_map": node_maps[0], "branching_witness": mappings[0]}
+
 
 
 def check_component_auxiliary_transport(source, target, point_map):
@@ -1602,10 +1614,14 @@ def test_multiple_anonymous_component_transport():
 
     transported = check_component_auxiliary_transport(source_aux, target_aux, point_map)
     assert transported is not None
-    exact_transport = colored_auxiliary_isomorphism(source_aux, target_aux)
-    assert exact_transport is not None
+    exact_transports = colored_auxiliary_isomorphism(
+        source_aux, target_aux, all_mappings=True
+    )
+    assert exact_transports is not None and exact_transports["complete"]
+    assert len(exact_transports["node_maps"]) == 1
+    exact_transport = exact_transports["node_maps"][0]
     exact_component_permutation = [
-        exact_transport["node_map"][("COMPONENT", i)][1]
+        exact_transport[("COMPONENT", i)][1]
         for i in range(3)
     ]
     assert exact_component_permutation == transported["component_permutation"]
@@ -1616,7 +1632,11 @@ def test_multiple_anonymous_component_transport():
 
     identity_map = list(range(n + 1))
     assert check_component_auxiliary_transport(source_aux, target_aux, identity_map) is None
-    assert colored_auxiliary_isomorphism(source_aux, source_aux) is not None
+    auxiliary_aut = colored_auxiliary_isomorphism(
+        source_aux, source_aux, all_mappings=True
+    )
+    assert auxiliary_aut is not None and auxiliary_aut["complete"]
+    assert len(auxiliary_aut["node_maps"]) == 1
     assert colored_auxiliary_isomorphism(asymmetric_aux := build_component_auxiliary_structure(
         graph, k, unary,
         binary_table(graph, line_color=lambda u, v: block_pairings(u, v)[0]),
