@@ -611,7 +611,7 @@ def symplectic_basis_from_span(rows, spanning_vectors, k):
 
 
 def certified_full_symplectic_components(directions, rows, k):
-    """Return connected true-direction components equal to S\{0} for nondegenerate S."""
+    """Return connected true-direction components equal to all nonzero vectors of S."""
     remaining = set(directions)
     components = []
     while remaining:
@@ -1111,7 +1111,7 @@ def test_partial_symplectic_component_reduction():
     left_basis, right_basis = paired
     fixed_dimension = len(data["pairs"])
     assert fixed_dimension == 2
-    assert len(left_basis) == (1 << k) and len(right_basis) == (1 << k)
+    assert len(left_basis) == (1 << fixed_dimension) and len(right_basis) == (1 << fixed_dimension)
     assert all(
         left_basis[1 << i] == q and right_basis[1 << i] == r
         for i, (q, r) in enumerate(data["pairs"])
