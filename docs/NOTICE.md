@@ -8,6 +8,10 @@
 
 对应出版物的 PDF SHA-256 为 `aa5dd5ae1101996d1b3c1b7337e209343d1786b92152a3c47821b77b51127cda`。表中算法的原始许可为 Apache License 2.0。源项目列出的第三方归属及该许可全文附于下方。 [源项目许可证](https://github.com/mahdi-jfri/GraphIsomorphismLog2/blob/ad8360c75578d35d36c40e57e672485a61d09adf/LICENSE)
 
+## 可选 Bliss 后端依赖
+
+`gi_research/bliss_backend.py` 不复制 Bliss 或 igraph 的源代码；运行时可选依赖 `igraph`（见 `requirements-gi.txt`），通过其 Python API 调用上游 Bliss 实现。该依赖按上游 GPL-2.0-or-later 条款发布；使用或再分发时应保留上游许可证与版权声明。 [python-igraph 上游许可证](https://github.com/igraph/python-igraph/blob/main/LICENSE) · [igraph Bliss API](https://python.igraph.org/en/latest/api/igraph.GraphBase.html)
+
 ## 上游第三方归属
 
 ~~~text
