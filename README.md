@@ -18,7 +18,7 @@ The PointLine pipeline now includes an observed-address symplectic terminal, sin
 
 ## PointLine reference check
 
-Run `python3 experiments/pointline_sparse_basis.py` to compare the adaptive sparse-constraint basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, nonuniform line-color, 6-regular cycle-cube, strongly-regular symplectic obstruction, observed-address transvections, partial and anonymous multi-component reduction, and Lagrangian-conjugate partial-extension examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation.
+Run `python3 experiments/pointline_sparse_basis.py` to compare the adaptive sparse-constraint basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, nonuniform line-color, 6-regular cycle-cube, strongly-regular symplectic obstruction, observed-address transvections, partial and anonymous multi-component reduction, and Lagrangian-conjugate partial-extension examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation. The anonymous-component auxiliary structure and known-witness checker are implemented in the reference script, but the general `ColoredGraphTransport` backend (including full automorphism generators) remains an interface in the pseudocode and is not yet wired into an executable GI solver.
 
 ## Build the paper
 
