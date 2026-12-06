@@ -1581,7 +1581,14 @@ def test_anonymous_components_with_residual_space():
     k = 6
     n = (1 << k) - 1
     graph = symplectic_graph(k)
-    unary = [None] + [q >> 4 for q in range(1, n + 1)]
+    unary_source = [None] + [q >> 4 for q in range(1, n + 1)]
+
+    def residual_isometry(w):
+        return ((w & 1) << 1) | ((w & 2) >> 1)
+
+    unary_target = [None] + [
+        residual_isometry(q >> 4) for q in range(1, n + 1)
+    ]
 
     def component_pairings(u, v):
         first = symplectic_form(u & 3, v & 3, 2)
@@ -1594,10 +1601,10 @@ def test_anonymous_components_with_residual_space():
         line_color=lambda u, v: tuple(reversed(component_pairings(u, v))),
     )
     source_aux = build_component_auxiliary_structure(
-        graph, k, unary, source_binary
+        graph, k, unary_source, source_binary
     )
     target_aux = build_component_auxiliary_structure(
-        graph, k, unary, target_binary
+        graph, k, unary_target, target_binary
     )
     assert source_aux is not None and target_aux is not None
     assert source_aux["component_dimensions"] == [2, 2]
@@ -1606,17 +1613,21 @@ def test_anonymous_components_with_residual_space():
     point_map = [0] * (n + 1)
     for q in range(1, n + 1):
         a, b, w = q & 3, (q >> 2) & 3, q >> 4
-        point_map[q] = b | (a << 2) | (w << 4)
+        point_map[q] = b | (a << 2) | (residual_isometry(w) << 4)
 
     for q in range(1, n + 1):
-        assert unary[q] == unary[point_map[q]]
+        assert unary_source[q] == unary_target[point_map[q]]
         for r in range(q + 1, n + 1):
             assert source_binary[q][r] == target_binary[point_map[q]][point_map[r]]
 
-    known = check_component_auxiliary_transport(source_aux, target_aux, point_map)
+    known = check_component_auxiliary_transport(
+        source_aux, target_aux, point_map
+    )
     assert known is not None
     assert known["component_permutation"] == [1, 0]
-    assert known["residual_map"] == {0: 0, 16: 16, 32: 32, 48: 48}
+    assert known["residual_map"] == {
+        0: 0, 16: 32, 32: 16, 48: 48
+    }
 
     exact = colored_auxiliary_isomorphism(
         source_aux, target_aux, all_mappings=True
@@ -1626,7 +1637,7 @@ def test_anonymous_components_with_residual_space():
     node_map = exact["node_maps"][0]
     assert [node_map[("COMPONENT", i)][1] for i in range(2)] == [1, 0]
     assert all(
-        node_map[("RESIDUAL", w)] == ("RESIDUAL", w)
+        node_map[("RESIDUAL", w)][1] == residual_isometry(w)
         for w in source_aux["residual_vectors"]
     )
 
@@ -1643,6 +1654,7 @@ def test_anonymous_components_with_residual_space():
         len(source_aux["edges"]),
         len(exact["node_maps"]),
     )
+
 
 
 def test_multiple_anonymous_component_transport():
