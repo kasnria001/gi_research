@@ -84,6 +84,10 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         lists ← ColumnLists(P,Q,L,R,a)
         if a list is empty: continue
         append [L,R,a,lists] to pending
+    symplectic ← FullSymplecticTransvectionTransport(P,Q,X,Y,pending)
+    if symplectic ≠ NOT_APPLICABLE:
+        if symplectic is nonempty: add symplectic to result
+        return result
     signature ← CosetBlockSignatureTransport(P,Q,pending)
     if signature ≠ NOT_APPLICABLE:
         if signature is nonempty: add signature to result
@@ -453,6 +457,101 @@ VertexMap(f,P,Q):
 签名保留旧颜色，故只会细分，不会合并。至多 $N^2-1$ 轮后稳定。稳定对角色作为新的 unary 颜色，稳定非对角色作为新的 binary 候选标签。对角和非对角颜色直方图分别比较；若不一致，任何点线同构都不可能存在。
 
 任何真实点线同构保持初始 unary/binary 表，因此归纳保持每一轮 2-WL 颜色。故细化后的颜色桶仍是所有真实同构必须满足的必要条件。它们只用于缩小候选集，最终仍由原始完整表 `TablesAgree` 核验，不会把 2-WL 等价误当成同构。
+
+## 从实际邻接恢复辛地址并认证全部真换位
+
+这一终端吸收旧研究 `gi_algorithm/docs/true-symplectic-transvections.md` 的核心思路：不要求二元边位已经是当前 PointLine 坐标中的双线性表，而是先从私有关系图的邻接矩阵恢复一个内在辛空间，再逐个检查其辛换位是否也保持 PointLine 的加法线结构。
+
+设 $A$ 是 $P.binary$ 的私有邻接位矩阵，阶为 $N=2^k-1$。在
+\[
+E=\mathbb F_2^N/\ker A
+\]
+上定义
+\[
+\beta([x],[y])=x^{\mathsf T}Ay.
+\]
+因为 $A$ 对称且对角为零，这是非退化交替空间。用同构 $[x]\mapsto Ax$ 把 $E$ 实现为 $\operatorname{im}A$；第 $q$ 个 PointLine 向量点的地址是
+\[
+p_q=Ae_q.
+\]
+要求 $\operatorname{rank}A=k$，且 $p_1,\ldots,p_N$ 两两不同并且非零。由于 $N=2^k-1$，这些地址恰好枚举 $E\setminus\{0\}$。选 $k$ 个独立列作为基，得到每个 $p_q$ 的隐藏坐标 $\alpha_q\in\mathbb F_2^k$，以及 Gram 矩阵 $J$。有
+\[
+\alpha_q^{\mathsf T}J\alpha_r=A[q,r].
+\]
+
+对每个隐藏方向 $w\ne0$，构造辛换位
+\[
+\tau_w(z)=z+\beta(z,w)w.
+\]
+通过地址反查得到其在 PointLine 向量点上的置换
+\[
+\phi_w(q)=\alpha^{-1}(\tau_w(\alpha_q)).
+\]
+检查
+\[
+\phi_w(q+r)=\phi_w(q)+\phi_w(r)
+\quad\text{对所有不同非零 }q,r.
+\]
+这是该置换延拓为 $\mathbb F_2^k$ 线性映射、从而保持全部三点线 $\{q,r,q+r\}$ 的充要条件。还要求 unary 值和线颜色在各自输入上全局恒定，且源、目标的常值分别相等。若有任一 $w$ 不通过，本终端返回 `NOT_APPLICABLE`，而不是猜测未找到的群交。
+
+若全部 $N$ 个方向都通过，则辛换位生成定理说明它们生成整个 $\operatorname{Sp}(E,\beta)$。每个生成元已被认证为 PointLine 线性映射，且私有边位由 $\beta$ 给出，其他 unary/line-color 字段为常值。因此源 PointLine 图的完整自同构群恰为该辛群（再经 `VertexMap` 提升到物理顶点）。
+
+目标侧同样要求邻接矩阵秩为 $k$ 且列地址恰好枚举全部非零隐藏向量；否则源目标不可能同构。对两侧 Gram 矩阵作辛 Gram–Schmidt，得到任意一个隐藏辛等距 $H:E_X\to E_Y$。定义
+\[
+d(q)=\alpha_Y^{-1}(H(\alpha_X(q))).
+\]
+检查 $d(q+r)=d(q)+d(r)$。若不成立，则没有 PointLine 同构：任何其他隐藏辛等距都形如 $H\circ g$，其中 $g\in\operatorname{Sp}(E_X)$；而每个这样的 $g$ 在源 PointLine 坐标中已经是线性自同构，所以右复合一个线性双射不可能把非线性的 $d$ 变成线性映射。若通过，则 $d$ 是唯一需要的线性代表；常值 unary/line-color 和辛配对保证完整表被保持。
+
+~~~text
+FullSymplecticTransvectionTransport(P,Q,X,Y,pending):
+    if length(pending) != 1 or pending[0].a != 0:
+        return NOT_APPLICABLE
+    if source unary and source line-color fields are not each globally constant:
+        return NOT_APPLICABLE
+    if target constants do not match source constants:
+        return []
+
+    [alphaX,inverseX,JX] ← ObservedSymplecticAddresses(P.edge)
+    if FAIL: return NOT_APPLICABLE
+    for each nonzero w in F_2^k:
+        phi_w(q) ← inverseX(tau_w(alphaX[q]))
+        if phi_w(q XOR r) != phi_w(q) XOR phi_w(r)
+           for some distinct nonzero q,r:
+            return NOT_APPLICABLE
+
+    [alphaY,inverseY,JY] ← ObservedSymplecticAddresses(Q.edge)
+    if FAIL: return []
+    H ← SymplecticIsometry(JX,JY)
+    d[q] ← inverseY(H(alphaX[q])) for every q
+    if d is not additive: return []
+
+    r ← VertexMap(VectorMap(L,R,0,[],[d[2^i] for i=0,...,k-1]),P,Q)
+    if r does not preserve the physical graph: return NOT_APPLICABLE
+
+    S ← []
+    for each nonzero w in F_2^k:
+        columns[i] ← phi_w(2^i) for i=0,...,k-1
+        append VertexMap(VectorMap(L,L,0,[],columns),P,P) to S
+    return [r,ReduceGenerators(|V(X)|,S)]
+
+ObservedSymplecticAddresses(A):
+    require A is symmetric with zero diagonal
+    require rank(A)=k and N=2^k-1
+    p[q] ← column q of A
+    require all p[q] are distinct and nonzero
+    choose a basis p[b_1],...,p[b_k] of im(A)
+    alpha[q] ← coordinates of p[q] in this basis
+    J[i,j] ← A[b_i,b_j]
+    require J is nondegenerate alternating
+    verify alpha[q]^T J alpha[r] = A[q,r] for all q,r
+    return [alpha, inverse-address-table, J]
+~~~
+
+**正确性。** 对任意图自同构，邻接矩阵的列地址及其配对被搬运，故其在 $E$ 上诱导唯一辛变换。反过来，若该辛变换保持 PointLine 加法，则它保持所有三点线；加上私有边和常值字段，就保持整个图。全部非零辛换位生成 $\operatorname{Sp}(E,\beta)$，因此返回的生成元恰好生成完整源自群。跨图代表由任意辛等距诱导；加法检验既是必要条件也是充分条件。
+
+**费用。** 对 $N$ 阶邻接矩阵做二元消元、恢复所有列地址及 Gram 矩阵为多项式时间。枚举 $N$ 个辛方向，每个方向检查 $O(N^2)$ 个加法三元组，总费用 $O(N^3\operatorname{polylog}N)$；输出 $N$ 个物理生成元的回填也是 $O(N|V(X)|)$。所以该终端是确定性多项式时间，不展开 $\operatorname{Sp}(k,2)$，也不枚举 $GL(k,2)$。
+
+它正好解决标准辛图及线性重标号辛图上的极大各向同性子空间障碍。它不解决任意随机置换共轭：若真实辛换位没有一个保持 PointLine 加法，该终端会安全回退。这个边界与旧研究中“无真换位的高秩输入”一致，后续需要处理可用方向图的非平凡分量，而不能把“未找到真换位”误认为自群平凡。
 
 ## 子空间—陪集完整块签名
 
