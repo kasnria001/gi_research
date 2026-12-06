@@ -596,7 +596,7 @@ C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 
 多个完整非退化分量仍然可以匿名交换，但必须避免一个逻辑陷阱：**分别记录每条一元/二元记录的辛轨道类型，不足以保证存在同一个分量辛等距同时实现所有记录。** 例如在维数至少六的辛空间中，三个独立的两两正交向量与一个满足 $c=a+b$ 的两两正交三元组，具有相同的逐对轨道类型，却不存在把前一有序三元组映到后一三元组的线性辛等距。因此，旧的 `AnonymousSymplecticComponentTransport` profile 图只能作为必要不变量和预筛选，不能单独接受为同构见证，也不能把它的自群直接当作原群的商。
 
-当前精确入口改为 `FaithfulSymplecticComponentTransport`。它仍先识别全部完整非退化真换位分量 $S_i$，但辅助图保留每个分量中的**实际向量节点**，并用地址槽把每个 PointLine 地址的实际投影连到这些向量节点。这样所有记录共享同一组分量向量，单个辛等距必须同时搬运所有投影，不会逐记录独立选择局部等距。
+当前精确入口改为 `FaithfulPointLineTransport`。它先恢复隐藏地址，并可选识别全部完整非退化真换位分量 $S_i$；即使没有任何真换位分量也继续。辅助图保留每个分量中的**实际向量节点**，并用地址槽把每个 PointLine 地址的实际投影连到这些向量节点。这样所有记录共享同一组分量向量，单个辛等距必须同时搬运所有投影，不会逐记录独立选择局部等距。
 
 忠实辅助图包含：
 
@@ -605,44 +605,68 @@ C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 - 每个 PointLine 向量 $q$ 的地址节点，颜色记录 unary 值，并连到其 $W$ 投影；
 - 每个地址/分量的一枚槽节点，分别连接地址、分量标记及该地址在分量中的**实际投影向量节点**；
 - 每个有序地址对 $(q,r)$ 的二元记录节点，颜色记录完整 binary/线颜色，并以 LEFT/RIGHT 边连接 $q,r$；
-- 每个有序地址对 $(q,r)$ 的加法记录节点，以 LEFT/RIGHT/SUM 边连接 $q,r,q+r$。
+- 每个有序物理点对 $(p,r)$ 的加法记录节点，以 LEFT/RIGHT/SUM 边连接 $p,r,\alpha^{-1}(\alpha(p)+\alpha(r))$。
 
-加法记录不可省略：它强制任何辅助图同构诱导的地址映射满足 $f(q+r)=f(q)+f(r)$。地址 unary 颜色及二元记录则保证完整表被保持。因而辅助图同构与 PointLine 同构严格等价，且自群没有额外的核：
+加法记录不可省略，而且第三个端点必须通过隐藏地址逆表计算，不能使用物理编号的 XOR。它强制隐藏坐标映射 $F=\alpha_Q\circ f\circ\alpha_P^{-1}$ 满足 $F(x+y)=F(x)+F(y)$。地址 unary 颜色及二元记录则保证完整表被保持。因而辅助图同构与 PointLine 同构严格等价，且自群没有额外的核：
 [
 \operatorname{Aut}(P)\cong\operatorname{Aut}(\mathcal F_P).
 ]
 辅助图同构直接给出分量排列、各分量上**全局一致**的辛等距、残余空间映射和 PointLine 线性见证；所有辅助自同构生成元也可直接回填为完整源自群生成元。
 
-完整构造、双向正确性证明和复杂度见[忠实分量辅助图运输](pointline-faithful-component-transport.md)。
+完整构造、双向正确性证明、隐藏地址加法和固定点稳定子处理见[忠实分量辅助图运输](pointline-faithful-component-transport.md)。
 
 ~~~text
-FaithfulSymplecticComponentTransport(P,Q,cases):
-    if cases != [[]]: return NOT_APPLICABLE
-    recover hidden symplectic addresses on both sides
-    detect all complete nondegenerate true-transvection components SX,SY
+FaithfulPointLineTransport(P,Q,cases):
+    [alphaP,inverseP,JP] ← ObservedSymplecticAddresses(P.private_edge)
+    if FAIL: return NOT_APPLICABLE
+    [alphaQ,inverseQ,JQ] ← ObservedSymplecticAddresses(Q.private_edge)
+    if FAIL: return []
+
+    SX ← all complete nondegenerate true-transvection components of P
+    SY ← all complete nondegenerate true-transvection components of Q
     if their counts or dimension multisets differ: return []
-    # Zero, one, or many certified components are all allowed.
-    # With zero components, the residual space is the full hidden symplectic space.
 
-    AX ← BuildFaithfulComponentAuxiliaryGraph(P)
-    AY ← BuildFaithfulComponentAuxiliaryGraph(Q)
-    result ← colored_graph_transport(AX,AY)
-    if not result.isomorphic: return []
-    phi ← result.mapping
-    AutGenerators ← result.automorphism_generators
+    result ← empty coset accumulator
+    for each case_index, case in cases:
+        [pinsP,pinsQ] ← empty maps
+        valid ← true
+        for each prescribed pair (p,q) in case:
+            if p already maps to a different q or q is already used:
+                valid ← false
+                break
+            pinsP[p] ← case_index of this pair
+            pinsQ[q] ← case_index of this pair
+        if not valid: continue
 
-    f[q] ← address vertex image of q under phi
-    verify f(0)=0, f(q+r)=f(q)+f(r), and all unary/binary values
-    if verification fails: return NOT_APPLICABLE
-    representative ← VertexMap(f,P,Q)
+        AX ← BuildFaithfulComponentAuxiliaryGraph(P,alphaP,pinsP)
+        AY ← BuildFaithfulComponentAuxiliaryGraph(Q,alphaQ,pinsQ)
+        try:
+            transport ← colored_graph_transport(AX,AY)
+        if backend unavailable or resource limit reached:
+            return NOT_APPLICABLE
+        if not transport.isomorphic: continue
 
-    source_generators ← []
-    for g in AutGenerators:
-        h[q] ← address vertex image of q under g
-        verify h is additive and preserves the complete source table
-        append VertexMap(h,P,P) to source_generators
-    return [representative,ReduceGenerators(source_generators)]
+        f[p] ← physical address vertex image of p under transport.mapping
+        require f is a bijection and f(0)=0
+        for all p,r in {0,...,N}:
+            sp ← inverseP[alphaP[p] XOR alphaP[r]]
+            sq ← inverseQ[alphaQ[f[p]] XOR alphaQ[f[r]]]
+            if f[sp] != sq: return NOT_APPLICABLE
+        verify all physical unary and complete binary/line-color records
+        if any verification fails: return NOT_APPLICABLE
+        representative ← VertexMap(f,P,Q)
+
+        stabilizer_generators ← []
+        for each auxiliary generator g in transport.automorphism_generators:
+            h[p] ← physical address vertex image of p under g
+            verify h fixes every source pin
+            verify h preserves hidden-address addition and the complete source table
+            append VertexMap(h,P,P) to stabilizer_generators
+        add [representative,ReduceGenerators(stabilizer_generators)] to result
+
+    return result
 ~~~
+
 
 其节点数和边数均为 $O(N^2)=O(n)$，其中 $n=\Theta(N^2)$ 是原物理图阶；费用为
 [
