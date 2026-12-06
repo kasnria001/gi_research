@@ -1188,7 +1188,7 @@ def project_to_symplectic_component(value, basis, rows, k):
     return result
 
 
-def build_component_auxiliary_structure(graph, k, unary, binary):
+def build_component_auxiliary_structure(graph, k, unary, binary, allow_empty_components=False):
     """Build the orbit-record colored graph for all complete nondegenerate components."""
     n = len(graph) - 1
     address_data = observed_symplectic_addresses(graph, k)
@@ -1200,7 +1200,7 @@ def build_component_auxiliary_structure(graph, k, unary, binary):
         return None
     directions, direction_permutations, _ = true_data
     components = certified_full_symplectic_components(directions, rows, k)
-    if not components:
+    if not components and not allow_empty_components:
         return None
 
     component_bases = [item["symplectic_basis"] for item in components]
@@ -1329,7 +1329,9 @@ def build_component_auxiliary_structure(graph, k, unary, binary):
 
 def build_faithful_component_auxiliary_structure(graph, k, unary, binary):
     """Encode the full PointLine addition/table structure with explicit component vectors."""
-    profile = build_component_auxiliary_structure(graph, k, unary, binary)
+    profile = build_component_auxiliary_structure(
+        graph, k, unary, binary, allow_empty_components=True
+    )
     if profile is None:
         return None
 
