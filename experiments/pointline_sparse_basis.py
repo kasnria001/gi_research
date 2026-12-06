@@ -1637,7 +1637,7 @@ def test_anonymous_components_with_residual_space():
     node_map = exact["node_maps"][0]
     assert [node_map[("COMPONENT", i)][1] for i in range(2)] == [1, 0]
     assert all(
-        node_map[("RESIDUAL", w)][1] == residual_isometry(w)
+        node_map[("RESIDUAL", w)] == ("RESIDUAL", known["residual_map"][w])
         for w in source_aux["residual_vectors"]
     )
 
