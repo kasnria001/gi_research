@@ -1426,12 +1426,7 @@ def build_faithful_component_auxiliary_structure(graph, k, unary, binary, pins=N
             add_edge(record, ("ADDRESS", q), ("PAIR_LEFT",))
             add_edge(record, ("ADDRESS", r), ("PAIR_RIGHT",))
 
-            summed_address = profile["addresses"][q] ^ profile["addresses"][r]
-            total = (
-                0
-                if summed_address == 0
-                else profile["inverse_address"][summed_address]
-            )
+            total = q ^ r
             addition = ("ADDITION_RECORD", q, r)
             nodes[addition] = ("ADDITION_RECORD",)
             add_edge(addition, ("ADDRESS", q), ("ADD_LEFT",))
@@ -1451,6 +1446,65 @@ def build_faithful_component_auxiliary_structure(graph, k, unary, binary, pins=N
         "nodes": nodes,
         "edges": edges,
         "profile": profile,
+    }
+
+
+def build_pointline_relation_auxiliary_structure(unary, binary, pins=None):
+    """Exact incidence encoding of PointLine unary, binary, and vector addition."""
+    n = len(unary) - 1
+    if n < 1 or (n + 1) & n:
+        return None
+    if len(binary) != n + 1 or any(len(row) != n + 1 for row in binary):
+        return None
+
+    pins = {} if pins is None else dict(pins)
+    if any(
+        not isinstance(vertex, int) or vertex < 0 or vertex > n
+        or not isinstance(label, int) or label < 0
+        for vertex, label in pins.items()
+    ):
+        raise ValueError("pin keys and labels must be nonnegative integer masks")
+    if len(set(pins.values())) != len(pins):
+        raise ValueError("each pin label must identify exactly one address")
+
+    nodes = {}
+    edges = set()
+
+    def add_edge(left, right, color):
+        if left == right:
+            raise AssertionError("PointLine relation graph must be loop-free")
+        edges.add((frozenset((left, right)), color))
+
+    for q in range(n + 1):
+        pin_color = ("PIN", pins[q]) if q in pins else ("UNPINNED",)
+        value = ("ZERO_ADDRESS",) if q == 0 else unary[q]
+        nodes[("ADDRESS", q)] = (
+            "ADDRESS", repr(value), int(q == 0), pin_color
+        )
+
+    for q in range(1, n + 1):
+        for r in range(q + 1, n + 1):
+            if binary[q][r] != binary[r][q]:
+                return None
+            add_edge(
+                ("ADDRESS", q),
+                ("ADDRESS", r),
+                ("BINARY", repr(binary[q][r])),
+            )
+
+            total = q ^ r
+            addition = ("ADDITION_RECORD", q, r)
+            nodes[addition] = ("ADDITION_RECORD",)
+            add_edge(addition, ("ADDRESS", q), ("ADD_ENDPOINT",))
+            add_edge(addition, ("ADDRESS", r), ("ADD_ENDPOINT",))
+            add_edge(addition, ("ADDRESS", total), ("ADD_SUM",))
+
+    return {
+        "n": n,
+        "k": (n + 1).bit_length() - 1,
+        "pins": pins,
+        "nodes": nodes,
+        "edges": edges,
     }
 
 
