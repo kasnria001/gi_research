@@ -11,6 +11,7 @@ from experiments.pointline_sparse_basis import (  # noqa: E402
     binary_table,
     build_faithful_component_auxiliary_structure,
     generated_permutation_group,
+    relabel_graph,
     symplectic_form,
     symplectic_graph,
 )
@@ -187,6 +188,38 @@ def test_bliss_k6_with_residual_symplectic_space():
     return result.stats
 
 
+def test_bliss_zero_true_transvections_lagrangian_obstruction():
+    k = 4
+    n = (1 << k) - 1
+    permutation = [0, 1, 2, 3, 15, 14, 12, 5, 11, 13, 6, 7, 9, 8, 4, 10]
+    graph = relabel_graph(symplectic_graph(k), permutation)
+    unary = [None] + [0] * n
+    binary = binary_table(graph)
+
+    source_aux = build_faithful_component_auxiliary_structure(
+        graph, k, unary, binary
+    )
+    assert source_aux is not None
+    assert source_aux["components"] == []
+    assert len(source_aux["residual_vectors"]) == 1 << k
+
+    result = colored_graph_transport(source_aux, source_aux)
+    assert result.isomorphic
+    assert result.automorphism_order == 1
+    assert result.automorphism_generators == ()
+    address_map = [
+        result.mapping[("ADDRESS", q)][1]
+        for q in range(n + 1)
+    ]
+    assert address_map == list(range(n + 1))
+    for q in range(n + 1):
+        for r in range(n + 1):
+            assert address_map[q ^ r] == (address_map[q] ^ address_map[r])
+            if q != 0 and r != 0 and q != r:
+                assert binary[q][r] == binary[address_map[q]][address_map[r]]
+    return result.stats
+
+
 def test_bliss_k8_scaling():
     k = 8
     n = (1 << k) - 1
@@ -272,9 +305,11 @@ def test_bliss_symmetric_component_permutation_group():
 if __name__ == "__main__":
     test_bliss_cross_transport_and_source_group()
     test_bliss_detects_nonisomorphism_and_edge_colors()
+    zero_component_stats = test_bliss_zero_true_transvections_lagrangian_obstruction()
     k6_stats = test_bliss_k6_with_residual_symplectic_space()
     k8_stats = test_bliss_k8_scaling()
     test_bliss_symmetric_component_permutation_group()
     print("Bliss backend: all exact transport and automorphism checks passed")
+    print(f"Bliss zero-component Lagrangian test: {zero_component_stats}")
     print(f"Bliss k=6 residual test: {k6_stats}")
     print(f"Bliss k=8 scaling test: {k8_stats}")
