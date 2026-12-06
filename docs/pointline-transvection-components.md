@@ -138,6 +138,8 @@ PartialSymplecticComponentTransport(P,Q,cases):
     return residual
 ~~~
 
+这里的 `SolvePointLineCore(P,Q,pairs)` 指现有 `SolvePointLine` 在初始 `cases` 建立之后的主体：以给定点对调用 `PairedBases`，再执行 2-WL、块签名、稀疏约束、小指数群和原列回退；它不再次调用本分量入口，因而不会递归。当前入口仅在 `cases=[[]]` 时构造一个辛基点对列表，再把它交给该主体。
+
 **费用。** 每个方向的加法、unary 和 binary 检查为 $O(N^2)$，共 $N$ 个方向，费用 $O(N^3)$。方向图至多 $N$ 个顶点，建图与连通分量计算为 $O(N^2)$；张成、非退化检验和辛基计算为多项式。生成元回填为 $O(N|V(X)|)$。因此该入口额外费用为
 \[
 O(N^3+N|V(X)|)=\operatorname{poly}(|V(X)|).
