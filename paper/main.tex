@@ -92,15 +92,16 @@ The true-transvection terminal also falls back for a suitable choice of \(\pi|_C
 \]
 Thus the probability that this fixed transvection passes the additivity test is at most \(2^{k^2}\exp(-\Omega(N\log N))=o(1)\). In particular, there exists a complement permutation for which at least one true symplectic transvection is not PointLine-linear, so the all-directions terminal safely declines.
 
-The 2-WL edge/nonedge valencies remain \(2^{k-1}\) and \(2^{k-1}-2\), both above the sparse threshold five; the bounded-degree small-index path also declines. Every quotient column still has \(N\) candidates, so \(C=N^k\). The physical color classes have sizes \(1,N(N-1)/6,N,N\), and \(C\le(b!b_2!)^2\), so the cell-chain path is not selected. The remaining column loop enumerates all
+The 2-WL edge/nonedge valencies remain \(2^{k-1}\) and \(2^{k-1}-2\), both above the sparse threshold five; the bounded-degree small-index path also declines. Every quotient column still has \(N\) candidates, so \(C=N^k\). The physical color classes have sizes \(1,N(N-1)/6,N,N\), and \(C\le(b!b_2!)^2\), so the cell-chain path is not selected. Therefore the **legacy explicit-column branch**, if used directly after these specialized paths, enumerates all
 \[
 |GL(k,2)|=2^{k^2+O(1)}
 \]
-ordered bases. Since the PointLine graph has \(n_k=1+N(N-1)/6+2N=\Theta(N^2)=\Theta(4^k)\) vertices, the current serial algorithm still has
+ordered bases and has branch-access lower bound
 \[
-T(n_k)\ge n_k^{\Omega(\log n_k)}.
+T_{\rm columns}(n_k)\ge n_k^{\Omega(\log n_k)},
+\qquad n_k=\Theta(N^2)=\Theta(4^k).
 \]
-This is an algorithm-specific lower bound, not a lower bound for the graph-isomorphism problem. An explicit \(k=4\) permutation fixing \(U\) pointwise, with trivial linear automorphism intersection and no true transvection directions, is included in the regression script.
+The faithful component-incidence reduction above provides a different exact fallback for this family, with cost \(T_{\rm GI}(O(n_k),O(n_k))\); it does not need to enumerate \(GL(k,2)\), but it also does not imply a polynomial GI algorithm. The lower bound is specific to the legacy column branch, not to the augmented faithful-GI route or to the graph-isomorphism problem itself. An explicit \(k=4\) permutation fixing \(U\) pointwise, with trivial linear automorphism intersection and no true transvection directions, is included in the regression script.
 
 \section{Residual transport and complexity}
 
