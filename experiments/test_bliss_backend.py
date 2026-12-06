@@ -45,7 +45,7 @@ def _build_two_component_pair():
 
 
 def test_bliss_cross_transport_and_source_group():
-    k, n, graph, unary, binary, source_aux, target_aux, _ = (
+    k, n, graph, unary, source_binary, target_binary, source_aux, target_aux, _ = (
         _build_two_component_pair()
     )
     result = colored_graph_transport(source_aux, target_aux)
