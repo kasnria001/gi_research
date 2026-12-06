@@ -1637,10 +1637,6 @@ def test_multiple_anonymous_component_transport():
     )
     assert auxiliary_aut is not None and auxiliary_aut["complete"]
     assert len(auxiliary_aut["node_maps"]) == 1
-    assert colored_auxiliary_isomorphism(asymmetric_aux := build_component_auxiliary_structure(
-        graph, k, unary,
-        binary_table(graph, line_color=lambda u, v: block_pairings(u, v)[0]),
-    ), target_aux) is None
 
     asymmetric_binary = binary_table(
         graph,
@@ -1648,6 +1644,7 @@ def test_multiple_anonymous_component_transport():
     )
     asymmetric_aux = build_component_auxiliary_structure(graph, k, unary, asymmetric_binary)
     assert asymmetric_aux is not None
+    assert colored_auxiliary_isomorphism(asymmetric_aux, target_aux) is None
     assert check_component_auxiliary_transport(asymmetric_aux, asymmetric_aux, identity_map) is not None
     assert check_component_auxiliary_transport(asymmetric_aux, asymmetric_aux, point_map) is None
 
@@ -1667,6 +1664,8 @@ def test_multiple_anonymous_component_transport():
         len(source_aux["edges"]),
         len(product_group),
         permutation,
+        len(exact_transports["node_maps"]),
+        len(auxiliary_aut["node_maps"]),
     )
 
 
@@ -1867,7 +1866,7 @@ if __name__ == "__main__":
     true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
     observed_transport_count = test_observed_symplectic_transport()
     lagrangian_linear_count, lagrangian_extensions, lagrangian_true_count = test_lagrangian_conjugate_partial_maps()
-    anonymous_components, anonymous_pair_records, anonymous_aux_nodes, anonymous_aux_edges, anonymous_group_order, anonymous_permutation = test_multiple_anonymous_component_transport()
+    anonymous_components, anonymous_pair_records, anonymous_aux_nodes, anonymous_aux_edges, anonymous_group_order, anonymous_permutation, anonymous_iso_count, anonymous_aut_order = test_multiple_anonymous_component_transport()
     partial_component_directions, partial_component_group, residual_dimension = test_partial_symplectic_component_reduction()
     symplectic_iso_count, symplectic_group_count = test_symplectic_form_terminal()
     random_form_rejected = test_symplectic_form_terminal_rejects_random_conjugate()
@@ -1881,7 +1880,7 @@ if __name__ == "__main__":
     print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
     print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
     print(f"Lagrangian-conjugate obstruction: {lagrangian_linear_count} linear automorphism, {lagrangian_extensions} symplectic extensions on U, {lagrangian_true_count} true transvections")
-    print(f"anonymous component transport: {anonymous_components} components, {anonymous_pair_records} pair records, {anonymous_aux_nodes} auxiliary nodes, {anonymous_aux_edges} edges, quotient component group order {anonymous_group_order}, permutation {anonymous_permutation}")
+    print(f"anonymous component transport: {anonymous_components} components, {anonymous_pair_records} pair records, {anonymous_aux_nodes} auxiliary nodes, {anonymous_aux_edges} edges, quotient kernel order {anonymous_group_order}, auxiliary isomorphisms {anonymous_iso_count}, auxiliary automorphisms {anonymous_aut_order}, permutation {anonymous_permutation}")
     print(f"partial symplectic component: {partial_component_directions} true directions, group order {partial_component_group}, residual dimension {residual_dimension}")
     print(f"symplectic-form terminal: {symplectic_iso_count} transports, generated group order {symplectic_group_count}")
     print(f"randomly conjugated form rejected by coordinate-bilinear terminal: {random_form_rejected}")
