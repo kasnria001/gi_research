@@ -103,7 +103,7 @@ SolvePointLine(P,Q,X,cX,Y,cY):
     if fast ≠ NOT_APPLICABLE:
         if fast is nonempty: add fast to result
         return result
-    faithful ← FaithfulPointLineTransport(P,Q,cases)
+    faithful ← FaithfulPointLineTransport(P,Q)
     if faithful ≠ NOT_APPLICABLE: return faithful
     column_bound ← sum over pending of the products of the sizes of its column lists
     J ← b! * b2!
@@ -592,87 +592,54 @@ C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 ]
 该入口不改变无证书输入的一般最坏上界。
 
-## 多个完整非退化辛分量：从粗 profile 到忠实运输
+## PointLine 最小忠实关系辅助图
 
-多个完整非退化分量仍然可以匿名交换，但必须避免一个逻辑陷阱：**分别记录每条一元/二元记录的辛轨道类型，不足以保证存在同一个分量辛等距同时实现所有记录。** 例如在维数至少六的辛空间中，三个独立的两两正交向量与一个满足 $c=a+b$ 的两两正交三元组，具有相同的逐对轨道类型，却不存在把前一有序三元组映到后一三元组的线性辛等距。因此，旧的 `AnonymousSymplecticComponentTransport` profile 图只能作为必要不变量和预筛选，不能单独接受为同构见证，也不能把它的自群直接当作原群的商。
+粗辛分量 profile 只记录逐点/逐对轨道类型，不能保证同一全局映射同时实现全部记录；相关三元组秩反例见[历史 profile 说明](pointline-anonymous-transvection-components.md)。当前精确回退不再依赖 profile 或真辛换位，而是直接把 PointLine 的 unary、完整 binary 和物理向量加法编码成一张最小有色关系图。
 
-当前精确入口改为 `FaithfulPointLineTransport`。它先恢复隐藏地址，并可选识别全部完整非退化真换位分量 $S_i$；即使没有任何真换位分量也继续。辅助图保留每个分量中的**实际向量节点**，并用地址槽把每个 PointLine 地址的实际投影连到这些向量节点。这样所有记录共享同一组分量向量，单个辛等距必须同时搬运所有投影，不会逐记录独立选择局部等距。
+对每个 \(q\in\mathbb F_2^k\) 建一个 ADDRESS 节点，颜色记录 unary 值及零标记。对每个无序非零点对 \(q<r\)，在 ADDRESS-\(q\) 和 ADDRESS-\(r\) 之间放一条带色边，颜色记录完整 binary 元组。再建一个加法记录点 \(D_{q,r}\)，用两条同色 ADD-ENDPOINT 边连接 \(q,r\)，用 ADD-SUM 边连接 \(q+r\)。这里的 \(q\) 是 PointLineCoordinates 从三点线结构恢复的物理向量坐标，因此第三端点就是物理坐标 XOR；不使用私有邻接矩阵的隐藏辛地址。
 
-忠实辅助图包含：
+**正确性。** 任一 PointLine 同构保持三点线，故满足 \(f(q+r)=f(q)+f(r)\)，并保持 unary/binary，所以会诱导辅助图同构。反过来，辅助图同构诱导地址双射 \(f\)；加法记录强制它对所有不同非零 \(q,r\) 满足加法，零和相等情形平凡，故 \(f\) 是线性双射。ADDRESS 颜色和 binary 带色边保证完整表保持，故 \(f\) 是 PointLine 同构。加法记录点由端点对唯一确定，binary 边细分点由端点和颜色唯一确定，所以
+\[
+\operatorname{Aut}(P)\cong\operatorname{Aut}(\mathcal R_P).
+\]
+Bliss 的源自同构生成元限制到 ADDRESS 节点后，直接给出完整 PointLine 自群生成元。
 
-- 每个分量的标记点，以及 $S_i$ 中全部向量（含零）节点；分量内部按 $\beta=1$ 连辛图边；
-- 剩余空间 $W$ 的全部向量节点及其辛图边；
-- 每个 PointLine 向量 $q$ 的地址节点，颜色记录 unary 值，并连到其 $W$ 投影；
-- 每个地址/分量的一枚槽节点，分别连接地址、分量标记及该地址在分量中的**实际投影向量节点**；
-- 每个有序地址对 $(q,r)$ 的二元记录节点，颜色记录完整 binary/线颜色，并以 LEFT/RIGHT 边连接 $q,r$；
-- 每个有序物理点对 $(p,r)$ 的加法记录节点，以 LEFT/RIGHT/SUM 边连接 $p,r,\alpha^{-1}(\alpha(p)+\alpha(r))$。
-
-加法记录不可省略，而且第三个端点必须通过隐藏地址逆表计算，不能使用物理编号的 XOR。它强制隐藏坐标映射 $F=\alpha_Q\circ f\circ\alpha_P^{-1}$ 满足 $F(x+y)=F(x)+F(y)$。地址 unary 颜色及二元记录则保证完整表被保持。因而辅助图同构与 PointLine 同构严格等价，且自群没有额外的核：
-[
-\operatorname{Aut}(P)\cong\operatorname{Aut}(\mathcal F_P).
-]
-辅助图同构直接给出分量排列、各分量上**全局一致**的辛等距、残余空间映射和 PointLine 线性见证；所有辅助自同构生成元也可直接回填为完整源自群生成元。
-
-完整构造、双向正确性证明、隐藏地址加法和固定点稳定子处理见[忠实分量辅助图运输](pointline-faithful-component-transport.md)。
+原辅助图有 \(N+1+\binom N2\) 个节点和 \(4\binom N2\) 条带色边，其中 \(N=2^k-1\)。由于原物理图阶 \(n=\Theta(N^2)\)，辅助图点数和边数都是 \(O(n)\)。Bliss 边细分后仍是 \(O(n)\) 规模。这个回退只调用一次 GI transporter，不枚举 \(GL(k,2)\)，也不枚举分量排列。
 
 ~~~text
-FaithfulPointLineTransport(P,Q,cases):
-    [alphaP,inverseP,JP] ← ObservedSymplecticAddresses(P.private_edge)
-    if FAIL: return NOT_APPLICABLE
-    [alphaQ,inverseQ,JQ] ← ObservedSymplecticAddresses(Q.private_edge)
-    if FAIL: return []
+BuildPointLineRelationAuxiliaryGraph(P):
+    create ADDRESS node A_q for every q=0,...,N
+        color(A_q) ← [ADDRESS, P.unary[q], q=0]
+    for every unordered pair 1 ≤ q < r ≤ N:
+        add colored edge A_q A_r with color [BINARY, P.binary[q,r]]
+        create ADDITION_RECORD node D_(q,r)
+        connect D_(q,r) to A_q and A_r with ADD-ENDPOINT edges
+        connect D_(q,r) to A_(q XOR r) with an ADD-SUM edge
+    return the colored graph
 
-    SX ← all complete nondegenerate true-transvection components of P
-    SY ← all complete nondegenerate true-transvection components of Q
-    if their counts or dimension multisets differ: return []
+FaithfulPointLineTransport(P,Q):
+    AX ← BuildPointLineRelationAuxiliaryGraph(P)
+    AY ← BuildPointLineRelationAuxiliaryGraph(Q)
+    result ← colored_graph_transport(AX,AY)
+    if not result.isomorphic: return []
 
-    result ← empty coset accumulator
-    for each case_index, case in cases:
-        [pinsP,pinsQ] ← empty maps
-        valid ← true
-        for each pair_index, prescribed pair (p,q) in case:
-            if p already maps to a different q or q is already used:
-                valid ← false
-                break
-            pinsP[p] ← pair_index
-            pinsQ[q] ← pair_index
-        if not valid: continue
+    f[q] ← ADDRESS-q image under result.mapping
+    verify f is a bijection and f(0)=0
+    for all q,r:
+        verify f(q XOR r)=f(q) XOR f(r)
+    verify all unary and complete binary values
+    if any verification fails: return NOT_APPLICABLE
 
-        AX ← BuildFaithfulComponentAuxiliaryGraph(P,alphaP,pinsP)
-        AY ← BuildFaithfulComponentAuxiliaryGraph(Q,alphaQ,pinsQ)
-        try:
-            transport ← colored_graph_transport(AX,AY)
-        if backend unavailable or resource limit reached:
-            return NOT_APPLICABLE
-        if not transport.isomorphic: continue
-
-        f[p] ← physical address vertex image of p under transport.mapping
-        require f is a bijection and f(0)=0
-        for all p,r in {0,...,N}:
-            sp ← inverseP[alphaP[p] XOR alphaP[r]]
-            sq ← inverseQ[alphaQ[f[p]] XOR alphaQ[f[r]]]
-            if f[sp] != sq: return NOT_APPLICABLE
-        verify all physical unary and complete binary/line-color records
-        if any verification fails: return NOT_APPLICABLE
-        representative ← VertexMap(f,P,Q)
-
-        stabilizer_generators ← []
-        for each auxiliary generator g in transport.automorphism_generators:
-            h[p] ← physical address vertex image of p under g
-            verify h fixes every source pin
-            verify h preserves hidden-address addition and the complete source table
-            append VertexMap(h,P,P) to stabilizer_generators
-        add [representative,ReduceGenerators(stabilizer_generators)] to result
-
-    return result
+    representative ← VertexMap(f,P,Q)
+    generators ← []
+    for each auxiliary automorphism generator g:
+        h[q] ← ADDRESS-q image under g
+        verify h is additive and preserves the complete source table
+        append VertexMap(h,P,P) to generators
+    return [representative,ReduceGenerators(generators)]
 ~~~
 
-
-其节点数和边数均为 $O(N^2)=O(n)$，其中 $n=\Theta(N^2)$ 是原物理图阶；费用为
-[
-\operatorname{poly}(n)+T_{\rm GI}(O(n),O(n)).
-]
-它不枚举 $\prod_\rho d_\rho!$。当前可执行后端为 `gi_research.bliss_backend.colored_graph_transport`，通过 Bliss 返回完整映射与源自同构生成元；Bliss 精确但最坏时间为指数级，因此不能据此声称多项式或准多项式最坏界。若要恢复理论上的准多项式 GI 上界，需要替换为具有该保证的通用后端。参考 IR 继续作为独立小实例 oracle。
+这个精确回退在专用辛终端、块签名和稀疏约束路径之后、旧列枚举之前调用。它覆盖无真辛换位方向的拉格朗日共轭族；是否采用 Bliss 或有理论准多项式界的 GI 后端，决定实际最坏时间。
 
 ## 子空间—陪集完整块签名
 
