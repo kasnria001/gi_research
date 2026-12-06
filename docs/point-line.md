@@ -613,7 +613,36 @@ C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 ]
 辅助图同构直接给出分量排列、各分量上**全局一致**的辛等距、残余空间映射和 PointLine 线性见证；所有辅助自同构生成元也可直接回填为完整源自群生成元。
 
-完整构造、双向正确性证明和复杂度见[忠实分量辅助图运输](pointline-faithful-component-transport.md)。其节点数和边数均为 $O(N^2)=O(n)$，其中 $n=\Theta(N^2)$ 是原物理图阶；费用为
+完整构造、双向正确性证明和复杂度见[忠实分量辅助图运输](pointline-faithful-component-transport.md)。
+
+~~~text
+FaithfulSymplecticComponentTransport(P,Q,cases):
+    if cases != [[]]: return NOT_APPLICABLE
+    recover hidden symplectic addresses on both sides
+    detect all complete nondegenerate true-transvection components
+    if either side has fewer than two components: return NOT_APPLICABLE
+    if component-dimension multisets differ: return []
+
+    AX ← BuildFaithfulComponentAuxiliaryGraph(P)
+    AY ← BuildFaithfulComponentAuxiliaryGraph(Q)
+    [phi,AutGenerators,status] ← ColoredGraphTransport(AX,AY)
+    if status = TOO_LARGE: return NOT_APPLICABLE
+    if status = NO_ISOMORPHISM: return []
+
+    f[q] ← address vertex image of q under phi
+    verify f(0)=0, f(q+r)=f(q)+f(r), and all unary/binary values
+    if verification fails: return NOT_APPLICABLE
+    representative ← VertexMap(f,P,Q)
+
+    source_generators ← []
+    for g in AutGenerators:
+        h[q] ← address vertex image of q under g
+        verify h is additive and preserves the complete source table
+        append VertexMap(h,P,P) to source_generators
+    return [representative,ReduceGenerators(source_generators)]
+~~~
+
+其节点数和边数均为 $O(N^2)=O(n)$，其中 $n=\Theta(N^2)$ 是原物理图阶；费用为
 [
 \operatorname{poly}(n)+T_{\rm GI}(O(n),O(n)).
 ]
