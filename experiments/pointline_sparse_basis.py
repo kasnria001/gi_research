@@ -531,8 +531,8 @@ def observed_symplectic_addresses(graph, k):
     return addresses, address_to_vertex, form_rows
 
 
-def observed_true_transvections(graph, k):
-    """Find hidden symplectic transvections that are linear in PointLine coordinates."""
+def observed_true_transvections(graph, k, unary_values=None, binary_values=None):
+    """Find symplectic transvections preserving the full PointLine table."""
     data = observed_symplectic_addresses(graph, k)
     if data is None:
         return None
@@ -555,10 +555,165 @@ def observed_true_transvections(graph, k):
                     break
             if not linear:
                 break
-        if linear:
-            directions.append(direction)
-            permutations[direction] = tuple(image)
+        if not linear:
+            continue
+        if unary_values is not None and any(
+            unary_values[q] != unary_values[image[q]]
+            for q in range(1, n + 1)
+        ):
+            continue
+        if binary_values is not None and any(
+            binary_values[q][r] != binary_values[image[q]][image[r]]
+            for q in range(1, n + 1)
+            for r in range(q + 1, n + 1)
+        ):
+            continue
+        directions.append(direction)
+        permutations[direction] = tuple(image)
     return directions, permutations, rows
+
+
+def gf2_basis(vectors, k):
+    basis = []
+    for value in vectors:
+        if gf2_rank(basis + [value], k) > len(basis):
+            basis.append(value)
+    return basis
+
+
+def symplectic_basis_from_span(rows, spanning_vectors, k):
+    basis = gf2_basis(spanning_vectors, k)
+    if len(basis) % 2:
+        return None
+    work = list(basis)
+    result = []
+    while work:
+        pair = None
+        for i in range(len(work)):
+            for j in range(i + 1, len(work)):
+                if form_value(rows, work[i], work[j], k):
+                    pair = (i, j)
+                    break
+            if pair is not None:
+                break
+        if pair is None:
+            return None
+        i, j = pair
+        p, q = work[i], work[j]
+        result.extend([p, q])
+        remaining = [v for h, v in enumerate(work) if h not in (i, j)]
+        work = [
+            v ^ (p if form_value(rows, v, q, k) else 0)
+              ^ (q if form_value(rows, v, p, k) else 0)
+            for v in remaining
+        ]
+    return result
+
+
+def certified_full_symplectic_components(directions, rows, k):
+    """Return connected true-direction components equal to S\{0} for nondegenerate S."""
+    remaining = set(directions)
+    components = []
+    while remaining:
+        seed = min(remaining)
+        component = {seed}
+        queue = [seed]
+        remaining.remove(seed)
+        for u in queue:
+            neighbours = [
+                v for v in list(remaining)
+                if form_value(rows, u, v, k)
+            ]
+            for v in neighbours:
+                remaining.remove(v)
+                component.add(v)
+                queue.append(v)
+        basis = gf2_basis(component, k)
+        dimension = len(basis)
+        if len(component) != (1 << dimension) - 1:
+            continue
+        gram = [
+            sum((form_value(rows, basis[i], basis[j], k) << j)
+                for j in range(dimension))
+            for i in range(dimension)
+        ]
+        if gf2_rank(gram, dimension) != dimension:
+            continue
+        symplectic_basis = symplectic_basis_from_span(rows, basis, k)
+        if symplectic_basis is None:
+            continue
+        components.append({
+            "directions": component,
+            "basis": basis,
+            "symplectic_basis": symplectic_basis,
+            "dimension": dimension,
+        })
+    return components
+
+
+def generated_permutation_group(generators, degree):
+    identity = tuple(range(degree + 1))
+    seen = {identity}
+    queue = [identity]
+    for current in queue:
+        for generator in generators:
+            candidate = compose_maps(generator, current)
+            if candidate not in seen:
+                seen.add(candidate)
+                queue.append(candidate)
+    return seen
+
+
+def partial_component_basis_pairs(source_graph, target_graph, k,
+                                   source_unary=None, target_unary=None,
+                                   source_binary=None, target_binary=None):
+    """Pin a single certified nondegenerate full transvection component."""
+    source_data = observed_symplectic_addresses(source_graph, k)
+    target_data = observed_symplectic_addresses(target_graph, k)
+    if source_data is None or target_data is None:
+        return None
+    source_directions = observed_true_transvections(
+        source_graph, k, source_unary, source_binary
+    )
+    target_directions = observed_true_transvections(
+        target_graph, k, target_unary, target_binary
+    )
+    if source_directions is None or target_directions is None:
+        return None
+    source_components = certified_full_symplectic_components(
+        source_directions[0], source_directions[2], k
+    )
+    target_components = certified_full_symplectic_components(
+        target_directions[0], target_directions[2], k
+    )
+    if len(source_components) != 1 or len(target_components) != 1:
+        return None
+    source_component = source_components[0]
+    target_component = target_components[0]
+    if source_component["dimension"] != target_component["dimension"]:
+        return None
+    source_inverse = source_data[1]
+    target_inverse = target_data[1]
+    pairs = [
+        (source_inverse[x], target_inverse[y])
+        for x, y in zip(
+            source_component["symplectic_basis"],
+            target_component["symplectic_basis"],
+        )
+    ]
+    generators = []
+    for direction in sorted(source_component["directions"]):
+        image = source_directions[1][direction]
+        columns = [image[1 << i] for i in range(k)]
+        generators.append(map_from_basis(columns, k))
+    return {
+        "pairs": pairs,
+        "generators": generators,
+        "source_component": source_component,
+        "target_component": target_component,
+        "source_directions": source_directions,
+        "target_directions": target_directions,
+    }
 
 
 def observed_symplectic_isometry(graph_x, graph_y, k):
@@ -927,6 +1082,72 @@ def test_lagrangian_conjugate_partial_maps():
     return len(linear_automorphisms), len(partial_maps), len(true_transvections[0])
 
 
+def test_partial_symplectic_component_reduction():
+    k = 6
+    n = (1 << k) - 1
+    sigma = list(range(1 << 4))
+    sigma[1], sigma[2] = sigma[2], sigma[1]
+    hidden = [0] * (n + 1)
+    for q in range(1, n + 1):
+        s_part = q & 0b11
+        w_part = q >> 2
+        hidden[q] = s_part | (sigma[w_part] << 2)
+
+    graph = [set() for _ in range(n + 1)]
+    for q in range(1, n + 1):
+        for r in range(q + 1, n + 1):
+            if symplectic_form(hidden[q], hidden[r], k):
+                graph[q].add(r)
+                graph[r].add(q)
+
+    unary = [None] + [0] * n
+    binary = binary_table(graph)
+    data = partial_component_basis_pairs(
+        graph, graph, k, unary, unary, binary, binary
+    )
+    assert data is not None
+    assert len(data["source_component"]["directions"]) == 3
+    assert data["source_component"]["dimension"] == 2
+    assert data["source_component"]["symplectic_basis"] is not None
+    assert len(data["generators"]) == 3
+    component_group = generated_permutation_group(data["generators"], n)
+    assert len(component_group) == 6
+
+    for generator in data["generators"]:
+        for q in range(1, n + 1):
+            assert unary[q] == unary[generator[q]]
+        for q in range(1, n + 1):
+            for r in range(q + 1, n + 1):
+                assert binary[q][r] == binary[generator[q]][generator[r]]
+                assert generator[q ^ r] == (generator[q] ^ generator[r])
+
+    linear_columns = (1, 2, 5, 10, 20, 40)
+    relabel = map_from_basis(linear_columns, k)
+    target = relabel_graph(graph, relabel)
+    target_binary = transform_binary_table(binary, relabel)
+    target_unary = [None] + [0] * n
+    target_data = partial_component_basis_pairs(
+        graph, target, k, unary, target_unary, binary, target_binary
+    )
+    assert target_data is not None
+    assert target_data["source_component"]["dimension"] == 2
+    assert target_data["target_component"]["dimension"] == 2
+
+    normalized = None
+    for g in component_group:
+        candidate = compose_maps(relabel, g)
+        if all(candidate[q] == r for q, r in target_data["pairs"]):
+            normalized = candidate
+            break
+    assert normalized is not None
+    for q in range(1, n + 1):
+        for r in range(q + 1, n + 1):
+            assert (r in graph[q]) == (normalized[r] in target[normalized[q]])
+            assert normalized[q ^ r] == (normalized[q] ^ normalized[r])
+    assert len(data["pairs"]) == 2
+    return len(data["source_component"]["directions"]), len(component_group), k - 2
+
+
 def test_symplectic_form_terminal():
     k = 4
     n = (1 << k) - 1
@@ -1124,6 +1345,7 @@ if __name__ == "__main__":
     true_transvection_count, conjugate_true_count = test_observed_symplectic_transvections()
     observed_transport_count = test_observed_symplectic_transport()
     lagrangian_linear_count, lagrangian_extensions, lagrangian_true_count = test_lagrangian_conjugate_partial_maps()
+    partial_component_directions, partial_component_group, residual_dimension = test_partial_symplectic_component_reduction()
     symplectic_iso_count, symplectic_group_count = test_symplectic_form_terminal()
     random_form_rejected = test_symplectic_form_terminal_rejects_random_conjugate()
     pointline_vertices, pointline_lines = test_symplectic_pointline_lift()
@@ -1136,6 +1358,7 @@ if __name__ == "__main__":
     print(f"observed true transvections: {true_transvection_count} aligned, {conjugate_true_count} after random conjugation")
     print(f"observed-address symplectic transport: verified in a {observed_transport_count}-map coset")
     print(f"Lagrangian-conjugate obstruction: {lagrangian_linear_count} linear automorphism, {lagrangian_extensions} symplectic extensions on U, {lagrangian_true_count} true transvections")
+    print(f"partial symplectic component: {partial_component_directions} true directions, group order {partial_component_group}, residual dimension {residual_dimension}")
     print(f"symplectic-form terminal: {symplectic_iso_count} transports, generated group order {symplectic_group_count}")
     print(f"randomly conjugated form rejected by coordinate-bilinear terminal: {random_form_rejected}")
     print(f"symplectic PointLine lift: {pointline_vertices} vertices, {pointline_lines} lines, transvection checks passed")
