@@ -26,7 +26,7 @@ python -m pip install -r requirements-gi.txt
 python3 experiments/test_bliss_backend.py
 ~~~
 
-The current $k=6$ residual-space regression uses an auxiliary graph with 8,398 vertices and 20,945 colored edges; Bliss' subdivision encoding has 29,343 vertices and 41,890 edges. It returns four source automorphism generators and verifies their generated group has order 36.
+The $k=6$ residual-space regression uses an auxiliary graph with 8,398 vertices and 20,945 colored edges; Bliss' subdivision encoding has 29,343 vertices and 41,890 edges. The $k=8$ test scales to 131,866 auxiliary vertices and 329,546 colored edges (461,412 Bliss vertices and 659,092 edges). Both return four source automorphism generators and verify group order 36.
 
 ## PointLine reference check
 
