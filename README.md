@@ -12,6 +12,7 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [Research paper](paper/gi-research.pdf) | The uniform algorithm and the parameters it retains |
 | [Sources and license](docs/NOTICE.md) | Provenance of the pseudocode and third-party notices |
 | [Bliss backend](docs/bliss-backend.md) | Executable exact colored-graph transporter and automorphism generators |
+| [Log-log lower-bound audit](docs/loglog-lower-bound-audit.md) | What is proved, what is only a branch lower bound, and what remains open |
 
 For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
