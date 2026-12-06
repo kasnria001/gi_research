@@ -68,8 +68,8 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         read its cyclic order d[0],...,d[l-1] by the same rule
         cases ← fixed plus each cyclic alignment (c[j],d[(i+e*j) mod l])
                  for i = 0,...,l-1 and e = -1,+1
-    anonymous ← AnonymousSymplecticComponentTransport(P,Q,cases)
-    if anonymous ≠ NOT_APPLICABLE: return anonymous
+    faithful ← FaithfulSymplecticComponentTransport(P,Q,cases)
+    if faithful ≠ NOT_APPLICABLE: return faithful
     partial ← PartialSymplecticComponentTransport(P,Q,cases)
     if partial ≠ NOT_APPLICABLE: return partial
     result ← empty coset accumulator
@@ -592,58 +592,32 @@ C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 ]
 该入口不改变无证书输入的一般最坏上界。
 
-## 多个完整非退化辛分量的匿名联合运输
+## 多个完整非退化辛分量：从粗 profile 到忠实运输
 
-前节的单分量入口要求唯一分量。现在增加 `AnonymousSymplecticComponentTransport`，把多个完整非退化分量的排列与剩余空间映射一起交给一张辅助有色图求解，不枚举 $\prod_\rho d_\rho!$ 种同型分量配对。
+多个完整非退化分量仍然可以匿名交换，但必须避免一个逻辑陷阱：**分别记录每条一元/二元记录的辛轨道类型，不足以保证存在同一个分量辛等距同时实现所有记录。** 例如在维数至少六的辛空间中，三个独立的两两正交向量与一个满足 $c=a+b$ 的两两正交三元组，具有相同的逐对轨道类型，却不存在把前一有序三元组映到后一三元组的线性辛等距。因此，旧的 `AnonymousSymplecticComponentTransport` profile 图只能作为必要不变量和预筛选，不能单独接受为同构见证，也不能把它的自群直接当作原群的商。
 
-每个选定分量 $S_i$ 的核群为 $K_i=Sp(S_i)$，这些群独立作用。一个地址 $x$ 的分量投影 $a_i$ 在 $K_i$ 下只有零/非零两类；一个有序地址对 $(x,y)$ 的第 $i$ 个分量投影对 $(a_i,b_i)$，其轨道由六类标记：$(0,0)$、$(0,*)$、$(*,0)$、$(=\ne0)$、$(\ne0,\ne0,\beta=0)$、$(\beta=1)$。这正是非退化辛群在单向量及有序向量对上的轨道分类。
+当前精确入口改为 `FaithfulSymplecticComponentTransport`。它仍先识别全部完整非退化真换位分量 $S_i$，但辅助图保留每个分量中的**实际向量节点**，并用地址槽把每个 PointLine 地址的实际投影连到这些向量节点。这样所有记录共享同一组分量向量，单个辛等距必须同时搬运所有投影，不会逐记录独立选择局部等距。
 
-辅助图含分量标记点、剩余空间 $W$ 的所有向量点、一元轨道记录点及二元轨道记录点。二元记录同时连接左右两个 $W$ 端点和所有分量标记，边颜色记录每个分量的有序对轨道类型；记录点颜色保存完整 binary/线颜色及轨道重数。因而同型分量的置换由一次辅助图同构整体恢复，而不是逐个猜测。
+忠实辅助图包含：
 
-`AnonymousSymplecticComponentTransport` 的伪代码和双向正确性证明见[多分量匿名联合运输](pointline-anonymous-transvection-components.md)。其辅助图有 $O(N^2)$ 个节点、$O(N^2\log N)$ 条边；相对原 PointLine 图阶 $n=\Theta(N^2)$，这是 $O(n)$ 个辅助节点。它只调用一次有色辅助图同构，并将辅助自群生成元提升，再与
-\[
-K=\prod_i Sp(S_i)
-\]
-的真换位生成元合并。精确群列为
-\[
-1\to K\to\operatorname{Aut}(P)\to\operatorname{Aut}(\mathcal A_P)\to1.
-\]
-因此同时得到完整源自群和全部跨图同构。费用为 $\operatorname{poly}(n)+T_{\rm GI}(O(n),O(n\log n))$，没有显式阶乘分量排列因子；这不是把辅助 GI 子程序宣称为多项式算法。
+- 每个分量的标记点，以及 $S_i$ 中全部向量（含零）节点；分量内部按 $\beta=1$ 连辛图边；
+- 剩余空间 $W$ 的全部向量节点及其辛图边；
+- 每个 PointLine 向量 $q$ 的地址节点，颜色记录 unary 值，并连到其 $W$ 投影；
+- 每个地址/分量的一枚槽节点，分别连接地址、分量标记及该地址在分量中的**实际投影向量节点**；
+- 每个有序地址对 $(q,r)$ 的二元记录节点，颜色记录完整 binary/线颜色，并以 LEFT/RIGHT 边连接 $q,r$；
+- 每个有序地址对 $(q,r)$ 的加法记录节点，以 LEFT/RIGHT/SUM 边连接 $q,r,q+r$。
 
-~~~text
-AnonymousSymplecticComponentTransport(P,Q,cases):
-    if cases != [[]]: return NOT_APPLICABLE
-    recover source and target observed symplectic addresses
-    if either recovery fails: return NOT_APPLICABLE
-    detect all complete nondegenerate true-transvection components SX,SY
-    if |SX| != |SY|: return []
-    if |SX| < 2: return NOT_APPLICABLE
-    if multisets of component dimensions differ: return []
+加法记录不可省略：它强制任何辅助图同构诱导的地址映射满足 $f(q+r)=f(q)+f(r)$。地址 unary 颜色及二元记录则保证完整表被保持。因而辅助图同构与 PointLine 同构严格等价，且自群没有额外的核：
+[
+\operatorname{Aut}(P)\cong\operatorname{Aut}(\mathcal F_P).
+]
+辅助图同构直接给出分量排列、各分量上**全局一致**的辛等距、残余空间映射和 PointLine 线性见证；所有辅助自同构生成元也可直接回填为完整源自群生成元。
 
-    AX ← BuildAnonymousComponentGraph(P,SX)
-    AY ← BuildAnonymousComponentGraph(Q,SY)
-    if either orbit record is not constant on its certified orbit:
-        return NOT_APPLICABLE
-
-    [phi,AutGenerators,status] ← ColoredGraphTransport(AX,AY)
-    if status = TOO_LARGE: return NOT_APPLICABLE
-    if status = NO_ISOMORPHISM: return []
-
-    decode component permutation sigma and residual-space isometry hW from phi
-    choose a symplectic isometry hi: Si -> S'_{sigma(i)} for each component
-    F ← h1 perpendicular ... perpendicular hd perpendicular hW
-    verify F preserves the full PointLine unary and binary tables
-    r ← VertexMap(F,P,Q)
-
-    Kgens ← all true transvections in the selected source components
-    lifts ← []
-    for g in AutGenerators:
-        decode its component permutation and residual-space map
-        choose arbitrary symplectic isometries on the permuted components
-        lift the resulting orthogonal direct-sum map to P
-        append the lift to lifts
-    return [r,ReduceGenerators(Kgens union lifts)]
-~~~
+完整构造、双向正确性证明和复杂度见[忠实分量辅助图运输](pointline-faithful-component-transport.md)。其节点数和边数均为 $O(N^2)=O(n)$，其中 $n=\Theta(N^2)$ 是原物理图阶；费用为
+[
+\operatorname{poly}(n)+T_{\rm GI}(O(n),O(n)).
+]
+它不枚举 $\prod_\rho d_\rho!$，但仍需要一个有色图同构后端，因此不改变一般 GI 后端的渐近最坏复杂度。参考脚本中的有界 IR 只用于小实例核验，不是生产级后端。
 
 ## 子空间—陪集完整块签名
 
