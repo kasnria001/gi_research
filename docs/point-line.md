@@ -644,6 +644,47 @@ FaithfulPointLineTransport(P,Q):
 
 这个精确回退在专用辛终端、块签名和稀疏约束路径之后、旧列枚举之前调用。它覆盖无真辛换位方向的拉格朗日共轭族；是否采用 Bliss 或有理论准多项式界的 GI 后端，决定实际最坏时间。
 
+## 有确定性最坏界的线性映射兜底
+
+Bliss 当前没有向本仓库暴露可证明的搜索节点预算。因此，若将其作为无界必经回退，完整算法的最坏界只能按指数级计费。一个不依赖 GI 后端的精确兜底是直接枚举所有可能的线性映射。PointLine 的三点线结构已经强制任一同构满足 \(f(q+r)=f(q)+f(r)\)，所以任何同构都由 \(k\) 个基向量的像唯一决定。
+
+~~~text
+EnumerateAllLinearPointLineTransports(P,Q):
+    N ← number of nonzero PointLine vectors
+    k ← log2(N+1)
+    if k is not an integer: return []
+
+    maps ← []
+    for each ordered k-tuple (v_1,...,v_k) of linearly independent
+        nonzero target vectors:
+        define the unique linear map f by f(e_i)=v_i
+        if P.unary[q] = Q.unary[f(q)] for every q:
+            if P.binary[q,r] = Q.binary[f(q),f(r)]
+               for every ordered pair of distinct nonzero q,r:
+                append f to maps
+
+    if maps is empty: return []
+    choose first map f_0
+    generators ← [inverse(f_0) composed with f for each f in maps]
+    return [VertexMap(f_0,P,Q),
+            ReduceGenerators(|V(P)|,VertexMap(g,P,P) for g in generators)]
+~~~
+
+**正确性。** 任意可逆线性映射都由有序基像唯一确定；循环枚举的恰好是全部 \(GL(k,2)\) 元素。逐项比较完整 unary/binary 表是同构的必要且充分条件，因为三点线和物理图其余结构已由 PointLine 坐标恢复。故 maps 恰好是全部线性 PointLine 同构。固定一个代表 \(f_0\) 后，\(\{f_0^{-1}f\}\) 恰好是完整源自同构群，而不是其子群。
+
+**费用。** 有序独立 \(k\)-元组数为
+\[
+|GL(k,2)|=\prod_{j=0}^{k-1}(2^k-2^j)=2^{k^2+O(1)}.
+\]
+每个候选检查 \(O(N^2)\) 个表项，故
+\[
+T_{\rm GL}(N)=2^{k^2+O(1)}\operatorname{poly}(N)
+=n^{O(\log n)},
+\]
+因为 \(n=\Theta(N^2)\) 且 \(k=\Theta(\log n)\)。该兜底不需要 Bliss，也不需要 CellChain。它给完整 PointLine 伪代码提供了一个明确、可证明的准多项式最坏上界，但不排除更强的 \(n^{\Omega(\log\log n)}\) 下界。
+
+**后端调度建议。** 若希望同时保留 Bliss 的实际速度和确定性上界，必须给 Bliss 增加可计数的搜索节点/细化步骤预算；预算耗尽时原子地丢弃其部分结果并调用 \(\texttt{EnumerateAllLinearPointLineTransports}\)。单纯依赖 wall-clock timeout 不构成机器无关的位复杂度证明。当前 python-igraph API 尚未在本仓库实现该节点预算，因此上述调度是下一项工程工作，而不是已经启用的行为。
+
 ## 忠实关系图回退：可执行伪代码
 
 该回退不依赖是否识别出真辛换位分量。分量节点和投影槽只作为可选的结构加速；精确性的核心是地址、完整 binary 表和加法记录。
