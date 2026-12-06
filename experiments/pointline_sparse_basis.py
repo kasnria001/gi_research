@@ -1291,15 +1291,12 @@ def build_component_auxiliary_structure(graph, k, unary, binary):
     for key, (value, multiplicity) in pair_records.items():
         left_residual, right_residual, pair_type = key
         record = ("PAIR_RECORD", key)
-        left_endpoint = ("PAIR_ENDPOINT", key, "LEFT")
-        right_endpoint = ("PAIR_ENDPOINT", key, "RIGHT")
         nodes[record] = ("PAIR_RECORD", repr(value), multiplicity)
-        nodes[left_endpoint] = ("PAIR_ENDPOINT", "LEFT")
-        nodes[right_endpoint] = ("PAIR_ENDPOINT", "RIGHT")
-        add_edge(record, left_endpoint, ("PAIR_ENDPOINT", "LEFT"))
-        add_edge(record, right_endpoint, ("PAIR_ENDPOINT", "RIGHT"))
-        add_edge(left_endpoint, ("RESIDUAL", left_residual), ("RESIDUAL_VALUE",))
-        add_edge(right_endpoint, ("RESIDUAL", right_residual), ("RESIDUAL_VALUE",))
+        if left_residual == right_residual:
+            add_edge(record, ("RESIDUAL", left_residual), ("PAIR_RESIDUAL_BOTH",))
+        else:
+            add_edge(record, ("RESIDUAL", left_residual), ("PAIR_RESIDUAL_LEFT",))
+            add_edge(record, ("RESIDUAL", right_residual), ("PAIR_RESIDUAL_RIGHT",))
         for i, pair_code in enumerate(pair_type):
             add_edge(record, ("COMPONENT", i), ("PAIR_TYPE", pair_code))
 
@@ -1421,8 +1418,6 @@ def check_component_auxiliary_transport(source, target, point_map):
         if target["pair_records"].get(target_key) != record_value:
             return None
         node_map[("PAIR_RECORD", key)] = ("PAIR_RECORD", target_key)
-        node_map[("PAIR_ENDPOINT", key, "LEFT")] = ("PAIR_ENDPOINT", target_key, "LEFT")
-        node_map[("PAIR_ENDPOINT", key, "RIGHT")] = ("PAIR_ENDPOINT", target_key, "RIGHT")
 
     if set(node_map) != set(source["nodes"]):
         return None
