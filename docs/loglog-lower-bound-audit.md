@@ -131,7 +131,21 @@ The following improvements are safe to pursue:
 4. **Deterministic backend cost accounting.** Record the number of individualization nodes, refinement rounds, maximum cell size, and generator count. This is evidence for experiments, not a proof of asymptotic lower bounds.
 5. **Keep the cap explicit.** The signature budget must abort atomically: discard all partial maps and generators before entering the next exact branch.
 
-## 7. Current theorem ledger
+## 7. 一个可证明的准多项式兜底（尚待接入主驱动）
+
+PointLine 的任意同构都由一个 $GL(k,2)$ 线性映射给出。直接枚举其基像，并逐项检查完整 unary/binary 表，可以得到精确 transporter 和完整自群生成元。其费用为
+\[
+|GL(k,2)|\operatorname{poly}(N)
+=2^{k^2+O(1)}\operatorname{poly}(N)
+=n^{O(\log n)}.
+\]
+用流式 coset accumulator 可避免存储所有映射：第一个映射作代表，后续映射右乘代表逆得到源自同构；用精确群成员测试增量约化生成元。
+
+因此，可以设计一个确定性上界受控的版本：先运行结构化快路径；对 Bliss 使用可计数的搜索预算；若预算耗尽则原子回滚并调用完整 $GL(k,2)$ 枚举。总时间至多为 Bliss 预算加 $n^{O(\log n)}$。但当前 python-igraph Bliss API 尚未暴露可证明的 IR 节点预算，且上述线性兜底尚未接入 driver，所以这只是已证明正确的后续设计，不应写成当前代码已实现的保证。
+
+这项兜底也不能证伪 $n^{\Omega(\log\log n)}$：$n^{O(\log n)}$ 上界与 $n^{\Omega(\log\log n)}$ 下界完全兼容。
+
+## 8. Current theorem ledger
 
 | Claim | Status |
 |---|---|
