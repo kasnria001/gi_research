@@ -93,6 +93,8 @@ PointLine 物理图阶 $n=\Theta(N^2)$，所以辅助图点数和边数均为 $O
 \]
 其中 $T_{\rm GI}$ 是一次有色图同构、见证及自群生成元的费用。该编码不枚举 $\prod_\rho d_\rho!$，但它本身并不把一般 GI 后端变成多项式；若后端仍使用准多项式 GI，整体仍是准多项式上界。
 
+粗 profile 的局限也有独立回归：在六维辛空间中，三个独立的两两正交向量与 $(b_1,b_2,b_1+b_2)$ 的每一对都具有同一 pair-orbit 类型 4，但两组三元组的线性秩分别为 3 和 2。脚本验证这一反例，避免把局部轨道类型误当成全局一致运输。
+
 ## 6. 参考实现与回归
 
 `experiments/pointline_sparse_basis.py` 中的 `build_faithful_component_auxiliary_structure` 构造上述图；`colored_auxiliary_isomorphism` 是一个有界精确 individualization-refinement 参考后端，可在小实例上枚举全部同构和自同构。当前它不是可扩展的生产 GI 引擎。
