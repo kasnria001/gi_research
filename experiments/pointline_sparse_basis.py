@@ -900,7 +900,6 @@ def test_symplectic_form_terminal_rejects_random_conjugate():
 def test_symplectic_pointline_lift():
     k = 4
     n = (1 << k) - 1
-    permutation = [0, 8, 9, 1, 14, 2, 7, 6, 10, 12, 4, 3, 13, 11, 15, 5]
     private_graph = symplectic_graph(k)
 
     triples = set()
