@@ -370,7 +370,7 @@ f=L_o\circ\sigma\circ L_i^{-1},
 \]
 便可将第 1 节的两个 Gold 生成元通过 \(L_i,L_o\) 共轭回观测坐标，再按辛对偶关系恢复 Lagrangian 另一侧的作用。第 2 节证明了不存在额外对称剪切，因此输出的正是完整 PointLine 自群生成元。
 
-若第 4.1 节刚性引理成立，Gold-cube 族可在 \(O(n\operatorname{polylog}n)\) 时间内得到 transporter 和完整自群，而不需要枚举 \(GL(t,2)\)，更不需要枚举 \(GL(2t,2)\)。
+三探针刚性已由第 4.2 节证明。源刚性三元组搜索与目标三元组搜索各至多枚举 (O(q^3)) 个三元组；每个候选只需求解一个 (operatorname{poly}(t)) 规模的二元线性系统，完整函数核验至多 (O(q)) 次。保守总费用为 (O(q^4\operatorname{poly}(t))=O(n\operatorname{polylog}n))，其中 (n=\Theta(q^4))。因此 Gold-cube quotient 的线性等价恢复已有确定性多项式时间算法，不需要枚举 (GL(t,2))，更不需要枚举 (GL(2t,2))。
 
 这会**规避当前全 GL 枚举下界族**，但不会自动证明任意 GI 输入有多项式时间算法；其他 quotient APN 函数及非 Gold 群交仍需单独处理。
 
