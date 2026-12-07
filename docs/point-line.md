@@ -559,6 +559,75 @@ C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 ]
 该入口不改变无证书输入的一般最坏上界。
 
+## Gold-cube Lagrangian 交群终端（研究原型，尚未接入主流程）
+
+本终端专门处理商函数线性等价于 \(x\mapsto x^3\) 的奇数维 APN 情形。它不枚举 \(GL(t,2)\)，而是先恢复商函数到标准 Gold 形式的线性等价，再用两个生成元输出完整交群。
+
+~~~text
+GoldCubeLagrangianTransport(P,Q):
+    recover observed symplectic addresses alphaP,alphaQ
+    compute their additivity radicals RP,RQ
+    require both radicals are Lagrangian of dimension t and t is odd, t>=5
+    construct quotient functions fP:V/RP -> RP* and fQ:V/RQ -> RQ*
+
+    [LiP,LoP] ← CanonicalizeGoldCube(fP)
+    [LiQ,LoQ] ← CanonicalizeGoldCube(fQ)
+    if either canonicalization returns NOT_APPLICABLE:
+        return NOT_APPLICABLE
+
+    # Convention: fP = LoP o sigma o inverse(LiP), likewise for Q.
+    B ← LiQ o inverse(LiP)
+    C ← LoQ o inverse(LoP)
+    require fQ(B(x)) = C(fP(x)) for every quotient x
+
+    A_R ← inverse(transpose(C))  # dual action on the Lagrangian radical
+    construct the unique physical linear lift using the recovered
+        Lagrangian splittings and their linear fiber-offset maps
+        with hidden symmetric shear S=0
+    verify addition, all unary/binary entries, and every lifted generator
+
+    alpha ← a primitive element of F_(2^t)
+    source quotient generators:
+        B_alpha(x)=alpha*x, C_alpha(y)=alpha^3*y
+        B_F(x)=x^2, C_F(y)=y^2
+    conjugate these by LiP,LoP and lift using A_R
+    verify the two physical source generators
+    return [verified transporter, verified source generators]
+
+CanonicalizeGoldCube(f):
+    require f(0)=0 and f is a permutation
+    require every nonzero Jacobian slice J_f(x) has rank t-1
+
+    # Find a rigid reference triple; do not assume an arbitrary triple works.
+    for each ordered independent triple w=(w1,w2,w3):
+        S0 ← solutions of
+             X J_f(wi)=J_f(wi) Y, Y wi=wi, i=1,2,3
+        if dim(S0)=0:
+            choose this w and break
+    if no rigid triple was found: return NOT_APPLICABLE
+
+    sigma(x) ← x^3 over the fixed canonical field F_(2^t)
+    for each ordered independent target triple v=(v1,v2,v3):
+        S ← solutions of
+             X J_sigma(vi)=J_f(wi) Y, Y vi=wi, i=1,2,3
+        if dim(S) != 0: continue
+        [X,Y] ← the unique solution
+        if X or Y is singular: continue
+        derive the remaining EA correction C0,a
+        require C0=0 and a=0
+        require sigma(x)=X^(-1) f(Y*x) for every x
+        return [Li=Y, Lo=X^(-1)]
+    return NOT_APPLICABLE
+~~~
+
+**安全性。** 本原型只在完整 truth table、加法及所有生成元都逐项核验通过后返回。若没有 rigid triple 或没有找到候选，它返回 NOT_APPLICABLE，主流程继续走原精确兜底，因此不会因启发式失败而漏解。
+
+**复杂度目标。** 令 \(q=2^t\)。刚性三元组搜索和目标三元组搜索各至多 \(O(q^3)\) 次；每次只解 \(2t^2\) 个二元未知量的线性系统。若 Gold 三探针刚性引理成立，则正确候选的系统零维，完整函数核验至多 \(O(q)\) 次表访问。总费用为 \(O(q^4\operatorname{poly}(t))\)。原 PointLine 图阶 \(n=\Theta(q^4)\)，故这是 \(O(n\operatorname{polylog}n)\) 级别。
+
+**关键未证引理。** 对每个奇数 \(t\ge5\)，标准 Gold 函数 \(x^3\) 存在一个独立三元组 \(w\)，使恒等猜测 Jacobian 系统零维；并且对任意线性等价副本，正确目标三元组的系统维数保持为零。有限实验支持它，但尚无渐近证明。特别地，\(t=9\) 时落在子域 \(\mathbb F_8\) 的三元组会给出二维解空间，所以算法必须搜索 rigid triple，不能随便取三个向量。
+
+详细分类、有限验证及证明缺口见 [Gold-cube group intersection](gold-cube-group-intersection.md)。**在刚性引理完成前，本终端是研究伪代码，不是活动主流程，也不能用于宣称完整算法已经有多项式最坏上界。**
+
 ## 二次 Lagrangian 纤维群交终端
 
 该终端在块签名搜索之前识别一个精确的二次商映射类。它不尝试对任意置换求群交；只有两侧都通过以下完整证书时才返回，否则返回 NOT_APPLICABLE。
