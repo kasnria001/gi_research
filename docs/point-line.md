@@ -70,35 +70,21 @@ SolvePointLine(P,Q,X,cX,Y,cY):
                  for i = 0,...,l-1 and e = -1,+1
     partial ← PartialSymplecticComponentTransport(P,Q,cases)
     if partial ≠ NOT_APPLICABLE: return partial
-    result ← empty coset accumulator
     pending ← []
     for pairs in cases:
         compute [L,R,a] ← PairedBases(P,Q,pairs)
         if inconsistent: continue
-        let k be the common dimension, t = k-a
-        read the elementary generators S of the full source group below
-            fixing the prescribed linear span pointwise
-        if every member of S preserves the source tables:
-            f ← map L[i] to R[i] for every i
-            if f preserves the source-to-target tables:
-                add [VertexMap(f,P,Q), vertex lifts of S in P] to result
-            continue
         lists ← ColumnLists(P,Q,L,R,a)
         if a list is empty: continue
         append [L,R,a,lists] to pending
     symplectic ← FullSymplecticTransvectionTransport(P,Q,X,Y,pending)
     if symplectic ≠ NOT_APPLICABLE:
-        if symplectic is nonempty: add symplectic to result
-        return result
+            return symplectic
     signature ← CosetBlockSignatureTransport(P,Q,pending)
-    if signature ≠ NOT_APPLICABLE:
-        if signature is nonempty: add signature to result
-        return result
+    if signature ≠ NOT_APPLICABLE: return signature
     b,b2 ← largest and second largest sizes of the physical color classes
     fast ← SparseConstraintBasisTransport(P,Q,X,pending)
-    if fast ≠ NOT_APPLICABLE:
-        if fast is nonempty: add fast to result
-        return result
+    if fast ≠ NOT_APPLICABLE: return fast
     fast ← SparseRelationSmallIndexTransport(P,Q,X,cX,Y,cY,b,b2,pending,cases)
     if fast ≠ NOT_APPLICABLE:
         if fast is nonempty: add fast to result
