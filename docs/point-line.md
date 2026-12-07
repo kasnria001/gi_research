@@ -559,7 +559,7 @@ C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 ]
 该入口不改变无证书输入的一般最坏上界。
 
-## Gold-cube Lagrangian 交群终端（研究原型，尚未接入主流程）
+## Gold-cube Lagrangian 交群终端（商函数恢复已证明，物理 lift 尚未接入主流程）
 
 本终端专门处理商函数线性等价于 \(x\mapsto x^3\) 的奇数维 APN 情形。它不枚举 \(GL(t,2)\)，而是先恢复商函数到标准 Gold 形式的线性等价，再用两个生成元输出完整交群。
 
@@ -626,7 +626,7 @@ CanonicalizeGoldCube(f):
 
 **关键未证引理。** 对每个奇数 \(t\ge5\)，标准 Gold 函数 \(x^3\) 存在一个独立三元组 \(w\)，使恒等猜测 Jacobian 系统零维；并且对任意线性等价副本，正确目标三元组的系统维数保持为零。有限实验支持它，但尚无渐近证明。特别地，\(t=9\) 时落在子域 \(\mathbb F_8\) 的三元组会给出二维解空间，所以算法必须搜索 rigid triple，不能随便取三个向量。
 
-详细分类、有限验证及证明缺口见 [Gold-cube group intersection](gold-cube-group-intersection.md)。**在刚性引理完成前，本终端是研究伪代码，不是活动主流程，也不能用于宣称完整算法已经有多项式最坏上界。**
+详细分类、有限验证及证明缺口见 [Gold-cube group intersection](gold-cube-group-intersection.md)。**范围限制。** quotient canonicalization 的刚性证明已经完成，但本节的完整 PointLine 物理 lift（从 quotient 等价恢复 (A)、纤维偏移与对称剪切，并在完整物理表上返回全部生成元）仍是研究伪代码，尚未接入活动主流程。因此目前只能宣称 Gold-cube quotient 恢复有多项式时间算法，不能宣称整个 PointLine/GI 主流程已因此获得多项式最坏上界。
 
 ## 二次 Lagrangian 纤维群交终端
 
