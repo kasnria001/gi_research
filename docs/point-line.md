@@ -609,7 +609,7 @@ CanonicalizeGoldCube(f):
     sigma(x) ← x^3 over the fixed canonical field F_(2^t)
     for each ordered independent target triple v=(v1,v2,v3):
         S ← solutions of
-             X J_sigma(vi)=J_f(wi) Y, Y vi=wi, i=1,2,3
+             X J_f(vi)=J_sigma(wi) Y, Y vi=wi, i=1,2,3
         if dim(S) != 0: continue
         [X,Y] ← the unique solution
         if X or Y is singular: continue
