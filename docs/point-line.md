@@ -580,11 +580,22 @@ GoldCubeLagrangianTransport(P,Q):
     C ← LoQ o inverse(LoP)
     require fQ(B(x)) = C(fP(x)) for every quotient x
 
-    A_R ← inverse(transpose(C))  # dual action on the Lagrangian radical
-    construct the unique physical linear lift using the recovered
-        Lagrangian splittings and their linear fiber-offset maps
-        with hidden symmetric shear S=0
-    verify addition, all unary/binary entries, and every lifted generator
+    for each side Z in {P,Q}:
+        choose a physical linear splitting V_Z=R_Z ⊕ W_Z
+        choose a hidden symplectic splitting E_Z=L_Z ⊕ L_Z^*
+        express alpha_Z(u+s_Z(xi))=(P_Z*u+gamma_Z(xi), f_Z(xi))
+        solve over F_2 for linear M_Z and symmetric H_Z:
+            gamma_Z(xi)+M_Z*xi = H_Z*f_Z(xi) for every xi
+        if no solution: return NOT_APPLICABLE
+        replace the physical section by s'_Z(xi)=s_Z(xi)+P_Z^(-1)M_Z*xi
+        define N_Z(u+s'_Z(xi))=(Lo_Z^T*P_Z*u, Li_Z^(-1)*xi)
+
+    T ← N_Q^(-1)*N_P
+    source_generators ← N_P^(-1)*{g_alpha,g_F}*N_P
+    verify T preserves point-line addition and the full unary/binary tables
+    verify both source_generators preserve the source tables
+    if any verification fails: return NOT_APPLICABLE
+    return [T,source_generators]
 
     alpha ← a primitive element of F_(2^t)
     source quotient generators:
