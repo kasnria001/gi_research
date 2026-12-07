@@ -33,6 +33,16 @@ The minimal relation graph's $k=4$ Lagrangian test has 121 vertices and 420 colo
 
 Run `python3 experiments/pointline_sparse_basis.py` to compare the adaptive sparse-constraint basis search against exhaustive `GL(4,2)` enumeration on small nonrigid, rigid, fixed-span, complement-relation, nonuniform line-color, 6-regular cycle-cube, strongly-regular symplectic obstruction, observed-address transvections, partial and anonymous multi-component reduction, the pair-orbit/triple-dependence counterexample, faithful component-incidence transport, and Lagrangian-conjugate partial-extension examples. This is a reference test for the search subroutine, not a production graph-isomorphism implementation. The anonymous-component auxiliary structure, known-witness checker, and a bounded exact individualization-refinement solver are implemented in the reference script. The latter can enumerate all isomorphisms on small instances, but is not a scalable general GI backend. The separate `gi_research.bliss_backend` module now supplies an executable exact colored-graph transporter with source automorphism generators; its Bliss worst-case complexity is exponential.
 
+## Tight-bound finite verifier
+
+Run the finite checks for the explicit Lagrangian-fiber family, including the nontrivial isomorphic graph pair, recovered PointLine coordinate order, transvection directions, all 168 elements of GL(3,2), and the signature-budget threshold:
+
+~~~bash
+python3 experiments/verify_lagrangian_signature_family.py
+~~~
+
+These checks guard the finite constructions and implementation details; the asymptotic matching theorem is proved in docs/tight-worst-case-bound.md.
+
 ## Build the paper
 
 ~~~sh
