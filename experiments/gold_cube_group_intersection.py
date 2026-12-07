@@ -361,11 +361,14 @@ def verify_pointline_lift(t):
 def verify_polar_span(t):
     modulus = PRIMITIVE[t]
     q = 1 << t
-    values = {
-        beta(x, y, t, modulus)
-        for x in range(q)
-        for y in range(q)
-    }
+    # beta(1,z) ranges over H_0; beta(x,x*z) ranges over x^3 H_0.
+    # Choose x^3=2, so the two distinct hyperplanes span the full field.
+    cube_root = gf_pow(2, pow(3, -1, q - 1), t, modulus)
+    values = {beta(1, z, t, modulus) for z in range(q)}
+    values.update(
+        beta(cube_root, gf_mul(cube_root, z, t, modulus), t, modulus)
+        for z in range(q)
+    )
     assert rank_vectors(values, t) == t
 
 
