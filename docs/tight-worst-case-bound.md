@@ -87,9 +87,9 @@ All unary values and PointLine line colors are constant.
 
 Let \(P_t\) be the PointLine graph obtained from the standard binary point-line geometry on \(V\), with this private graph on the private mates. Let \(Q_t\) be a second copy with the private relation pulled back by the linear shear
 \[
-\rho(u,\xi)=(u+\xi,\xi),
+\rho(u,\xi)=(u+I\xi,\xi),
 \]
-where the dual bases identify the coordinates of \(U^*\) and \(U\). The map \(\rho\) is symplectic, linear, and fixes \(U\) pointwise. Define the target private relation by
+where I:U^*\to U sends the chosen dual basis to the corresponding basis of U. The map \(\rho\) is symplectic, linear, and fixes U pointwise. Define the target private relation by
 \[
 b_{Q_t}(\rho(q),\rho(r))=b_{P_t}(q,r).
 \]
@@ -100,13 +100,13 @@ The two inputs are distinct. If \(\rho\) were an automorphism of the private gra
 \pi\rho\pi^{-1}(u,\eta)
 =(u+\sigma^{-1}(\eta),\eta)
 \]
-would be an automorphism of the standard symplectic graph. Every automorphism of that graph is a linear symplectic map, whereas \(\sigma^{-1}\) is nonlinear. Hence \(P_t\ne Q_t\).
+would be an automorphism of the standard symplectic graph. Every automorphism of that graph is a linear symplectic map, whereas \(\sigma^{-1}\) is nonlinear: \(\sigma(x+y)+\sigma(x)+\sigma(y)=xy(x+y)\) is nonzero for suitable distinct nonzero x,y, and the inverse of a linear bijection would be linear. Hence \(P_t\ne Q_t\).
 
 
-The shear \(\rho\) is symplectic: in the chosen dual coordinates the pairing is the symmetric dot product, and
+The shear \(\rho\) is symplectic: in the chosen coordinates the bilinear form \((\xi,\eta)\mapsto\langle\xi,I\eta\rangle\) is the symmetric dot product, and
 \[
 \omega(\rho(u,\xi),\rho(v,\eta))
-=\langle\xi,v+\eta\rangle+\langle\eta,u+\xi\rangle
+=\langle\xi,v\rangle+\langle\xi,I\eta\rangle+\langle\eta,u\rangle+\langle\eta,I\xi\rangle
 =\omega((u,\xi),(v,\eta)),
 \]
 because the two cross terms cancel in characteristic two.
