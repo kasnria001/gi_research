@@ -1,6 +1,6 @@
 # 二元点线规约与剪切方程
 
-本步骤从实际邻接取回线、点、私有配点和二元加法。用真实单点约束限制可逆商的列，再使用一份共用的二元方程组求每枚商作用下的全部剪切。输入已由主流程分离连通分量。 [原点线伪代码](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/combined-gi-pseudocode.md#4-点线坐标与剩余群的组合) · [旧剪切实现](https://github.com/kasnria001/gi_research/blob/2433680ccbf757f05cb09bc4a0f017eab2a15799/point_line.py)
+本步骤从实际邻接取回线、点、私有配点和二元加法。tight-bound 分支使用活动的全 GL 线性映射精确兜底；匹配的最坏情况上下界见 [tight-worst-case-bound.md](tight-worst-case-bound.md)。输入已由主流程分离连通分量。 [原点线伪代码](https://github.com/kasnria001/gi_algorithm/blob/28951564b60baf7cd959b5adaa677084bdbaae3d/docs/combined-gi-pseudocode.md#4-点线坐标与剩余群的组合) · [旧剪切实现](https://github.com/kasnria001/gi_research/blob/2433680ccbf757f05cb09bc4a0f017eab2a15799/point_line.py)
 
 ## 从层和关联恢复坐标
 
