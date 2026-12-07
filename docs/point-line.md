@@ -103,25 +103,7 @@ SolvePointLine(P,Q,X,cX,Y,cY):
     if fast ≠ NOT_APPLICABLE:
         if fast is nonempty: add fast to result
         return result
-    faithful ← FaithfulPointLineTransport(P,Q)
-    if faithful ≠ NOT_APPLICABLE: return faithful
-    column_bound ← sum over pending of the products of the sizes of its column lists
-    J ← b! * b2!
-    if column_bound > J*J: return CellChain(X,cX,Y,cY,b,J)
-    for [L,R,a,lists] in pending:
-        t ← number of column lists
-        for each ordered list of quotient columns given by EnumerateColumns(lists):
-            D ← the linear map given by those columns
-            system ← ShearEquations(P,Q,L,R,a,D)
-            if inconsistent: continue
-            solution ← SolveBinary(system, a*t)
-            if solution is inconsistent: continue
-            [B0, kernel] ← solution
-            f0 ← VertexMap(VectorMap(L,R,a,B0,D),P,Q)
-            K ← [inverse(f0) ∘ VertexMap(VectorMap(L,R,a,B0 XOR h,D),P,Q)
-                 for each h in kernel]
-            add [f0,K] to result
-    return result
+    return EnumerateAllLinearPointLineTransports(P,Q)
 
 PairedBases(P,Q,pairs):
     L,R ← [0],[0]
@@ -592,9 +574,9 @@ C_{\rm res}\le\min(b,2^{k-s})^{k-s}.
 ]
 该入口不改变无证书输入的一般最坏上界。
 
-## PointLine 最小忠实关系辅助图
+## 可选实验后端：PointLine 最小忠实关系辅助图（不在 tight-bound 主流程中调用）
 
-粗辛分量 profile 只记录逐点/逐对轨道类型，不能保证同一全局映射同时实现全部记录；相关三元组秩反例见[历史 profile 说明](pointline-anonymous-transvection-components.md)。当前精确回退不再依赖 profile 或真辛换位，而是直接把 PointLine 的 unary、完整 binary 和物理向量加法编码成一张最小有色关系图。
+粗辛分量 profile 只记录逐点/逐对轨道类型，不能保证同一全局映射同时实现全部记录；相关三元组秩反例见[历史 profile 说明](pointline-anonymous-transvection-components.md)。这是一个精确的可选 GI 后端，用于实验和性能对比；tight-bound 主流程不调用它，以免无预算 Bliss 破坏可证明的最坏情况上界。当前主流程的活动精确兜底是后文的全 GL 线性映射枚举。
 
 对每个 \(q\in\mathbb F_2^k\) 建一个 ADDRESS 节点，颜色记录 unary 值及零标记。对每个无序非零点对 \(q<r\)，在 ADDRESS-\(q\) 和 ADDRESS-\(r\) 之间放一条带色边，颜色记录完整 binary 元组。再建一个加法记录点 \(D_{q,r}\)，用两条同色 ADD-ENDPOINT 边连接 \(q,r\)，用 ADD-SUM 边连接 \(q+r\)。这里的 \(q\) 是 PointLineCoordinates 从三点线结构恢复的物理向量坐标，因此第三端点就是物理坐标 XOR；不使用私有邻接矩阵的隐藏辛地址。
 
@@ -642,11 +624,11 @@ FaithfulPointLineTransport(P,Q):
 ~~~
 
 
-这个精确回退在专用辛终端、块签名和稀疏约束路径之后、旧列枚举之前调用。它覆盖无真辛换位方向的拉格朗日共轭族；是否采用 Bliss 或有理论准多项式界的 GI 后端，决定实际最坏时间。
+这个可选后端可以在专用辛终端、块签名和稀疏约束路径之后调用，但它不属于本分支的活动主流程。若无预算地启用 Bliss，下面的 tight-bound 定理不再适用。
 
-## 有确定性最坏界的线性映射兜底
+## 活动精确兜底：穷举全部线性映射
 
-Bliss 当前没有向本仓库暴露可证明的搜索节点预算。因此，若将其作为无界必经回退，完整算法的最坏界只能按指数级计费。一个不依赖 GI 后端的精确兜底是直接枚举所有可能的线性映射。PointLine 的三点线结构已经强制任一同构满足 \(f(q+r)=f(q)+f(r)\)，所以任何同构都由 \(k\) 个基向量的像唯一决定。
+本分支将下面的线性映射枚举作为活动精确兜底，不调用无预算 Bliss。PointLine 的三点线结构已经强制任一同构满足 f(q+r)=f(q)+f(r)，所以任何同构都由 k 个基向量的像唯一决定。PointLine 的三点线结构已经强制任一同构满足 \(f(q+r)=f(q)+f(r)\)，所以任何同构都由 \(k\) 个基向量的像唯一决定。
 
 ~~~text
 EnumerateAllLinearPointLineTransports(P,Q):
@@ -685,9 +667,9 @@ EnumerateAllLinearPointLineTransports(P,Q):
 T_{\rm GL}(N)=2^{k^2+O(1)}\operatorname{poly}(N)
 =n^{O(\log n)},
 \]
-因为 \(n=\Theta(N^2)\) 且 \(k=\Theta(\log n)\)。该兜底不需要 Bliss，也不需要 CellChain。它给完整 PointLine 伪代码提供了一个明确、可证明的准多项式最坏上界，但不排除更强的 \(n^{\Omega(\log\log n)}\) 下界。
+因为 \(n=\Theta(N^2)\) 且 \(k=\Theta(\log n)\)。该兜底不需要 Bliss，也不需要 CellChain。它给完整 PointLine 伪代码提供了明确的 n^{O(log n)} 最坏情况上界；本分支的匹配下界见 tight-worst-case-bound.md。
 
-**后端调度建议。** 若希望同时保留 Bliss 的实际速度和确定性上界，必须给 Bliss 增加可计数的搜索节点/细化步骤预算；预算耗尽时原子地丢弃其部分结果并调用 \(\texttt{EnumerateAllLinearPointLineTransports}\)。单纯依赖 wall-clock timeout 不构成机器无关的位复杂度证明。当前 python-igraph API 尚未在本仓库实现该节点预算，因此上述调度是下一项工程工作，而不是已经启用的行为。
+**后端调度说明。** Bliss 仅保留为可选实验后端，不在本分支的理论主流程中调用。若将来加入确定性节点预算，可在预算耗尽时原子回滚并转入线性映射枚举；只有这种带证明的预算调度才能保留上述最坏情况上界。
 
 ## 忠实关系图回退：可执行伪代码
 
