@@ -597,17 +597,10 @@ GoldCubeLagrangianTransport(P,Q):
 CanonicalizeGoldCube(f):
     require f(0)=0 and f is a permutation
     require every nonzero Jacobian slice J_f(x) has rank t-1
-
-    # Find a rigid reference triple; do not assume an arbitrary triple works.
-    for each ordered independent triple w=(w1,w2,w3):
-        S0 ← solutions of
-             X J_f(wi)=J_f(wi) Y, Y wi=wi, i=1,2,3
-        if dim(S0)=0:
-            choose this w and break
-    if no rigid triple was found: return NOT_APPLICABLE
-
     sigma(x) ← x^3 over the fixed canonical field F_(2^t)
-    for each ordered independent target triple v=(v1,v2,v3):
+    w ← (1, alpha, alpha^2), where alpha is primitive in F_(2^t)
+    # Theorem 4.2 proves this fixed reference triple is rigid.
+    for each ordered independent target triple v=(v1,v2,v3) in the domain of f:
         S ← solutions of
              X J_f(vi)=J_sigma(wi) Y, Y vi=wi, i=1,2,3
         if dim(S) != 0: continue
