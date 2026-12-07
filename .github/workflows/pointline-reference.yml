@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - pointline-subspace-signature
+      - pointline-tight-bound
   workflow_dispatch:
 
 jobs:
@@ -18,5 +19,7 @@ jobs:
         run: python -m pip install -r requirements-gi.txt
       - name: Run exhaustive PointLine reference checks
         run: python3 experiments/pointline_sparse_basis.py
+      - name: Verify the tight-bound Lagrangian family
+        run: python3 experiments/verify_lagrangian_signature_family.py
       - name: Run exact Bliss transport integration tests
         run: python3 experiments/test_bliss_backend.py
