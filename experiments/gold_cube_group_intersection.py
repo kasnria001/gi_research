@@ -56,10 +56,6 @@ def frobenius(a, i, t, modulus):
     return a
 
 
-def gold(x, t, modulus):
-    return gf_mul(x, x * x if False else gf_mul(x, x, t, modulus), t, modulus)
-
-
 def beta(x, y, t, modulus):
     x2 = gf_mul(x, x, t, modulus)
     y2 = gf_mul(y, y, t, modulus)
@@ -386,12 +382,40 @@ def verify_jacobian_systems(t):
                 dimensions.add(d)
         assert dimensions == {t}
 
-    # The three-probe identity system is rigid in tested odd dimensions.
+    # The three-probe identity system is rigid for the canonical primitive triple.
     triple = (1, alpha, gf_mul(alpha, alpha, t, modulus))
     assert rank_vectors(triple, t) == 3
     assert jacobian_system_dimension(
         t, modulus, [(w, w) for w in triple]
     ) == 0
+
+    if t == 5:
+        # Exhaust every ordered independent triple: all are rigid in dimension five.
+        checked = 0
+        for w1 in range(1, q):
+            for w2 in range(1, q):
+                for w3 in range(1, q):
+                    triple0 = (w1, w2, w3)
+                    if rank_vectors(triple0, t) != 3:
+                        continue
+                    assert jacobian_system_dimension(
+                        t, modulus, [(w, w) for w in triple0]
+                    ) == 0
+                    checked += 1
+        assert checked == 26040
+
+    if t == 9:
+        # A triple contained in the proper subfield F_8 is not rigid.
+        subfield_generator = 28
+        subfield_triple = (
+            1,
+            subfield_generator,
+            gf_mul(subfield_generator, subfield_generator, t, modulus),
+        )
+        assert rank_vectors(subfield_triple, t) == 3
+        assert jacobian_system_dimension(
+            t, modulus, [(w, w) for w in subfield_triple]
+        ) == 2
 
     # Every genuine semilinear equivalence gives the same nullity by change of variables.
     for a in range(1, q):
