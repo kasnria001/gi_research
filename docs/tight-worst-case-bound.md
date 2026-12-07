@@ -294,19 +294,18 @@ The degrees are
 \]
 For \(k\ge6\), these four degrees are distinct and the root is the unique maximum-degree vertex. The graph is connected and nonregular. Thus the outer component step sees one component, the regular-cloud recognizer rejects, and PointLineCoordinates succeeds: the distance layers from the root are exactly line, point, and private-mate layers. The same is true for the target because its private graph is only relabeled.
 
-The physical vertex numbering can force the recovered PointLine basis order. Number point vertices first in the order
-\[
-e_1,e_2,e_1+e_2,e_3,e_1+e_3,\ldots,e_k,e_1+e_k,
-\]
-then the remaining points. Number the first line vertices by
+The same physical vertex numbering is used in both graphs: give the root the first id, then line vertices, then point vertices, then private mates. Order the first line vertices by
 \[
 \langle e_1,e_2\rangle,\langle e_1,e_3\rangle,\ldots,\langle e_1,e_k\rangle,
 \]
-then the remaining lines. The deterministic layer scan first discovers the point list in the displayed order. The coordinate-recovery expansion therefore selects \(e_1,\ldots,e_k\) as its basis. In particular the first \(t\) basis vectors span \(U\), as required by the signature-search argument.
-
+then the remaining lines. Order the point vertices by
+\[
+e_1,e_2,e_1+e_2,e_3,e_1+e_3,\ldots,e_k,e_1+e_k,
+\]
+then the remaining points. When the layer scan visits line vertices and their point neighbors in physical-id order, it first discovers the point list in the displayed order. The coordinate-recovery expansion therefore selects \(e_1,\ldots,e_k\) as its basis. In particular the first \(t\) basis vectors span \(U\), as required by the signature-search argument.
 The outer Compare routine tries PointLineCoordinates immediately after the cloud test and returns SolvePointLine when both sides pass. Triangle-fiber, dominant-table, twin, and spectral reductions occur later and are not reached. Hence the lower-bound input is a genuine input pair for the complete Graph/Compare driver, not merely a synthetic PointLine table.
 
-For arbitrary sufficiently large \(n\), choose the largest admissible \(n_t\le n\) and add \(n-n_t\) isolated vertices to both graphs. The hard connected component is unique by its order, so component matching must compare it. Since consecutive admissible values of \(t\) differ by two, the ratios \(n_{t+2}/n_t\) are bounded; hence \(n_t=\Theta(n)\). The same lower bound follows for all sufficiently large orders.
+For arbitrary sufficiently large \(n\), choose the largest admissible \(n_t\le n\) and add \(n-n_t\) isolated vertices to both graphs. In MatchComponents, component types are keyed by order and parent-color multiplicities; the unique large component on the target side is compared against the source hard component's representative, so the recursive Compare call on the hard pair is unavoidable. Since consecutive admissible values of \(t\) differ by two, the ratios \(n_{t+2}/n_t\) are bounded; hence \(n_t=\Theta(n)\). The same lower bound follows for all sufficiently large orders.
 
 ## 9. Matching the bounds
 
