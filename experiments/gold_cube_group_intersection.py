@@ -425,6 +425,15 @@ def verify_jacobian_systems(t, exhaustive=False):
         if exhaustive:
             assert checked == 26040
 
+    if t in (7, 9, 11):
+        rng = random.Random(3000 + t)
+        for _ in range(128):
+            triple0 = tuple(rng.sample(range(1, q), 3))
+            if rank_vectors(triple0, t) == 3:
+                assert jacobian_system_dimension(
+                    t, modulus, [(w, w) for w in triple0]
+                ) == 0
+
     if t == 9:
         # A triple contained in the proper subfield F_8 is not rigid.
         subfield_generator = 28
