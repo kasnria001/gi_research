@@ -53,7 +53,7 @@ Run the finite checks:
 python3 experiments/gold_cube_group_intersection.py
 ~~~
 
-The three-probe rigidity condition used for deterministic polynomial-time coordinate recovery is still a proof obligation; finite tests are not a substitute for that lemma.
+The three-probe rigidity condition is now proved in docs/gold-cube-group-intersection.md by coefficient elimination in the linearized Jacobian system. The finite verifier remains a regression check, not the proof itself. The quotient canonicalizer is polynomial-time; connecting its output to the full PointLine physical lift remains separate work.
 
 ## Build the paper
 
