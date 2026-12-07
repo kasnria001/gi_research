@@ -98,7 +98,7 @@ Thus \(\rho\) is a PointLine isomorphism \(P_t\to Q_t\).
 The two inputs are distinct. If \(\rho\) were an automorphism of the private graph of \(P_t\), then
 \[
 \pi\rho\pi^{-1}(u,\eta)
-=(u+\sigma^{-1}(\eta),\eta)
+=(u+I\sigma^{-1}(\eta),\eta)
 \]
 would be an automorphism of the standard symplectic graph. Every automorphism of that graph is a linear symplectic map, whereas \(\sigma^{-1}\) is nonlinear: \(\sigma(x+y)+\sigma(x)+\sigma(y)=xy(x+y)\) is nonzero for suitable distinct nonzero x,y, and the inverse of a linear bijection would be linear. Hence \(P_t\ne Q_t\).
 
