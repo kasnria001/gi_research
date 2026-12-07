@@ -247,7 +247,7 @@ XJ_f(v_i)=J_\sigma(w_i)Y,\qquad Yv_i=w_i,
 - 每个系统只含 \(2t^2\) 个二元未知量，线性代数成本为 \(\operatorname{poly}(t)\)；
 - 最终完整函数核验每个候选 \(O(2^t\operatorname{poly}(t))\)。
 
-因此若“三探针刚性引理”对 Gold cube 成立，总成本为
+由于第 4.2 节已证明 Gold 三探针刚性，保守总成本为
 \[
 O(2^{4t}\operatorname{poly}(t)).
 \]
