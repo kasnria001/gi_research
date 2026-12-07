@@ -43,6 +43,18 @@ python3 experiments/verify_lagrangian_signature_family.py
 
 These checks guard the finite constructions and implementation details; the asymptotic matching theorem is proved in docs/tight-worst-case-bound.md.
 
+## Gold-cube group-intersection research
+
+The exact linear-equivalence group of \(x\mapsto x^3\) over odd-degree binary fields is classified as \(\Gamma L(1,2^t)\), of order \(t(2^t-1)\). The corresponding PointLine automorphism group and a Jacobian/EA-recovery route are documented in [Gold-cube group intersection](docs/gold-cube-group-intersection.md).
+
+Run the finite checks:
+
+~~~bash
+python3 experiments/gold_cube_group_intersection.py
+~~~
+
+The three-probe rigidity condition used for deterministic polynomial-time coordinate recovery is still a proof obligation; finite tests are not a substitute for that lemma.
+
 ## Build the paper
 
 ~~~sh
