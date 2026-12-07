@@ -1,3 +1,11 @@
+# Tight-bound branch note
+
+On branch pointline-tight-bound, the active PointLine driver does not call the unbudgeted Bliss backend. After the certified symplectic, signature, and sparse-constraint procedures, it calls the exhaustive linear-map transporter in docs/point-line.md. The exact worst-case bound for this specified Graph/Compare driver is
+\[
+W(n)=2^{\Theta((\log n)^2)}=n^{\Theta(\log n)}.
+\]
+The upper bound follows from the general inherited \(n^{O(\log n)}\) procedure and the \(2^{k^2+O(1)}\operatorname{poly}(n)\) GL(k,2) fallback, with \(k=\Theta(\log n)\). The matching lower bound is proved by the explicit Lagrangian-fiber family in [tight-worst-case-bound.md](tight-worst-case-bound.md). This theorem is specific to this branch and its active fallback. The Bliss sections below describe the optional Bliss-backed variant and must not be used to analyse the tight-bound branch.
+
 # 正确性、参数与复杂度
 
 ## 统一算法的正确性和界
