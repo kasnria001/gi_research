@@ -2,7 +2,7 @@
 """Independent finite checks for the Lagrangian-fiber PointLine lower-bound family.
 
 Uses only the Python standard library. The asymptotic arguments are in
-../docs/complete-loglog-lower-bound.md; these checks validate finite identities
+../docs/tight-worst-case-bound.md; these checks validate finite identities
 and the search-tree mechanism, not the asymptotic theorem by themselves.
 """
 
