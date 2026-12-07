@@ -6,6 +6,7 @@ Uses only the Python standard library. The asymptotic arguments are in
 and the search-tree mechanism, not the asymptotic theorem by themselves.
 """
 
+from collections import deque
 from itertools import permutations
 from math import ceil, log2
 
@@ -189,44 +190,123 @@ def shear_F(x, t):
 
 
 def test_top_level_graph_route(t=3):
-    """Check the finite PointLine wrapper reaches SolvePointLine first."""
+    """Build the physical pair and simulate the outer Graph/Compare route."""
     k = 2 * t
-    n = (1 << k) - 1
+    N = (1 << k) - 1
+    sigma = gf_cube_map(t)
+
     lines = set()
-    for q in range(1, n + 1):
-        for r in range(q + 1, n + 1):
+    for q in range(1, N + 1):
+        for r in range(q + 1, N + 1):
             lines.add(tuple(sorted((q, r, q ^ r))))
-    expected_lines = n * (n - 1) // 6
+    expected_lines = N * (N - 1) // 6
     assert len(lines) == expected_lines
 
-    # The first lines force the recovered basis order e1,e2,...,ek.
+    # The first line vertices expose e1,e2,e1+e2, then e3,e1+e3, etc.
     special = [tuple(sorted((1, 2, 3)))]
     for i in range(2, k):
         e = 1 << i
         special.append(tuple(sorted((1, e, 1 ^ e))))
-    assert all(line in lines for line in special)
+    line_order = special + sorted(lines - set(special))
+
     point_order = [1, 2, 3]
     for i in range(2, k):
         e = 1 << i
         point_order.extend((e, 1 ^ e))
-    seen = set(point_order)
-    point_order.extend(q for q in range(1, n + 1) if q not in seen)
-    point_rank = {q: i for i, q in enumerate(point_order)}
-    line_order = special + sorted(lines - set(special))
+    seen_points = set(point_order)
+    point_order.extend(q for q in range(1, N + 1) if q not in seen_points)
+    assert len(point_order) == N and len(set(point_order)) == N
 
-    discovered = []
-    seen_points = set()
-    for line in line_order:
-        for q in sorted(line, key=point_rank.__getitem__):
-            if q not in seen_points:
-                seen_points.add(q)
-                discovered.append(q)
-    assert discovered[:2 * k - 1] == point_order[:2 * k - 1]
+    root = 0
+    line_base = 1
+    point_base = 1 + expected_lines
+    private_base = point_base + N
+    order = 1 + expected_lines + 2 * N
+    point_id = {q: point_base + i for i, q in enumerate(point_order)}
+    private_id = {q: private_base + i for i, q in enumerate(point_order)}
+    line_id = {line: line_base + i for i, line in enumerate(line_order)}
 
-    # Reproduce PointLineCoordinates' indexing expansion.
+    def build_graph(target=False):
+        adjacency = [set() for _ in range(order)]
+
+        def add_edge(u, v):
+            adjacency[u].add(v)
+            adjacency[v].add(u)
+
+        for line in line_order:
+            lv = line_id[line]
+            add_edge(root, lv)
+            for q in line:
+                add_edge(lv, point_id[q])
+
+        for q in range(1, N + 1):
+            add_edge(point_id[q], private_id[q])
+
+        for q in range(1, N + 1):
+            for r in range(q + 1, N + 1):
+                if target:
+                    edge = symplectic(
+                        pi(shear_F(q, t), sigma, t),
+                        pi(shear_F(r, t), sigma, t), t
+                    )
+                else:
+                    edge = symplectic(
+                        pi(q, sigma, t), pi(r, sigma, t), t
+                    )
+                if edge:
+                    add_edge(private_id[q], private_id[r])
+        return adjacency
+
+    source = build_graph(False)
+    target = build_graph(True)
+    assert source != target
+
+    degrees = [len(row) for row in source]
+    assert degrees[root] == expected_lines
+    assert all(degrees[line_id[line]] == 4 for line in line_order)
+    assert all(degrees[point_id[q]] == 1 << (k - 1)
+               for q in range(1, N + 1))
+    assert all(degrees[private_id[q]] == (1 << (k - 1)) + 1
+               for q in range(1, N + 1))
+    assert len(set(degrees)) == 4
+    assert degrees[root] == max(degrees)
+
+    reached = {root}
+    queue = deque([root])
+    while queue:
+        u = queue.popleft()
+        for v in source[u]:
+            if v not in reached:
+                reached.add(v)
+                queue.append(v)
+    assert len(reached) == order
+
+    # Simulate the deterministic ascending-vertex layer scan.
+    reached = {root}
+    layer = [root]
+    layers = []
+    while layer:
+        following = []
+        for u in layer:
+            for v in sorted(source[u]):
+                if v not in reached:
+                    reached.add(v)
+                    following.append(v)
+        layers.append(following)
+        layer = following
+    assert len(layers) == 4 and not layers[-1]
+    assert [len(layers[i]) for i in range(3)] == [
+        expected_lines, N, N
+    ]
+    discovered_points = [
+        next(q for q in point_order if point_id[q] == v)
+        for v in layers[1]
+    ]
+    assert discovered_points[:2 * k - 1] == point_order[:2 * k - 1]
+
     indexing = [0]
     indexed = {0}
-    for q in discovered:
+    for q in discovered_points:
         if q in indexed:
             continue
         old = list(indexing)
@@ -235,21 +315,39 @@ def test_top_level_graph_route(t=3):
         assert not (set(added) & indexed)
         indexing.extend(added)
         indexed.update(added)
-    assert len(indexing) == 1 << k
     assert indexing == list(range(1 << k))
 
-    line_degree = 4
-    point_degree = (n - 1) // 2 + 1
-    private_degree = (1 << (k - 1)) + 1
-    root_degree = expected_lines
-    assert len({line_degree, point_degree, private_degree, root_degree}) == 4
-    assert root_degree > private_degree
-    assert private_degree > point_degree > line_degree
-    # Root-line-point-private-mate incidence makes the graph connected.
-    assert all(shear_F(u, t) == u for u in range(1 << t))
-    print(f"k={k}: PointLine graph has {1+expected_lines+2*n} vertices; "
-          "connected, nonregular, unique maximum-degree root; coordinate order PASS")
+    # The shear is a genuine PointLine isomorphism between distinct inputs.
+    vertex_map = {root: root}
+    for q in range(1, N + 1):
+        vertex_map[point_id[q]] = point_id[shear_F(q, t)]
+        vertex_map[private_id[q]] = private_id[shear_F(q, t)]
+    for line in line_order:
+        image = tuple(sorted(shear_F(q, t) for q in line))
+        vertex_map[line_id[line]] = line_id[image]
+    assert len(set(vertex_map.values())) == order
+    for u in range(order):
+        assert {vertex_map[v] for v in source[u]} == target[vertex_map[u]]
 
+    # The private relation is strongly regular with lambda=mu=2^(k-2).
+    private = [[0] * (N + 1) for _ in range(N + 1)]
+    for q in range(1, N + 1):
+        for r in range(q + 1, N + 1):
+            private[q][r] = private[r][q] = symplectic(
+                pi(q, sigma, t), pi(r, sigma, t), t
+            )
+    for x in range(1, N + 1):
+        for y in range(x + 1, N + 1):
+            common = sum(
+                private[x][z] and private[y][z]
+                for z in range(1, N + 1)
+            )
+            assert common == 1 << (k - 2)
+
+    print(f"k={k}: physical PointLine pair has {order} vertices; "
+          "connected/nonregular/unique-root checks PASS")
+    print("  Graph/Compare layers and recovered basis order PASS")
+    print("  non-identical rho-isomorphic pair and strongly regular private graph PASS")
 
 def test_all_gl3_block_signatures(sigma):
     t = 3
