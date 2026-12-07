@@ -189,13 +189,7 @@ Thus \(\psi_A\) maps each affine block \(d+W\) bijectively to \(\psi_A(d)+A(W)\)
 
 The unary table is constant, so no vector is pinned initially. The special single-edge and spanning-cycle cases do not apply: the private symplectic graph has degree \(2^{k-1}>2\). Thus the initial case list contains only the empty prescribed-pair set, and PairedBases starts with \(a=0\). Its increasing-mask basis order is \(e_1,\ldots,e_k\).
 
-At \(a=0\), the preliminary shortcut tests whether every elementary generator of the full \(GL(k,2)\) preserves the source table. This cannot happen: the automorphism group of the private graph is conjugate to \(\operatorname{Sp}(2t,2)\), while
-\[
-|GL(2t,2)|=2^{4t^2+O(1)}
-\quad\text{and}\quad
-|\operatorname{Sp}(2t,2)|=2^{2t^2+t+O(1)}.
-\]
-Thus the full GL group is not contained in the private graph automorphism group, and at least one elementary generator fails the table check. The shortcut does not return. Since unary values are constant, every ColumnLists entry contains all \(N\) nonzero target vectors, so exactly one pending case is appended. Choose \(U=\langle e_1,\ldots,e_t\rangle$.
+This tight-bound branch deliberately omits the earlier all-GL-generators-preserve-table shortcut. For each prescribed case it constructs PairedBases and ColumnLists directly, then appends the case to pending whenever no column list is empty. Here \(a=0\), and the unary table is constant, so every ColumnLists entry contains all \(N\) nonzero target vectors. Exactly one pending case is therefore appended. Choose \(U=\langle e_1,\ldots,e_t\rangle\).
 
 At depth \(j<t\), suppose the current partial map is \(f:W_j\to W'_j\), where
 \[
