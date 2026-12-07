@@ -218,26 +218,26 @@ XJ_G(v_i)=J_F(w_i)Y,\qquad Yv_i=w_i.
 \]
 正确候选的零维性有一个直接的线性代数解释。设真实等价为
 \[
-\sigma(x)=A f(Bx),\qquad Bv_i=w_i.
+f=A_0\circ\sigma\circ B_0,\qquad B_0v_i=w_i.
 \]
 对二次函数求极化得
 \[
-J_\sigma(v_i)=A J_f(w_i)B.
+J_f(v_i)=A_0J_\sigma(w_i)B_0.
 \]
-若 \((X,Y)\) 解目标猜测系统
+若 \((X,Y)\) 解正确方向的目标猜测系统
 \[
-XJ_\sigma(v_i)=J_f(w_i)Y,\qquad Yv_i=w_i,
+XJ_f(v_i)=J_\sigma(w_i)Y,\qquad Yv_i=w_i,
 \]
 则
 \[
-(XA)J_f(w_i)=J_f(w_i)(YB^{-1}),\qquad
-(YB^{-1})w_i=w_i.
+(XA_0)J_\sigma(w_i)=J_\sigma(w_i)(YB_0^{-1}),\qquad
+(YB_0^{-1})w_i=w_i.
 \]
 所以映射
 \[
-(X,Y)\longmapsto(XA,YB^{-1})
+(X,Y)\longmapsto(XA_0,YB_0^{-1})
 \]
-是目标猜测解空间到源恒等猜测解空间的线性双射。两者维数完全相同；若源三元组刚性，正确目标三元组也必为零维且唯一。
+是目标猜测解空间到标准 Gold 恒等猜测解空间的线性双射。两者维数完全相同；若标准 Gold 三元组刚性，正确目标三元组也必为零维且唯一。
 
 对真正的线性等价，正确的 \(v_i\) 会使解空间与恒等猜测系统线性同构，因此也是零维；该唯一解若可逆，再做完整 truth-table 核验即可。
 
