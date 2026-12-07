@@ -261,6 +261,8 @@ f=L_o\circ\sigma\circ L_i^{-1},
 运行：
 ~~~bash
 python3 experiments/gold_cube_group_intersection.py
+# optional exhaustive dimension-five three-probe check
+python3 experiments/gold_cube_group_intersection.py --exhaustive
 ~~~
 
 脚本检查：
@@ -271,4 +273,4 @@ python3 experiments/gold_cube_group_intersection.py
 - PointLine lift 的两个生成元、完整小规模群阶和关系保持；
 - Jacobian 两探针/三探针系统的有限维数实验。
 
-这些测试验证有限实例，不替代第 4.2 节尚待完成的渐近刚性证明。
+默认 CI 对维数五抽样验证；`--exhaustive` 会穷举全部 26,040 个有序独立三元组。t=9 的真子域反例也被显式测试。所有这些有限测试都不替代第 4.2 节尚待完成的渐近刚性证明。
