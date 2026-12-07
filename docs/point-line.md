@@ -615,8 +615,8 @@ CanonicalizeGoldCube(f):
         if X or Y is singular: continue
         derive the remaining EA correction C0,a
         require C0=0 and a=0
-        require sigma(x)=X^(-1) f(Y*x) for every x
-        return [Li=Y, Lo=X]
+        require sigma(x)=X*f(Y^(-1)*x) for every x
+        return [Li=Y^(-1), Lo=X^(-1)]
     return NOT_APPLICABLE
 ~~~
 
