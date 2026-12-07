@@ -615,10 +615,10 @@ CanonicalizeGoldCube(f):
 
 **安全性。** 本原型只在完整 truth table、加法及所有生成元都逐项核验通过后返回。若没有 rigid triple 或没有找到候选，它返回 NOT_APPLICABLE，主流程继续走原精确兜底，因此不会因启发式失败而漏解。
 
-**复杂度。** 令 \\(q=2^t\\)。源刚性三元组搜索与目标三元组搜索各至多 (O(q^3)) 次；每次只解 (2t^2) 个二元未知量的线性系统。第 4.2 节已证明正确候选的系统零维。即使对每个零维候选都做一次完整 (O(q)) 函数核验，总费用也不超过 (O(q^4\operatorname{poly}(t)))。原 PointLine 图阶 (n=\Theta(q^4))，故商函数恢复为 (O(n\operatorname{polylog}n))。
-**刚性定理。** 第 4.2 节已证明标准三元组 \\((1,\\alpha,\\alpha^2)\\) 对所有奇数 (t\ge5) 都是刚性的；第 4.3 节证明线性重标号保持解空间维数。因此源三元组枚举必能找到一个刚性三元组。(t=9) 中落在真子域 \\(\\mathbb F_8\\) 的某些三元组仍可能不刚性，所以不能把任意前三个基向量直接当作刚性三元组。
+**复杂度。** 令 \(q=2^t\)。固定参考三元组后，只需枚举至多 \(O(q^3)\) 个目标三元组；每个只解一个含 \(2t^2\) 个二元未知量的线性系统。正确候选的系统零维。即使对每个零维候选都做一次完整 \(O(q)\) 函数核验，总费用也不超过 \(O(q^4\operatorname{poly}(t))\)。原 PointLine 图阶 \(n=\Theta(q^4)\)，故商函数恢复为 \(O(n\operatorname{polylog}n)\)。
+**刚性定理。** 第 4.2 节已证明标准三元组 \((1,\alpha,\alpha^2)\) 对所有奇数 \(t\ge5\) 都是刚性的；第 4.3 节证明正确目标三元组的解空间维数与该标准系统相同。因此可固定标准参考三元组，不需要搜索源侧参考三元组。\(t=9\) 中落在真子域 \(\mathbb F_8\) 的其他三元组仍可能不刚性，但不影响使用固定本原元三元组。
 
-详细分类、有限验证及证明缺口见 [Gold-cube group intersection](gold-cube-group-intersection.md)。**范围限制。** quotient canonicalization 的刚性证明已经完成，但本节的完整 PointLine 物理 lift（从 quotient 等价恢复 (A)、纤维偏移与对称剪切，并在完整物理表上返回全部生成元）仍是研究伪代码，尚未接入活动主流程。因此目前只能宣称 Gold-cube quotient 恢复有多项式时间算法，不能宣称整个 PointLine/GI 主流程已因此获得多项式最坏上界。
+详细分类、有限验证及刚性证明见 [Gold-cube group intersection](gold-cube-group-intersection.md)。**范围限制。** quotient canonicalization 的刚性证明已经完成，但本节的完整 PointLine 物理 lift（从 quotient 等价恢复 A、纤维偏移与对称剪切，并在完整物理表上返回全部生成元）仍是研究伪代码，尚未接入活动主流程。因此目前只能宣称 Gold-cube quotient 恢复有多项式时间算法，不能宣称整个 PointLine/GI 主流程已因此获得多项式最坏上界。
 
 ## 二次 Lagrangian 纤维群交终端
 
