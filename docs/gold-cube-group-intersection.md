@@ -356,7 +356,111 @@ J_f(\widetilde w_i)=A_0J_\sigma(w_i)B_0
 所以 CanonicalizeGoldCube 可以枚举所有有序独立源三元组，找到第一个零维系统；该搜索至多 \(O(q^3)\) 次。固定该刚性三元组后，再枚举目标三元组并解 EA-recovery 线性系统。正确目标三元组的解空间也必为零维，因此无需对指数大的解空间做回溯。
 
 
-## 5. 复杂度影响
+## 5. 从 quotient canonicalization 提升到完整 PointLine transporter
+
+本节补上从 quotient 函数恢复到物理 PointLine 坐标的 lift。它说明 Gold-cube 专用终端不仅能分类隐藏群交，还能在完整 PointLine 结构上构造 transporter 和源自同构群生成元。
+
+### 5.1 物理坐标中的分解
+
+设 \(\alpha:V\to E\) 是从物理 PointLine 地址到隐藏辛空间的地址双射，且
+\[
+b(x,y)=\omega(\alpha(x),\alpha(y)).
+\]
+计算加法根 \(R\)，并取物理线性分解
+\[
+V=R\oplus W.
+\]
+令 \(L=\alpha(R)\)，它是隐藏辛空间中的 Lagrangian。取任意 Lagrangian 补空间 \(L'\)，并选取互为对偶的基，将
+\[
+E=L\oplus L'\cong K\oplus K^*
+\]
+写成标准辛坐标。
+
+因为 \(R\) 是加法根，\(\alpha|_R\) 是线性同构。记其矩阵为 \(P:R\to K\)。对每个商向量 \(\xi\in V/R\)，选取线性 section \(s(\xi)\in W\)，并分解
+\[
+\alpha(s(\xi))=(\gamma(\xi),f(\xi)).
+\]
+于是对所有 \(u\in R\)，
+\[
+\alpha(u+s(\xi))=(Pu+\gamma(\xi),f(\xi)). \tag{PL1}
+\]
+函数 \(f:V/R\to K^*\) 是置换：若两个商向量有相同的第二坐标，则它们的地址相差一个 \(L=\alpha(R)\) 元素，由 \(\alpha\) 的单射性可知两个商向量相同。
+
+### 5.2 线性纤维偏移方程
+
+在结构化 Gold-cube 输入中，存在一个线性映射 \(M:V/R\to K\) 和一个对称线性映射 \(H:K^*\to K\)，使
+\[
+\boxed{\gamma(\xi)+M\xi=Hf(\xi)\quad\forall\xi\in V/R.} \tag{PL2}
+\]
+这是关于 \(M,H\) 的二元线性方程组；要求 \(H\) 对称也是线性约束。未知数数量为 \(t^2+t(t+1)/2\)，方程数量为 \(t2^t\)，故可在 \(\operatorname{poly}(2^t,t)\) 时间内精确求解。若不存在解，终端安全返回 NOT_APPLICABLE。
+
+为何结构化输入必有解？在标准模型中，任意隐藏辛变换将 Lagrangian 映到 Lagrangian，其相对任意选定补空间的差恰是一个对称 shear \(H\)；物理线性坐标变换的跨块则贡献一个线性项 \(M\xi\)。因此 (PL2) 正好吸收所有隐藏对称 shear 和物理跨块偏移。
+
+用 \(P^{-1}M\) 修改物理 section：
+\[
+s'(\xi)=s(\xi)+P^{-1}M\xi.
+\]
+由 (PL1)–(PL2)，
+\[
+\alpha(u+s'(\xi))=(Pu+Hf(\xi),f(\xi)).
+\]
+定义隐藏对称辛 shear
+\[
+\theta_H(u,\eta)=(u+H\eta,\eta).
+\]
+因为 \(H\) 对称，\(\theta_H\) 保持标准辛形式；并且在特征二下 \(\theta_H^{-1}=\theta_H\)。因此
+\[
+\theta_H^{-1}\alpha(u+s'(\xi))=(Pu,f(\xi)). \tag{PL3}
+\]
+
+### 5.3 构造标准化线性映射
+
+由 quotient canonicalizer 得到可逆线性映射 \(L_i,L_o\)，满足
+\[
+f=L_o\circ\sigma\circ L_i^{-1}.
+\]
+定义
+\[
+\varphi_{L_o}(u,\eta)=(L_o^{-\mathsf T}u,L_o\eta),
+\]
+它是标准辛空间上的线性辛变换。再定义物理线性映射
+\[
+\boxed{
+N(u+s'(\xi))=
+\bigl(L_o^{\mathsf T}Pu,\ L_i^{-1}\xi\bigr).
+} \tag{PL4}
+\]
+直接代入可得
+\[
+\varphi_{L_o}\pi N(u+s'(\xi))=(Pu,f(\xi))
+=\theta_H^{-1}\alpha(u+s'(\xi)).
+\]
+所以
+\[
+\alpha=\theta_H\circ\varphi_{L_o}\circ\pi\circ N.
+\]
+前两个因子都是辛线性变换，故它们不改变私有辛关系。于是 \(N\) 是从当前 PointLine 输入到标准 Gold-cube PointLine 模型的完整线性同构。
+
+### 5.4 transporter 与完整自同构群
+
+对源、目标两侧分别执行上述过程，得到 \(N_P,N_Q\)。两侧都标准化到同一个 \(\pi(u,\xi)=(u,\xi^3)\)，因此跨图 transporter 可取
+\[
+\boxed{T=N_Q^{-1}N_P.}
+\]
+对源标准模型，完整自同构群由
+\[
+g_\alpha(u,\xi)=(\alpha^{-3}u,\alpha\xi),\qquad
+g_F(u,\xi)=(u^2,\xi^2)
+\]
+生成。故源物理 PointLine 的完整生成元为
+\[
+N_P^{-1}g_\alpha N_P,\qquad N_P^{-1}g_FN_P.
+\]
+终端最后逐项验证 \(T\) 保持三点线加法和完整 unary/binary 表，并验证两个生成元保持源表。任何验证失败都返回 NOT_APPLICABLE，而不返回不完整结果。
+
+这就完成了 Gold-cube 结构族的 PointLine 级精确 lift：不只恢复 quotient 群交，而是输出一个完整 transporter 和整个源自同构群的两个生成元。
+
+## 6. 复杂度影响
 
 一旦 quotient EA-recovery 恢复出线性等价
 \[
@@ -368,7 +472,7 @@ f=L_o\circ\sigma\circ L_i^{-1},
 
 这会**规避当前全 GL 枚举下界族**，但不会自动证明任意 GI 输入有多项式时间算法；其他 quotient APN 函数及非 Gold 群交仍需单独处理。
 
-## 6. 有限验证
+## 7. 有限验证
 
 运行：
 ~~~bash
