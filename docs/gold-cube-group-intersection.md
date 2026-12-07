@@ -188,12 +188,8 @@ J_G(x)=A_0J_F(B_0x)B_0.
 \]
 因此，若猜中 \(B_0v_i=w_i\)，未知矩阵 \(X=A_0^{-1}\)、\(Y=B_0\) 必须满足线性系统
 \[
-XJ_G(v_i)=J_F(w_i),\qquad
+XJ_G(v_i)=J_F(w_i)Y,\qquad
 Yv_i=w_i.
-\]
-更精确地，第一式应按矩阵乘法写为
-\[
-XJ_G(v_i)=J_F(w_i)Y.
 \]
 系统对矩阵条目是二元线性的；求出解空间后，检查 \(X,Y\) 可逆，并对完整 truth table 验证 EA-equivalence。
 
