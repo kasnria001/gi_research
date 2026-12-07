@@ -5,6 +5,7 @@ on:
     branches:
       - pointline-subspace-signature
       - pointline-tight-bound
+      - pointline-stabilizer-chain
   workflow_dispatch:
 
 jobs:
@@ -21,5 +22,7 @@ jobs:
         run: python3 experiments/pointline_sparse_basis.py
       - name: Verify the tight-bound Lagrangian family
         run: python3 experiments/verify_lagrangian_signature_family.py
+      - name: Verify the quadratic Lagrangian stabilizer-chain prototype
+        run: python3 experiments/lagrangian_stabilizer_chain.py
       - name: Run exact Bliss transport integration tests
         run: python3 experiments/test_bliss_backend.py
