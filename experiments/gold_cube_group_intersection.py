@@ -372,6 +372,42 @@ def verify_polar_span(t):
     assert rank_vectors(values, t) == t
 
 
+def gold_three_probe_recurrence_nullity(t):
+    """Nullity of the two reduced linearized polynomials L1,L2 in (G6)."""
+    modulus = PRIMITIVE[t]
+    q = 1 << t
+    alpha = 2
+    alpha2 = gf_mul(alpha, alpha, t, modulus)
+    alpha4 = gf_mul(alpha2, alpha2, t, modulus)
+
+    mu = {2: 1}
+    for j in range(3, t - 1):
+        a = frobenius(alpha, j - 1, t, modulus)
+        a2 = gf_mul(a, a, t, modulus)
+        a4 = gf_mul(a2, a2, t, modulus)
+        numerator = gf_mul(a ^ alpha, a4 ^ alpha, t, modulus)
+        denominator = gf_mul(a ^ alpha2, a4 ^ alpha2, t, modulus)
+        lam = gf_mul(numerator, gf_inv(denominator, t, modulus),
+                     t, modulus)
+        mu[j] = gf_mul(lam, gf_mul(mu[j - 1], mu[j - 1], t, modulus),
+                       t, modulus)
+
+    def evaluate(c0):
+        l1 = l2 = 0
+        for j in range(2, t - 1):
+            cpower = frobenius(c0, j - 2, t, modulus)
+            alpha_2j = frobenius(alpha, j, t, modulus)
+            alpha_2jp1 = frobenius(alpha, j + 1, t, modulus)
+            coeff1 = gf_mul(mu[j], alpha_2j ^ alpha, t, modulus)
+            coeff2 = gf_mul(mu[j], alpha_2jp1 ^ alpha2, t, modulus)
+            l1 ^= gf_mul(coeff1, cpower, t, modulus)
+            l2 ^= gf_mul(coeff2, cpower, t, modulus)
+        return l1 | (l2 << t)
+
+    columns = [evaluate(1 << i) for i in range(t)]
+    return t - rank_vectors(columns, 2 * t)
+
+
 def verify_jacobian_systems(t, exhaustive=False):
     modulus = PRIMITIVE[t]
     q = 1 << t
@@ -479,6 +515,10 @@ def main():
         order = verify_gold_linear_equivalence_group(t)
         verify_polar_span(t)
         d2, _ = verify_jacobian_systems(t, exhaustive=args.exhaustive)
+        if t >= 5:
+            reduced_nullity = gold_three_probe_recurrence_nullity(t)
+            assert reduced_nullity == 0
+            print(f"  reduced (G6) common-kernel nullity={reduced_nullity}")
         print(f"t={t}: Gold EL group order={order}; s=2 nullity={d2}; s=3 rigid probes PASS")
 
     gl3 = exhaustive_gl3_check()
