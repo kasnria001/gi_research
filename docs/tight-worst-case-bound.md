@@ -311,6 +311,16 @@ Combining the upper and lower bounds gives
 
 The theorem applies to the deterministic PointLine-GL branch in this repository branch, with the unbudgeted Bliss call disabled. It does not apply to the separate Bliss-backed variant, whose generic upper bound is \(2^{O(n\log n)}\) and for which this matching lower bound has not been established.
 
+### Gold-cube subfamily: group known, recovery still open
+
+For the explicit Gold-cube choice \(\sigma(\xi)=\xi^3\), the exact intersection
+\[
+GL(t,2)\cap\sigma^{-1}GL(t,2)\sigma
+\]
+is now classified as \(\Gamma L(1,2^t)\), of order \(t(2^t-1)\), with two generators. The corresponding full PointLine automorphism group is also known explicitly; see [gold-cube-group-intersection.md](gold-cube-group-intersection.md).
+
+This does **not** invalidate the lower bound for the exhaustive-GL algorithm: that implementation still enumerates every ordered basis before it can discover the small group. It does identify a concrete way to beat the lower-bound family. The remaining step is to prove and implement the coordinate-free Jacobian rigid-probe recovery described in the Gold-cube note. Until its three-probe rigidity lemma is proved, it is a safe research prototype, not a complete polynomial-time terminal.
+
 ## 10. Optimization consequence
 
 The tight bound is caused by a deliberate exhaustive \(GL(k,2)\) fallback. It is not a lower bound on the PointLine isomorphism problem. A better algorithm can and should try to beat it.
