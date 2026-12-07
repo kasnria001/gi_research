@@ -234,6 +234,37 @@ O(2^{4t}\operatorname{poly}(t)).
 \]
 而原 PointLine 图阶 \(n=\Theta(2^{4t})\)，这将是 \(O(n\operatorname{polylog}n)\) 的确定性多项式时间识别器。
 
+### 4.2.1 刚性引理的显式代数形式
+
+在规范域坐标中取本原元 \(\alpha\)，参考三元组为
+\[
+w_1=1,\qquad w_2=\alpha,\qquad w_3=\alpha^2.
+\]
+把两个未知二元线性映射写成线性化多项式
+\[
+X(z)=\sum_{j=0}^{t-1}x_jz^{2^j},\qquad
+Y(z)=\sum_{j=0}^{t-1}y_jz^{2^j},
+\]
+下标模 \(t\)。由于
+\[
+J_\sigma(w)(z)=w^2z+wz^2,
+\]
+矩阵方程 \(XJ_\sigma(w)=J_\sigma(w)Y\) 等价于对每个 \(j\)
+\[
+x_jw^{2^{j+1}}+x_{j-1}w^{2^{j-1}}
+=w^2y_j+w y_{j-1}^2. \tag{G1}
+\]
+而 pin 方程 \(Yw=w\) 等价于
+\[
+\sum_{j=0}^{t-1}y_jw^{2^j}=w. \tag{G2}
+\]
+所以刚性引理精确等价于：对 \(w=1,\alpha,\alpha^2\)，循环系统 (G1)–(G2) 的唯一解是
+\[
+x_0=y_0=1,\qquad
+x_j=y_j=0\quad(j\ne0).
+\]
+这是下一步应当完成的纯有限域代数证明；它不再涉及 GI 或图规约。
+
 ### 4.2 尚未完成的证明义务
 
 目前有限验证显示：
