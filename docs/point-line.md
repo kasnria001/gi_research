@@ -78,17 +78,14 @@ SolvePointLine(P,Q,X,cX,Y,cY):
         if a list is empty: continue
         append [L,R,a,lists] to pending
     symplectic ← FullSymplecticTransvectionTransport(P,Q,X,Y,pending)
-    if symplectic ≠ NOT_APPLICABLE:
-            return symplectic
+    if symplectic ≠ NOT_APPLICABLE: return symplectic
     signature ← CosetBlockSignatureTransport(P,Q,pending)
     if signature ≠ NOT_APPLICABLE: return signature
     b,b2 ← largest and second largest sizes of the physical color classes
     fast ← SparseConstraintBasisTransport(P,Q,X,pending)
     if fast ≠ NOT_APPLICABLE: return fast
     fast ← SparseRelationSmallIndexTransport(P,Q,X,cX,Y,cY,b,b2,pending,cases)
-    if fast ≠ NOT_APPLICABLE:
-        if fast is nonempty: add fast to result
-        return result
+    if fast ≠ NOT_APPLICABLE: return fast
     return EnumerateAllLinearPointLineTransports(P,Q)
 
 PairedBases(P,Q,pairs):
