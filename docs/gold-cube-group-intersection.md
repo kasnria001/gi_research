@@ -241,17 +241,11 @@ XJ_f(v_i)=J_\sigma(w_i)Y,\qquad Yv_i=w_i,
 
 对真正的线性等价，正确的 \(v_i\) 会使解空间与恒等猜测系统线性同构，因此也是零维；该唯一解若可逆，再做完整 truth-table 核验即可。
 
-这条路线有一个很好的复杂度潜力：
-- 找 rigid probe triple：至多 \(O(2^{3t})\) 个三元组；
-- 恢复等价：至多 \(O(2^{3t})\) 个目标三元组；
-- 每个系统只含 \(2t^2\) 个二元未知量，线性代数成本为 \(\operatorname{poly}(t)\)；
-- 最终完整函数核验每个候选 \(O(2^t\operatorname{poly}(t))\)。
-
-由于第 4.2 节已证明 Gold 三探针刚性，保守总成本为
+刚性定理使算法不需要搜索源参考三元组：直接固定规范域中的 \(w=(1,\alpha,\alpha^2)\)，只枚举目标侧独立三元组 \(v\)，至多 \(O(2^{3t})\) 个。每个候选只解一个含 \(2t^2\) 个二元未知量的线性系统，正确候选的解空间必为零维。即使对每个零维候选都做一次 \(O(2^t\operatorname{poly}(t))\) 的完整函数核验，总费用也不超过
 \[
 O(2^{4t}\operatorname{poly}(t)).
 \]
-而原 PointLine 图阶 \(n=\Theta(2^{4t})\)，这将是 \(O(n\operatorname{polylog}n)\) 的确定性多项式时间识别器。
+而原 PointLine 图阶 \(n=\Theta(2^{4t})\)，因此 quotient canonicalization 是 \(O(n\operatorname{polylog}n)\) 的确定性多项式时间算法。
 
 ### 4.2 三探针刚性定理：完整证明
 
