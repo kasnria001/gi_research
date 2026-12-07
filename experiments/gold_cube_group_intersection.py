@@ -8,6 +8,7 @@ Jacobian-system dimension experiments used to design a polynomial recognizer.
 """
 
 from itertools import permutations
+import argparse
 import random
 
 PRIMITIVE = {
@@ -360,7 +361,7 @@ def verify_polar_span(t):
     assert rank_vectors(values, t) == t
 
 
-def verify_jacobian_systems(t):
+def verify_jacobian_systems(t, exhaustive=False):
     modulus = PRIMITIVE[t]
     q = 1 << t
     alpha = 2
@@ -390,19 +391,31 @@ def verify_jacobian_systems(t):
     ) == 0
 
     if t == 5:
-        # Exhaust every ordered independent triple: all are rigid in dimension five.
+        # The exhaustive option checks all 26,040 ordered independent triples.
+        # CI uses a deterministic sample to keep the workflow lightweight.
         checked = 0
-        for w1 in range(1, q):
-            for w2 in range(1, q):
-                for w3 in range(1, q):
-                    triple0 = (w1, w2, w3)
-                    if rank_vectors(triple0, t) != 3:
-                        continue
-                    assert jacobian_system_dimension(
-                        t, modulus, [(w, w) for w in triple0]
-                    ) == 0
-                    checked += 1
-        assert checked == 26040
+        if exhaustive:
+            triples = (
+                (w1, w2, w3)
+                for w1 in range(1, q)
+                for w2 in range(1, q)
+                for w3 in range(1, q)
+                if rank_vectors((w1, w2, w3), t) == 3
+            )
+        else:
+            rng = random.Random(5005)
+            triples = []
+            while len(triples) < 512:
+                triple0 = tuple(rng.sample(range(1, q), 3))
+                if rank_vectors(triple0, t) == 3:
+                    triples.append(triple0)
+        for triple0 in triples:
+            assert jacobian_system_dimension(
+                t, modulus, [(w, w) for w in triple0]
+            ) == 0
+            checked += 1
+        if exhaustive:
+            assert checked == 26040
 
     if t == 9:
         # A triple contained in the proper subfield F_8 is not rigid.
@@ -434,10 +447,13 @@ def verify_jacobian_systems(t):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--exhaustive', action='store_true')
+    args = parser.parse_args()
     for t in (3, 5, 7, 9, 11):
         order = verify_gold_linear_equivalence_group(t)
         verify_polar_span(t)
-        d2, _ = verify_jacobian_systems(t)
+        d2, _ = verify_jacobian_systems(t, exhaustive=args.exhaustive)
         print(f"t={t}: Gold EL group order={order}; s=2 nullity={d2}; s=3 rigid probes PASS")
 
     gl3 = exhaustive_gl3_check()
