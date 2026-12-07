@@ -303,6 +303,7 @@ then the remaining lines. Order the point vertices by
 e_1,e_2,e_1+e_2,e_3,e_1+e_3,\ldots,e_k,e_1+e_k,
 \]
 then the remaining points. When the layer scan visits line vertices and their point neighbors in physical-id order, it first discovers the point list in the displayed order. The coordinate-recovery expansion therefore selects \(e_1,\ldots,e_k\) as its basis. In particular the first \(t\) basis vectors span \(U\), as required by the signature-search argument.
+
 The outer Compare routine tries PointLineCoordinates immediately after the cloud test and returns SolvePointLine when both sides pass. Triangle-fiber, dominant-table, twin, and spectral reductions occur later and are not reached. Hence the lower-bound input is a genuine input pair for the complete Graph/Compare driver, not merely a synthetic PointLine table.
 
 For arbitrary sufficiently large \(n\), choose the largest admissible \(n_t\le n\) and add \(n-n_t\) isolated vertices to both graphs. In MatchComponents, component types are keyed by order and parent-color multiplicities; the unique large component on the target side is compared against the source hard component's representative, so the recursive Compare call on the hard pair is unavoidable. Since consecutive admissible values of \(t\) differ by two, the ratios \(n_{t+2}/n_t\) are bounded; hence \(n_t=\Theta(n)\). The same lower bound follows for all sufficiently large orders.
