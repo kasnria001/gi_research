@@ -6,6 +6,7 @@ on:
       - pointline-subspace-signature
       - pointline-tight-bound
       - pointline-stabilizer-chain
+      - pointline-gold-cube
   workflow_dispatch:
 
 jobs:
@@ -24,5 +25,7 @@ jobs:
         run: python3 experiments/verify_lagrangian_signature_family.py
       - name: Verify the quadratic Lagrangian stabilizer-chain prototype
         run: python3 experiments/lagrangian_stabilizer_chain.py
+      - name: Verify Gold-cube group intersection and PointLine lift
+        run: python3 experiments/gold_cube_group_intersection.py
       - name: Run exact Bliss transport integration tests
         run: python3 experiments/test_bliss_backend.py
