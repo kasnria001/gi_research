@@ -187,7 +187,15 @@ Because \(\pi\) maps each fiber \(U\times\{\xi\}\) to another such fiber, and \(
 \]
 Thus \(\psi_A\) maps each affine block \(d+W\) bijectively to \(\psi_A(d)+A(W)\), preserving every unary, cross-binary, and within-block table entry. It also preserves all jointly refined 2-WL colors. Therefore the complete block signatures and their complement histograms agree.
 
-The unary table is constant, so no vector is pinned initially. The special single-edge and spanning-cycle cases do not apply: the private symplectic graph has degree \(2^{k-1}>2\). Thus the initial case list contains only the empty prescribed-pair set, and PairedBases starts with \(a=0\). Its increasing-mask basis order is \(e_1,\ldots,e_k\). Choose \(U=\langle e_1,\ldots,e_t\rangle\).
+The unary table is constant, so no vector is pinned initially. The special single-edge and spanning-cycle cases do not apply: the private symplectic graph has degree \(2^{k-1}>2\). Thus the initial case list contains only the empty prescribed-pair set, and PairedBases starts with \(a=0\). Its increasing-mask basis order is \(e_1,\ldots,e_k\).
+
+At \(a=0\), the preliminary shortcut tests whether every elementary generator of the full \(GL(k,2)\) preserves the source table. This cannot happen: the automorphism group of the private graph is conjugate to \(\operatorname{Sp}(2t,2)\), while
+\[
+|GL(2t,2)|=2^{4t^2+O(1)}
+\quad\text{and}\quad
+|\operatorname{Sp}(2t,2)|=2^{2t^2+t+O(1)}.
+\]
+Thus the full GL group is not contained in the private graph automorphism group, and at least one elementary generator fails the table check. The shortcut does not return. Since unary values are constant, every ColumnLists entry contains all \(N\) nonzero target vectors, so exactly one pending case is appended. Choose \(U=\langle e_1,\ldots,e_t\rangle$.
 
 At depth \(j<t\), suppose the current partial map is \(f:W_j\to W'_j\), where
 \[
@@ -229,13 +237,11 @@ have exactly \(2^{k-2}\) common solutions to the equations that both values equa
 N=2^k-1,\qquad d=2^{k-1},\qquad
 \lambda=\mu=2^{k-2}.
 \]
-Joint 2-WL therefore retains only the diagonal, edge, and nonedge pair colors. The non-diagonal candidate bucket sizes are
+Joint 2-WL therefore retains only the diagonal, edge, and nonedge pair colors. The initial non-diagonal bucket sizes are \(2^{k-1}\) and \(2^{k-1}-2\), and the diagonal bucket has size \(N\). The adaptive routine counts candidates outside its current subspace \(W\), so we also check those counts. Let \(j=\dim W<k\) and \(q\in W\setminus\{0\}\). If \(q\notin W^\perp\), the functional \(\omega(q,\cdot)\) is nonconstant on every coset of \(W\); each edge/nonedge label occurs exactly
 \[
-2^{k-1}
-\quad\text{and}\quad
-2^{k-1}-2,
+(2^{k-j}-1)2^{j-1}=2^{k-1}-2^{j-1}\ge2^{k-2}
 \]
-and the diagonal bucket has size \(N\). All exceed five for sufficiently large \(k\). So the adaptive sparse-constraint transporter finds no admissible small constraint and returns NOT_APPLICABLE.
+times outside \(W\). If \(q\in W^\perp\), the functional descends to a nonzero functional on \(V/W\); among the cosets other than \(W\), the two label counts are \(2^{k-1}\) and \(2^{k-1}-2^j\). For \(j\le k-2\), both nonempty counts are at least \(2^{k-2}\); for \(j=k-1\), only the \(2^{k-1}\)-sized label occurs outside \(W\). Unary candidates outside \(W\) number \(2^k-2^j\ge2^{k-1}\). Thus every actual candidate constraint has more than five choices for \(k\ge6\). The adaptive sparse-constraint transporter finds no admissible small constraint and returns NOT_APPLICABLE.
 
 The small-index relation transporter explicitly rejects this case because its relation graph has maximum degree \(2^{k-1}>5\). Thus the algorithm reaches the exact GL fallback.
 
