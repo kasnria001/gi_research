@@ -628,7 +628,7 @@ FaithfulPointLineTransport(P,Q):
 
 ## 活动精确兜底：穷举全部线性映射
 
-本分支将下面的线性映射枚举作为活动精确兜底，不调用无预算 Bliss。PointLine 的三点线结构已经强制任一同构满足 f(q+r)=f(q)+f(r)，所以任何同构都由 k 个基向量的像唯一决定。PointLine 的三点线结构已经强制任一同构满足 \(f(q+r)=f(q)+f(r)\)，所以任何同构都由 \(k\) 个基向量的像唯一决定。
+本分支将下面的线性映射枚举作为活动精确兜底，不调用无预算 Bliss。PointLine 的三点线结构已经强制任一同构满足 \\(f(q+r)=f(q)+f(r)\\)，所以任何同构都由 \\(k\\) 个基向量的像唯一决定。
 
 ~~~text
 EnumerateAllLinearPointLineTransports(P,Q):
