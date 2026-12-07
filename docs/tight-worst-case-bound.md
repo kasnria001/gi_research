@@ -102,6 +102,17 @@ The two inputs are distinct. If \(\rho\) were an automorphism of the private gra
 \]
 would be an automorphism of the standard symplectic graph. Every automorphism of that graph is a linear symplectic map, whereas \(\sigma^{-1}\) is nonlinear. Hence \(P_t\ne Q_t\).
 
+
+The shear \(\rho\) is symplectic: in the chosen dual coordinates the pairing is the symmetric dot product, and
+\[
+\omega(\rho(u,\xi),\rho(v,\eta))
+=\langle\xi,v+\eta\rangle+\langle\eta,u+\xi\rangle
+=\omega((u,\xi),(v,\eta)),
+\]
+because the two cross terms cancel in characteristic two.
+
+For completeness, the automorphism group of the standard symplectic graph is exactly \(\operatorname{Sp}(V,\omega)\). A graph automorphism preserves \(\omega(x,y)\) for all distinct nonzero \(x,y\). Extend it by fixing zero. For \(x\ne y\), pairing \(f(x+y)\) and \(f(x)+f(y)\) against every \(f(z)\) gives the same value; nondegeneracy and surjectivity imply \(f(x+y)=f(x)+f(y)\). Thus \(f\) is linear and symplectic. This justifies the non-identity claim above.
+
 The physical graph order is
 \[
 n_t
@@ -257,7 +268,41 @@ The sequence uses odd \(t\), so consecutive admissible \(k=2t\) differ by four a
 \boxed{W(n)\ge 2^{\Omega((\log n)^2)}.}
 \]
 
-## 8. Matching the bounds
+## 8. The outer Graph/Compare driver reaches this PointLine instance
+
+The physical graph has four vertex roles:
+
+- one root \(z\);
+- one line vertex for each two-dimensional subspace of \(V\);
+- one point vertex \(p_q\) for every nonzero \(q\in V\);
+- one private mate \(v_q\) for every nonzero \(q\in V\).
+
+Join the root to every line vertex, each line vertex to the three nonzero points on that line, each point \(p_q\) to its mate \(v_q\), and join private mates according to the private symplectic graph.
+
+The degrees are
+\[
+\deg(z)=\frac{N(N-1)}6,\quad
+\deg(\text{line})=4,\quad
+\deg(p_q)=2^{k-1},\quad
+\deg(v_q)=2^{k-1}+1.
+\]
+For \(k\ge6\), these four degrees are distinct and the root is the unique maximum-degree vertex. The graph is connected and nonregular. Thus the outer component step sees one component, the regular-cloud recognizer rejects, and PointLineCoordinates succeeds: the distance layers from the root are exactly line, point, and private-mate layers. The same is true for the target because its private graph is only relabeled.
+
+The physical vertex numbering can force the recovered PointLine basis order. Number point vertices first in the order
+\[
+e_1,e_2,e_1+e_2,e_3,e_1+e_3,\ldots,e_k,e_1+e_k,
+\]
+then the remaining points. Number the first line vertices by
+\[
+\langle e_1,e_2\rangle,\langle e_1,e_3\rangle,\ldots,\langle e_1,e_k\rangle,
+\]
+then the remaining lines. The deterministic layer scan first discovers the point list in the displayed order. The coordinate-recovery expansion therefore selects \(e_1,\ldots,e_k\) as its basis. In particular the first \(t\) basis vectors span \(U\), as required by the signature-search argument.
+
+The outer Compare routine tries PointLineCoordinates immediately after the cloud test and returns SolvePointLine when both sides pass. Triangle-fiber, dominant-table, twin, and spectral reductions occur later and are not reached. Hence the lower-bound input is a genuine input pair for the complete Graph/Compare driver, not merely a synthetic PointLine table.
+
+For arbitrary sufficiently large \(n\), choose the largest admissible \(n_t\le n\) and add \(n-n_t\) isolated vertices to both graphs. The hard connected component is unique by its order, so component matching must compare it. Since consecutive admissible values of \(t\) differ by two, the ratios \(n_{t+2}/n_t\) are bounded; hence \(n_t=\Theta(n)\). The same lower bound follows for all sufficiently large orders.
+
+## 9. Matching the bounds
 
 Combining the upper and lower bounds gives
 \[
@@ -266,7 +311,7 @@ Combining the upper and lower bounds gives
 
 The theorem applies to the deterministic PointLine-GL branch in this repository branch, with the unbudgeted Bliss call disabled. It does not apply to the separate Bliss-backed variant, whose generic upper bound is \(2^{O(n\log n)}\) and for which this matching lower bound has not been established.
 
-## 9. Optimization consequence
+## 10. Optimization consequence
 
 The tight bound is caused by a deliberate exhaustive \(GL(k,2)\) fallback. It is not a lower bound on the PointLine isomorphism problem. A better algorithm can and should try to beat it.
 
