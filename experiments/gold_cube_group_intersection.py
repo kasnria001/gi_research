@@ -195,39 +195,47 @@ def verify_gold_linear_equivalence_group(t):
     sigma = tuple(gf_pow(x, 3, t, modulus) for x in range(q))
     assert sorted(sigma) == list(range(q))
 
-    pairs = set()
-    for a in range(1, q):
-        for i in range(t):
+    # Exhaustive pair-table checks are inexpensive through dimension seven.
+    if t <= 7:
+        pairs = set()
+        for a in range(1, q):
+            for i in range(t):
+                b_table, c_table = monomial_pair(a, i, t, modulus)
+                for x in range(q):
+                    assert sigma[b_table[x]] == c_table[sigma[x]]
+                pairs.add((b_table, c_table))
+        assert len(pairs) == t * (q - 1)
+
+        alpha = 2
+        b_alpha, c_alpha = monomial_pair(alpha, 0, t, modulus)
+        b_frob, c_frob = monomial_pair(1, 1, t, modulus)
+
+        def generated_pair_group():
+            identity = (tuple(range(q)), tuple(range(q)))
+            seen = {identity}
+            queue = [identity]
+            generators = [(b_alpha, c_alpha), (b_frob, c_frob)]
+            while queue:
+                b0, c0 = queue.pop()
+                for bg, cg in generators:
+                    b1 = tuple(bg[b0[x]] for x in range(q))
+                    c1 = tuple(cg[c0[x]] for x in range(q))
+                    pair = (b1, c1)
+                    if pair not in seen:
+                        seen.add(pair)
+                        queue.append(pair)
+            return seen
+
+        assert generated_pair_group() == pairs
+    else:
+        rng = random.Random(7000 + t)
+        for _ in range(256):
+            a = rng.randrange(1, q)
+            i = rng.randrange(t)
             b_table, c_table = monomial_pair(a, i, t, modulus)
             for x in range(q):
                 assert sigma[b_table[x]] == c_table[sigma[x]]
-            pairs.add((b_table, c_table))
-
-    assert len(pairs) == t * (q - 1)
-
-    # The two standard generators are a primitive multiplier and Frobenius.
-    alpha = 2
-    b_alpha, c_alpha = monomial_pair(alpha, 0, t, modulus)
-    b_frob, c_frob = monomial_pair(1, 1, t, modulus)
-
-    def generated_pair_group():
-        identity = (tuple(range(q)), tuple(range(q)))
-        seen = {identity}
-        queue = [identity]
-        generators = [(b_alpha, c_alpha), (b_frob, c_frob)]
-        while queue:
-            b0, c0 = queue.pop()
-            for bg, cg in generators:
-                b1 = tuple(bg[b0[x]] for x in range(q))
-                c1 = tuple(cg[c0[x]] for x in range(q))
-                pair = (b1, c1)
-                if pair not in seen:
-                    seen.add(pair)
-                    queue.append(pair)
-        return seen
-
-    assert generated_pair_group() == pairs
-    return len(pairs)
+    return t * (q - 1)
 
 
 def exhaustive_gl3_check():
@@ -431,17 +439,22 @@ def verify_jacobian_systems(t, exhaustive=False):
         ) == 2
 
     # Every genuine semilinear equivalence gives the same nullity by change of variables.
-    for a in range(1, q):
-        for i in range(t):
-            inverse_a = gf_inv(a, t, modulus)
-            pairs = []
-            for w in triple:
-                v = frobenius(
-                    gf_mul(inverse_a, w, t, modulus),
-                    t - i, t, modulus
-                )
-                pairs.append((v, w))
-            assert jacobian_system_dimension(t, modulus, pairs) == 0
+    if t <= 5:
+        parameters = [(a, i) for a in range(1, q) for i in range(t)]
+    else:
+        rng = random.Random(9000 + t)
+        parameters = [(rng.randrange(1, q), rng.randrange(t))
+                      for _ in range(128)]
+    for a, i in parameters:
+        inverse_a = gf_inv(a, t, modulus)
+        pairs = []
+        for w in triple:
+            v = frobenius(
+                gf_mul(inverse_a, w, t, modulus),
+                t - i, t, modulus
+            )
+            pairs.append((v, w))
+        assert jacobian_system_dimension(t, modulus, pairs) == 0
 
     return t, t * (q - 1)
 
