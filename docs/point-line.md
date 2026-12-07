@@ -616,7 +616,7 @@ CanonicalizeGoldCube(f):
         derive the remaining EA correction C0,a
         require C0=0 and a=0
         require sigma(x)=X^(-1) f(Y*x) for every x
-        return [Li=Y, Lo=X^(-1)]
+        return [Li=Y, Lo=X]
     return NOT_APPLICABLE
 ~~~
 
