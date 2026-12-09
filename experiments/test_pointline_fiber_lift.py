@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gi_research.pointline_fiber_lift import lift_pointline_quotient_transport
+from gi_research.pointline_graph_lift import lift_pointline_vertex_map
 
 
 PRIMITIVE = {3: 0b1011, 5: 0b100101}
@@ -123,6 +124,30 @@ def test_dimension(t):
     for x in range(size):
         for y in range(x + 1, size):
             assert source_binary[x][y] == target_binary[mapping[x]][mapping[y]]
+
+    def make_lines(point_base, private_base, line_base):
+        points = [None] + [point_base + x for x in range(1, size)]
+        privates = [None] + [private_base + x for x in range(1, size)]
+        line_at = {}
+        triple_to_line = {}
+        for x in range(1, size):
+            for y in range(x + 1, size):
+                triple = tuple(sorted((x, y, x ^ y)))
+                if triple not in triple_to_line:
+                    triple_to_line[triple] = line_base + len(triple_to_line)
+                line_id = triple_to_line[triple]
+                line_at[(x, y)] = line_id
+        return points, privates, line_at
+
+    source_points, source_privates, source_lines = make_lines(100, 1000, 5000)
+    target_points, target_privates, target_lines = make_lines(200, 2000, 8000)
+    graph_map = lift_pointline_vertex_map(
+        mapping, source_points, target_points,
+        source_privates, target_privates,
+        source_lines, target_lines, 1, 2)
+    assert graph_map is not None
+    assert len(set(graph_map.values())) == len(graph_map)
+    assert graph_map[1] == 2
     print(f"t={t}: fiber equations solved; lifted vector map is linear, "
           "bijective, and preserves the complete private relation table")
 
