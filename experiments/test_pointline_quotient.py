@@ -97,7 +97,7 @@ def test_dimension(t):
     radical_span = {0}
     for h in radical:
         radical_span |= {x ^ h for x in tuple(radical_span)}
-    assert set(brute_roots) == radical_span
+    assert set(brute_roots) == radical_span, (radical, sorted(radical_span), brute_roots)
 
     result = recover_additive_root_quotient(
         composed, form_rows, dimension)
