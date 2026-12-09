@@ -473,7 +473,7 @@ def lift_quadratic_lagrangian_pointline_transport(
             return decline('binary row lengths')
         for y in range(x + 1, size):
             if source_binary[x][y] != target_binary[mapping[x]][mapping[y]]:
-                return decline('cross binary table')
+                return decline(f'cross binary table at ({x},{y}) -> ({mapping[x]},{mapping[y]}): {source_binary[x][y]} != {target_binary[mapping[x]][mapping[y]]}')
 
     # Quotient stabilizer generators: s translations w, primitive D=M,
     # and the extra one-bit Lagrangian fiber kernel epsilon.
