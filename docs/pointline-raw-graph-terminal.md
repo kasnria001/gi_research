@@ -61,17 +61,36 @@ coordinate recovery succeeds, and the Gold-cube quotient and fiber
 certificates pass. It is not a general graph-isomorphism algorithm. All
 unsupported cases decline to the exact fallback.
 
-## Complexity
+## Complexity and tight bound
 
-Let \(N=2^{2t}-1\) be the number of PointLine vectors and
-\(n=\Theta(N^2)\) the raw graph order. Coordinate recovery, address recovery,
-root extraction, and full table verification use at most
-\(O(N^2\operatorname{poly}(t))=O(n\operatorname{polylog}n)\) work.
-The quotient Jacobian search has at most \(O(2^{3t})\) candidates and
-\(O(2^t\operatorname{poly}(t))\) work per candidate, hence
-\(O(2^{4t}\operatorname{poly}(t))=O(n\operatorname{polylog}n)\).
-Fiber solving, generator construction, and raw graph verification stay
-within the same bound.
+Let \(N=2^{2t}-1\) be the number of nonzero PointLine vectors,
+\(q=2^t\), and \(n=\Theta(N^2)=\Theta(q^4)\) the raw graph order.
+
+- Root extraction is now based on the radical of the quadratic polar map.
+  It costs \(O(N\operatorname{poly}(t))\), rather than the former
+  \(O(N^2)\) all-shifts scan.
+- The quotient Jacobian terminal enumerates at most
+  \((q-1)(q-2)(q-4)<q^3\) ordered independent triples. Its candidate
+  verification uses the exact degree-two interpolation set
+  \(0,e_i,e_i+e_j\), hence \(O(t^2)\) function evaluations per candidate.
+  Its bound is \(O(q^3\operatorname{poly}(t))
+  =O(n^{3/4}\operatorname{polylog}n)\).
+- Raw PointLine coordinate recovery and the complete private-relation and
+  adjacency verification process \(\Theta(N^2)=\Theta(n)\) pair records.
+  Thus the complete explicit-adjacency-list terminal runs in
+  \(O(n\operatorname{polylog}n)\) time.
+
+This raw-input bound is tight up to polylogarithmic factors: an explicit
+adjacency-list representation of this family contains \(\Theta(n)\) vertex
+and edge records, so any algorithm that certifies the input and its complete
+transporter has an \(\Omega(n)\) input-reading lower bound. Therefore the
+Gold-cube raw-graph terminal has
+\[
+\widetilde{\Theta}(n)
+\]
+worst-case complexity on its certified family. This is a family-specific
+tight bound, not a tight worst-case bound for the hybrid with the general
+fallback.
 
 ## Regression
 
