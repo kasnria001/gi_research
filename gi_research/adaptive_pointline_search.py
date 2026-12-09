@@ -317,6 +317,7 @@ def adaptive_exact_pointline_transport(
         nonlocal representative_inverse, orbit_pruned_candidates, orbit_work
         nonlocal stabilizer_filter_work, source_group_closure
         nonlocal source_group_closure_complete
+        nonlocal target_group_closure, target_group_closure_complete
 
         if depth == dimension:
             mapping = [0] * size
