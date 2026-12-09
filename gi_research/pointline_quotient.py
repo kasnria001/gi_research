@@ -165,3 +165,30 @@ def recover_additive_root_quotient(addresses, form_rows, dimension):
         "quotient_dimension": root_dimension,
         "ambient_dimension": dimension,
     }
+
+
+def compose_pointline_address_table(point_vertices, address_by_vertex):
+    """Compose PointLine vector labels with observed addresses on point IDs.
+
+    point_vertices[x] is the physical point-vertex identifier for nonzero
+    vector x; entry zero is ignored. address_by_vertex maps those physical
+    point-vertex identifiers to their recovered symplectic address masks.
+    """
+    if not point_vertices or point_vertices[0] not in (None, 0):
+        return None
+    size = len(point_vertices)
+    if size < 4 or size & (size - 1):
+        return None
+    addresses = [0] * size
+    seen_vertices = set()
+    for vector in range(1, size):
+        vertex = point_vertices[vector]
+        if vertex is None or vertex in seen_vertices:
+            return None
+        seen_vertices.add(vertex)
+        if vertex not in address_by_vertex:
+            return None
+        addresses[vector] = address_by_vertex[vertex]
+    if sorted(addresses) != list(range(size)):
+        return None
+    return tuple(addresses)
