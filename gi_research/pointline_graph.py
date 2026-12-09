@@ -315,7 +315,7 @@ def _verify_raw_vertex_map(source, target, mapping, diagnostics=False):
 def gold_cube_graph_transport(
         source_graph, target_graph, field_modulus=None,
         source_colors=None, target_colors=None, primitive_element=None,
-        diagnostics=False):
+        diagnostics=False, gold_exponent_index=1):
     """Attempt a complete Gold-cube PointLine graph transporter.
 
     Returns a raw graph vertex map, two source automorphism generators, and
@@ -366,7 +366,8 @@ def gold_cube_graph_transport(
     group = gold_cube_source_automorphism_generators(
         source_addresses, source_form, source_quotient, field_modulus,
         primitive_element=primitive_element,
-        unary_values=source["unary"], binary_values=source["binary"])
+        unary_values=source["unary"], binary_values=source["binary"],
+        gold_exponent_index=gold_exponent_index)
     if group is None:
         return decline('complete Gold source group certification failed')
 
@@ -389,6 +390,7 @@ def gold_cube_graph_transport(
         "automorphism_generators": tuple(graph_generators),
         "automorphism_order": group["group_order"],
         "vector_map": vector_result["vector_map"],
+        "gold_exponent_index": gold_exponent_index,
     }
 
 
