@@ -129,7 +129,7 @@ The branch has an explicit per-input dispatcher in
 
 1. verified raw-graph Gold-cube terminal;
 2. optional partial symplectic-component terminal;
-3. optional quadratic Lagrangian-fiber terminal;
+3. built-in quadratic Lagrangian-fiber terminal;
 4. adaptive exact PointLine search.
 
 A decline is never treated as a non-isomorphism answer. The per-input running
