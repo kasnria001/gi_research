@@ -135,7 +135,7 @@ if __name__ == "__main__":
 
     dispatched = solve_pointline_hybrid(
         source, target,
-        exact_fallback=forbidden_fallback, field_modulus=MODULUS,
+        exact_fallback=forbidden_fallback,
         quadratic_fiber_terminal=forbidden_fallback,
         primitive_element=2)
     assert dispatched["method"] == "gold-cube"
