@@ -16,11 +16,11 @@ The frozen PointLine hybrid considered here runs, in order:
 
 1. the raw-graph Gold-cube terminal, which returns only after full graph and
    source-group verification;
-2. the quadratic Lagrangian-fiber recognizer described in
+2. the partial symplectic-component terminal;
+3. the quadratic Lagrangian-fiber recognizer described in
    \`docs/lagrangian-stabilizer-chain.md\`;
-3. the existing bounded PointLine symplectic, signature, sparse, and
-   small-index procedures;
-4. the exact exhaustive \(GL(k,2)\) transporter.
+4. the full transvection, signature, sparse, and small-index procedures;
+5. the exact exhaustive \(GL(k,2)\) transporter.
 
 The theorem is conditional on these being the active ordered stages and on
 the signature search using the explicit node budget in
