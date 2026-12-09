@@ -318,3 +318,208 @@ def lift_pointline_quotient_transport(
         "source_fiber_offset": source_fiber,
         "target_fiber_offset": target_fiber,
     }
+
+
+def _gf_mul(a, b, dimension, modulus):
+    out = 0
+    top = 1 << dimension
+    mask = top - 1
+    while b:
+        if b & 1:
+            out ^= a
+        b >>= 1
+        a <<= 1
+        if a & top:
+            a ^= modulus
+        a &= mask
+    return out
+
+
+def _gf_pow(a, exponent, dimension, modulus):
+    out = 1
+    while exponent:
+        if exponent & 1:
+            out = _gf_mul(out, a, dimension, modulus)
+        a = _gf_mul(a, a, dimension, modulus)
+        exponent >>= 1
+    return out
+
+
+def _prime_divisors(value):
+    result = set()
+    divisor = 2
+    while divisor * divisor <= value:
+        if value % divisor == 0:
+            result.add(divisor)
+            while value % divisor == 0:
+                value //= divisor
+        divisor += 1
+    if value > 1:
+        result.add(value)
+    return result
+
+
+def _primitive_field_element(dimension, modulus, requested=None):
+    order = (1 << dimension) - 1
+    candidates = [requested] if requested is not None else range(2, 1 << dimension)
+    for candidate in candidates:
+        if candidate is None or candidate <= 0 or candidate >= (1 << dimension):
+            continue
+        if _gf_pow(candidate, order, dimension, modulus) != 1:
+            continue
+        if all(_gf_pow(candidate, order // p, dimension, modulus) != 1
+               for p in _prime_divisors(order)):
+            return candidate
+    return None
+
+
+def _field_linear_columns(multiplier, dimension, modulus):
+    return tuple(
+        _gf_mul(multiplier, 1 << i, dimension, modulus)
+        for i in range(dimension)
+    )
+
+
+def _field_frobenius_columns(dimension, modulus):
+    return tuple(
+        _gf_mul(1 << i, 1 << i, dimension, modulus)
+        for i in range(dimension)
+    )
+
+
+def gold_cube_source_automorphism_generators(
+        addresses, form_rows, quotient, field_modulus,
+        primitive_element=None, unary_values=None, binary_values=None):
+    """Construct the complete two-generator Gold-cube source vector group.
+
+    This is certified when the extracted quotient is linearly equivalent to
+    x^3, the field modulus defines F_(2^t), the fiber equations are solvable,
+    and the final exact table checks pass. The returned group order is
+    t*(2^t-1), as proved by the Gold EL-equivalence classification.
+    """
+    from .quadratic_jacobian import recover_quadratic_linear_equivalence
+
+    t = quotient["quotient_dimension"]
+    k = quotient["ambient_dimension"]
+    if k != 2 * t or t < 3 or t % 2 == 0:
+        return None
+    q = 1 << t
+    size = 1 << k
+    if len(addresses) != size or len(field_modulus.to_bytes(
+            max(1, (field_modulus.bit_length() + 7) // 8), "big")) == 0:
+        return None
+
+    standard = tuple(_gf_pow(x, 3, t, field_modulus) for x in range(q))
+    if len(set(standard)) != q:
+        return None
+    canonical = recover_quadratic_linear_equivalence(
+        quotient["quotient_table"], standard, t)
+    if canonical is None:
+        return None
+    output_columns, input_columns, _, _ = canonical
+
+    fiber = solve_linear_fiber_offset(addresses, form_rows, quotient)
+    if fiber is None:
+        return None
+    m_rows = fiber["M_rows"]
+
+    alpha = _primitive_field_element(
+        t, field_modulus, primitive_element)
+    if alpha is None:
+        return None
+    alpha_inv3 = _gf_pow(
+        alpha, ((1 << t) - 1) - 3, t, field_modulus)
+
+    # Standard Gold-cube generators on (u,xi):
+    # (u,xi)->(alpha^-3 u, alpha xi), and (u,xi)->(u^2,xi^2).
+    root_mul = _field_linear_columns(alpha_inv3, t, field_modulus)
+    quotient_mul = _field_linear_columns(alpha, t, field_modulus)
+    frobenius = _field_frobenius_columns(t, field_modulus)
+    standard_generators = []
+    for root_columns, quotient_columns in (
+            (root_mul, quotient_mul), (frobenius, frobenius)):
+        columns = list(root_columns)
+        columns.extend(value << t for value in quotient_columns)
+        standard_generators.append(tuple(columns))
+
+    inverse_output = _inverse_matrix_columns(output_columns, t)
+    inverse_input = _inverse_matrix_columns(input_columns, t)
+    if inverse_output is None or inverse_input is None:
+        return None
+    canonical_root = _transpose_columns(inverse_output, t)  # A^{-T}
+    canonical_quotient = inverse_input  # B^{-1}
+    inverse_canonical_root = _transpose_columns(output_columns, t)  # A^T
+    inverse_canonical_quotient = input_columns  # B
+
+    physical_basis = quotient["root_basis"] + quotient["complement_basis"]
+    basis_table = _span_table(physical_basis)
+    coordinate_of = {value: mask for mask, value in enumerate(basis_table)}
+    if len(coordinate_of) != size:
+        return None
+
+    generators = []
+    for standard_columns in standard_generators:
+        image = [0] * size
+        for physical in range(size):
+            coordinates = coordinate_of[physical]
+            a = coordinates & (q - 1)
+            z = coordinates >> t
+            a ^= _apply_matrix_rows(m_rows, z)
+
+            a0 = _apply_columns(canonical_root, a)
+            z0 = _apply_columns(canonical_quotient, z)
+            standard_input = a0 | (z0 << t)
+            standard_output = _apply_columns(
+                standard_columns[:t] + tuple(
+                    value >> t for value in standard_columns[t:]),
+                standard_input & (q - 1)
+            )
+            # Apply the block-diagonal standard generator without mixing blocks.
+            root_out = _apply_columns(standard_columns[:t], a0)
+            quotient_out = _apply_columns(
+                tuple(value >> t for value in standard_columns[t:]), z0)
+            standard_output = root_out | (quotient_out << t)
+
+            a1 = _apply_columns(inverse_canonical_root, root_out)
+            z1 = _apply_columns(inverse_canonical_quotient, quotient_out)
+            a1 ^= _apply_matrix_rows(m_rows, z1)
+            target_coordinates = a1 | (z1 << t)
+            if target_coordinates >= size:
+                return None
+            image[physical] = basis_table[target_coordinates]
+
+        if sorted(image) != list(range(size)) or image[0] != 0:
+            return None
+        if any(image[x ^ y] != (image[x] ^ image[y])
+               for x in range(size) for y in range(x, size)):
+            return None
+        if unary_values is not None:
+            if len(unary_values) != size or any(
+                    unary_values[x] != unary_values[image[x]]
+                    for x in range(size)):
+                return None
+        if binary_values is not None:
+            if len(binary_values) != size:
+                return None
+            for x in range(size):
+                if len(binary_values[x]) != size:
+                    return None
+                for y in range(x + 1, size):
+                    if binary_values[x][y] != binary_values[image[x]][image[y]]:
+                        return None
+        else:
+            for x in range(size):
+                for y in range(x + 1, size):
+                    if _symplectic_pair(
+                            form_rows, addresses[x], addresses[y]) != _symplectic_pair(
+                                form_rows, addresses[image[x]], addresses[image[y]]):
+                        return None
+        generators.append(tuple(image))
+
+    return {
+        "generators": tuple(generators),
+        "group_order": t * ((1 << t) - 1),
+        "canonicalizer_output": output_columns,
+        "canonicalizer_input": input_columns,
+        "fiber_offset": fiber,
+    }
