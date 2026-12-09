@@ -12,6 +12,7 @@ from gi_research.quadratic_fiber_profile import (
 )
 from gi_research.pointline_fiber_lift import gold_cube_source_automorphism_generators
 from gi_research.quadratic_jacobian import recover_quadratic_linear_equivalence
+from gi_research.quadratic_lagrangian import recognize_quadratic_lagrangian_fiber
 
 
 T = 5
@@ -116,6 +117,7 @@ def main():
     # It cannot be canonicalized to x^3 by an input/output GL pair.
     assert recover_quadratic_linear_equivalence(
         sigma5, sigma3, T) is None
+    assert recognize_quadratic_lagrangian_fiber(sigma5, T) is None
 
     rows = form_rows()
     addresses = make_addresses()
