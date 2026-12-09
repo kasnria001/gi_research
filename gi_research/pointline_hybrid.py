@@ -20,7 +20,8 @@ def solve_pointline_hybrid(
     complete transporter/source-group data. It is called on every declined
     specialized instance.
     """
-    if exact_fallback is None:
+    used_adaptive_default = exact_fallback is None
+    if used_adaptive_default:
         from .pointline_graph import adaptive_pointline_graph_transport
         exact_fallback = adaptive_pointline_graph_transport
     if not callable(exact_fallback):
@@ -66,4 +67,7 @@ def solve_pointline_hybrid(
         source_colors=source_colors,
         target_colors=target_colors,
     )
-    return {"method": "exact-fallback", "result": exact}
+    if exact is None:
+        return None
+    method = "adaptive-pointline" if used_adaptive_default else "exact-fallback"
+    return {"method": method, "result": exact}
