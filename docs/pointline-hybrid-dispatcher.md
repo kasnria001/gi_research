@@ -17,6 +17,7 @@ result = solve_pointline_hybrid(
     target_graph,
     exact_fallback=legacy_exact_solver,
     field_modulus=None,
+    partial_symplectic_terminal=partial_terminal,
     quadratic_fiber_terminal=quadratic_terminal,
 )
 \`\`\`
@@ -26,15 +27,15 @@ full raw-graph verification. If \`field_modulus\` is omitted, it discovers an
 irreducible degree-\(t\) binary polynomial deterministically and finds a
 primitive element.
 
-The quadratic-fiber terminal is an optional callback. It must return a
+The partial-symplectic and quadratic-fiber terminals are optional callbacks. It must return a
 complete verified transporter/group result or \`None\`. The exact fallback is
 mandatory and must decide every remaining general instance. No declined
 specialization is interpreted as a non-isomorphism answer.
 
 ## Per-input complexity
 
-Let \(G(P,Q)\) denote successful Gold certification and \(Q(P,Q)\) denote
-successful quadratic-fiber certification. The running time decomposes as
+Let \(G(P,Q)\), \(P(P,Q)\), and \(Q(P,Q)\) denote successful Gold,
+partial-symplectic, and quadratic-fiber certifications respectively. The running time decomposes as
 \[
 T(P,Q)=T_G(P,Q)
 +\mathbf1_{\{\neg G\}}\left(
