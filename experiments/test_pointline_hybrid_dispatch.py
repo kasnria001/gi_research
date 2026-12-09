@@ -11,6 +11,10 @@ from gi_research.pointline_hybrid import solve_pointline_hybrid
 def main():
     calls = []
 
+    def partial(*args, **kwargs):
+        calls.append("partial")
+        return None
+
     def quadratic(*args, **kwargs):
         calls.append("quadratic")
         return None
@@ -23,15 +27,20 @@ def main():
     result = solve_pointline_hybrid(
         [[]], [[]],
         exact_fallback=exact, field_modulus=0b1011,
+        partial_symplectic_terminal=partial,
         quadratic_fiber_terminal=quadratic,
     )
     assert result == {
         "method": "exact-fallback",
         "result": {"isomorphic": "exact-answer"},
     }
-    assert calls == ["quadratic", "exact"]
+    assert calls == ["partial", "quadratic", "exact"]
 
     calls.clear()
+
+    def partial_success(*args, **kwargs):
+        calls.append("partial")
+        return {"verified": "partial"}
 
     def quadratic_success(*args, **kwargs):
         calls.append("quadratic")
@@ -40,15 +49,16 @@ def main():
     result = solve_pointline_hybrid(
         [[]], [[]],
         exact_fallback=exact, field_modulus=0b1011,
+        partial_symplectic_terminal=partial_success,
         quadratic_fiber_terminal=quadratic_success,
     )
     assert result == {
-        "method": "quadratic-lagrangian-fiber",
-        "result": {"verified": True},
+        "method": "partial-symplectic-component",
+        "result": {"verified": "partial"},
     }
-    assert calls == ["quadratic"]
+    assert calls == ["partial"]
 
-    print("dispatcher: Gold -> quadratic -> exact ordering and safe decline PASS")
+    print("dispatcher: Gold -> partial symplectic -> quadratic -> exact ordering and safe decline PASS")
 
 
 if __name__ == "__main__":
