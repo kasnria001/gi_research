@@ -167,6 +167,31 @@ def _jacobian_equations(source, target, dimension, source_probe,
     return equations
 
 
+def _verify_quadratic_equivalence(source, target, a_columns, b_columns,
+                                  dimension):
+    """Verify two quadratic maps using only the degree-2 interpolation set.
+
+    A vector-valued Boolean polynomial of degree at most two is determined
+    by its values at 0, e_i, and e_i+e_j. This takes O(t^2) evaluations rather
+    than scanning all 2**t truth-table entries.
+    """
+    zero = 0
+    if target[zero] != _apply(a_columns, source[_apply(b_columns, zero)]):
+        return False
+    basis = [1 << i for i in range(dimension)]
+    for e in basis:
+        if target[e] != _apply(
+                a_columns, source[_apply(b_columns, e)]):
+            return False
+    for i in range(dimension):
+        for j in range(i + 1, dimension):
+            x = basis[i] ^ basis[j]
+            if target[x] != _apply(
+                    a_columns, source[_apply(b_columns, x)]):
+                return False
+    return True
+
+
 def _solve_probe_system(source, target, dimension, source_probe,
                         target_probe):
     variables = 2 * dimension * dimension
@@ -183,10 +208,8 @@ def _solve_probe_system(source, target, dimension, source_probe,
     if a_columns is None or _rank(y_columns, dimension) != dimension:
         return None
 
-    size = 1 << dimension
-    if any(target[x] != _apply(
-            a_columns, source[_apply(y_columns, x)])
-           for x in range(size)):
+    if not _verify_quadratic_equivalence(
+            source, target, a_columns, y_columns, dimension):
         return None
     return a_columns, y_columns
 
