@@ -102,6 +102,7 @@ def relation_table(addresses, rows):
 
 def test_dimension(t):
     modulus = PRIMITIVE[t]
+    q = 1 << t
     dimension = 2 * t
     size = 1 << dimension
     identity = tuple(1 << i for i in range(dimension))
