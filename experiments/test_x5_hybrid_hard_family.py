@@ -91,6 +91,60 @@ def make_addresses():
     return addresses
 
 
+def verify_linear_gold5_automorphisms(addresses, rows):
+    alpha = 2
+    alpha_inverse_fifth = gf_pow(alpha, (Q - 1) - 5)
+    size = SIZE
+
+    def scalar_map(x):
+        u = x & (Q - 1)
+        xi = x >> T
+        return (gf_mul(alpha_inverse_fifth, u) |
+                (gf_mul(alpha, xi) << T))
+
+    def frobenius_map(x):
+        u = x & (Q - 1)
+        xi = x >> T
+        return (gf_mul(u, u) | (gf_mul(xi, xi) << T))
+
+    generators = (
+        tuple(scalar_map(x) for x in range(size)),
+        tuple(frobenius_map(x) for x in range(size)),
+    )
+    identity = tuple(range(size))
+    seen = {identity}
+    queue = [identity]
+    for current in queue:
+        for generator in generators:
+            candidate = tuple(generator[current[x]] for x in range(size))
+            if candidate not in seen:
+                seen.add(candidate)
+                queue.append(candidate)
+    assert len(seen) == T * (Q - 1) == 155
+
+    for generator in generators:
+        assert sorted(generator) == list(range(size))
+        assert all(generator[x ^ y] == (generator[x] ^ generator[y])
+                   for x in range(size) for y in range(x, size))
+        for x in range(size):
+            for y in range(x + 1, size):
+                assert symplectic_pair(
+                    rows, addresses[x], addresses[y]) == symplectic_pair(
+                        rows, addresses[generator[x]], addresses[generator[y]])
+
+    orbit = {1}
+    frontier = [1]
+    for current in frontier:
+        for generator in generators:
+            image = generator[current]
+            if image not in orbit:
+                orbit.add(image)
+                frontier.append(image)
+    assert orbit == set(range(1, Q))
+    print("x^5 linear automorphism subgroup: order 155; transitive on U\\{0}")
+
+
+
 def no_translation_conjugacy(sigma):
     q = len(sigma)
     inverse = [0] * q
@@ -173,6 +227,7 @@ def main():
     rows = form_rows()
     addresses = make_addresses()
     verify_adaptive_hard_subtree(addresses, rows)
+    verify_linear_gold5_automorphisms(addresses, rows)
     quotient = recover_additive_root_quotient(addresses, rows, K)
     assert quotient is not None
     assert recover_quadratic_linear_equivalence(
