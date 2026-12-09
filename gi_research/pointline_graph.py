@@ -290,21 +290,24 @@ def recover_observed_symplectic_addresses(private_graph, dimension):
     return tuple(addresses), tuple(form_rows)
 
 
-def _verify_raw_vertex_map(source, target, mapping):
+def _verify_raw_vertex_map(source, target, mapping, diagnostics=False):
     source_adj = source["adjacency"]
     target_adj = target["adjacency"]
     source_colors = source["vertex_colors"]
     target_colors = target["vertex_colors"]
     if len(mapping) != len(source_adj) or len(target_adj) != len(source_adj):
-        return False
+        return (False, 'vertex count mismatch') if diagnostics else False
     if sorted(mapping) != list(range(len(mapping))):
-        return False
+        return (False, 'mapping is not a permutation') if diagnostics else False
     for v, image in enumerate(mapping):
         if source_colors[v] != target_colors[image]:
-            return False
+            return (False, f'color mismatch at source vertex {v}') if diagnostics else False
         mapped_neighbours = {mapping[u] for u in source_adj[v]}
-        if mapped_neighbours != set(target_adj[image]):
-            return False
+        target_neighbours = set(target_adj[image])
+        if mapped_neighbours != target_neighbours:
+            missing = sorted(mapped_neighbours - target_neighbours)[:5]
+            extra = sorted(target_neighbours - mapped_neighbours)[:5]
+            return (False, f'adjacency mismatch at source {v}->target {image}; missing={missing}; extra={extra}') if diagnostics else False
     return True
 
 
@@ -354,8 +357,9 @@ def gold_cube_graph_transport(
         source["root_vertex"], target["root_vertex"])
     if vertex_map is None:
         return decline('vector-to-graph role lift failed')
-    if not _verify_raw_vertex_map(source, target, vertex_map):
-        return decline('cross graph map failed full adjacency/color verification')
+    verified = _verify_raw_vertex_map(source, target, vertex_map, diagnostics=True)
+    if not verified[0]:
+        return decline('cross graph map failed full adjacency/color verification: ' + verified[1])
 
     source_quotient = vector_result["quotient_equivalence"]["source_quotient"]
     group = gold_cube_source_automorphism_generators(
