@@ -145,26 +145,36 @@ T_{\rm quadratic}(P,Q)
 \right)\right).
 \]
 
-The adaptive exact search now chooses each next source pivot by the rarest
-exact unary/pair signature against the current span, with deterministic
-numeric tie-breaking. This can reduce branching before the expensive full
-subspace check, while preserving every true transporter. If
-\(\rho_j(P,Q)\) is the maximum surviving branching factor at depth \(j\),
-its node count is at most
-\[
-1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q),
-\qquad \rho_j\le2^k-2^j.
-\]
-For uniquely colored inputs, \(\rho_j=1\), giving only \(O(k)\) search nodes.
-The worst-case upper bound remains \(2^{O((\log n)^2)}\).
+The adaptive exact search now combines joint 1-WL filtering, rarest exact
+unary/pair source-pivot selection, and certified target-automorphism
+stabilizer-orbit pruning. A candidate is skipped only when a previously
+verified linear target automorphism fixes the current target span pointwise
+and maps it into an already explored extension branch. The skipped branch's
+exact transporter count is recovered by the corresponding orbit
+representative. This preserves the complete transporter coset and exact
+source-group order.
+
+The search reports signature candidates, visited nodes, stabilizer filtering,
+orbit traversal, and full extension checks, giving a refined per-input
+complexity expression in
+\`docs/pointline-adaptive-search.md\`. For uniquely colored inputs, the
+branching remains \(O(k)\). On highly symmetric inputs, orbit pruning can
+avoid revisiting many equivalent branches; an exact bounded closure routine
+also removes redundant source generators whenever the generated group order
+is at most 10,000.
 
 The old \(x^3\) lower-bound family is handled by the Gold terminal. The
-replacement \(x^5\) family declines the Gold and quadratic-fiber certificates
-and forces an adaptive-search subtree of size \(|GL(t,2)|\). Thus the frozen
-hybrid has the matching bound
+replacement \(x^5\) family declines the Gold and quadratic-fiber certificates.
+Its complete linear PointLine automorphism group has order \(t(2^t-1)\);
+therefore the new orbit pruning can merge at most that many of the
+\(|GL(t,2)|\) locally consistent basis maps at a time. At least
+\[
+|GL(t,2)|/[t(2^t-1)]=2^{t^2-O(t)}
+\]
+representative branches remain. Thus the frozen hybrid still has the
+matching bound
 \[
 \boxed{W_{\rm hybrid}(n)=2^{\Theta((\log n)^2)}}.
-\]
 The proof is in [gold-augmented-tight-bound.md](gold-augmented-tight-bound.md).
 
 The executable regressions include:
