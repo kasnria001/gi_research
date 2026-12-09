@@ -124,56 +124,62 @@ Accordingly, the following claims are justified:
 
 ## Updated hybrid bound
 
-The branch now has an explicit per-input dispatcher in
+The branch has an explicit per-input dispatcher in
 \`gi_research/pointline_hybrid.py\`:
 
-1. run the verified raw-graph Gold-cube terminal;
-2. optionally run the partial symplectic-component terminal;
-3. optionally run a supplied quadratic Lagrangian-fiber terminal;
-4. invoke the adaptive exact PointLine search if all specialized terminals decline.
+1. verified raw-graph Gold-cube terminal;
+2. optional partial symplectic-component terminal;
+3. optional quadratic Lagrangian-fiber terminal;
+4. adaptive exact PointLine search.
 
 A decline is never treated as a non-isomorphism answer. The per-input running
-time is therefore
+time is
 \[
 T(P,Q)=T_{\rm Gold}(P,Q)
-+\mathbf1_{\{\rm Gold\ declines\}}\left(
++\mathbf1_{\{\neg G\}}\left(
 T_{\rm partial}(P,Q)
-+\mathbf1_{\{\rm partial\ declines\}}\left(
++\mathbf1_{\{\neg P\}}\left(
 T_{\rm quadratic}(P,Q)
-+\mathbf1_{\{\rm quadratic\ declines\}}T_{\rm exact}(P,Q)
++\mathbf1_{\{\neg Q\}}T_{\rm adaptive}(P,Q)
 \right)\right).
 \]
-On certified Gold-cube instances, the executable raw-graph terminal costs
-\(O(n\operatorname{polylog}n)\) and returns a complete transporter and source
-group. The exact fallback retains the \(2^{O((\log n)^2)}\) upper bound.
 
-The old \(x^3\) lower-bound family is now handled by the Gold terminal. A
-replacement \(x^5\) family has been proved to decline both the Gold-cube
-canonicalizer and the quadratic-fiber rank-one-hyperplane recognizer, while
-retaining the symplectic/signature obstruction that forces the exact fallback.
-The resulting matching bound for the specified Gold-augmented PointLine
-hybrid is
+The adaptive exact search checks complete unary/binary tables on each growing
+subspace, so every true transporter survives and every accepted leaf is
+verified. If \(\rho_j(P,Q)\) is the maximum surviving branching factor at
+depth \(j\), its node count is at most
 \[
-\boxed{W_{\rm hybrid}(n)=2^{\Theta((\log n)^2)}.}
+1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q),
+\qquad \rho_j\le2^k-2^j.
 \]
-The complete replacement-family proof is in
-[gold-augmented-tight-bound.md](gold-augmented-tight-bound.md).
+For uniquely colored inputs, \(\rho_j=1\), giving only \(O(k)\) search nodes.
+The worst-case upper bound remains \(2^{O((\log n)^2)}\).
 
-The executable regressions are:
-- \`experiments/test_pointline_graph.py\`: raw-graph Gold-cube transport and
-  automatic fast-path dispatch;
-- \`experiments/test_x5_hybrid_hard_family.py\`: the \(x^5\) family declines
-  both algebraic fast paths and has the required polar-rank and
-  translation-conjugacy obstructions;
-- \`experiments/test_pointline_hybrid_dispatch.py\`: decline always reaches
-  the exact fallback.
+The old \(x^3\) lower-bound family is handled by the Gold terminal. The
+replacement \(x^5\) family declines the Gold and quadratic-fiber certificates
+and forces an adaptive-search subtree of size \(|GL(t,2)|\). Thus the frozen
+hybrid has the matching bound
+\[
+\boxed{W_{\rm hybrid}(n)=2^{\Theta((\log n)^2)}}.
+\]
+The proof is in [gold-augmented-tight-bound.md](gold-augmented-tight-bound.md).
 
-**Implementation boundary:** the Gold raw-graph terminal and dispatcher are
-implemented. The quadratic-fiber terminal is still supplied as a callback,
-and the complete legacy exact fallback / outer \`Graph/Compare\` driver remain
-specified by the repository's algorithm pseudocode rather than packaged as a
-single end-to-end Python solver. The tight-bound theorem is for the frozen
-ordered PointLine hybrid described above, not a lower bound for GI itself.
+The executable regressions include:
+- \`experiments/test_pointline_graph.py\`: raw-graph Gold transport and
+  uniquely colored adaptive raw-graph fallback;
+- \`experiments/test_x5_hybrid_hard_family.py\`: \(x^5\) fast-path rejection;
+- \`experiments/test_adaptive_pointline_search.py\`: exactness, full small
+  automorphism groups, and instance-sensitive pruning;
+- \`experiments/test_pointline_hybrid_dispatch.py\`: dispatcher order and
+  safe decline behavior.
+
+**Implementation boundary:** the Gold raw-graph terminal and adaptive exact
+PointLine fallback are implemented. Partial-symplectic and quadratic-fiber
+terminals are callback hooks. The outer \`Graph/Compare\` driver remains
+specified by the repository pseudocode rather than packaged as a general
+end-to-end GI executable. The tight-bound theorem is for the frozen
+PointLine hybrid, not for GI itself.
+
 ## Next algorithmic target
 
 The next useful generalization is not another exhaustive enumeration of
