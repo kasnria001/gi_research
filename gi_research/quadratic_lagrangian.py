@@ -412,9 +412,11 @@ def lift_quadratic_lagrangian_pointline_transport(
     def decline(reason):
         return {"error": reason} if diagnostics else None
     source_q = recover_additive_root_quotient(
-        source_addresses, source_form_rows, ambient_dimension)
+        source_addresses, source_form_rows, ambient_dimension,
+        root_method="exhaustive")
     target_q = recover_additive_root_quotient(
-        target_addresses, target_form_rows, ambient_dimension)
+        target_addresses, target_form_rows, ambient_dimension,
+        root_method="exhaustive")
     if source_q is None or target_q is None:
         return decline('quotient extraction')
     if source_q["quotient_dimension"] != target_q["quotient_dimension"]:
