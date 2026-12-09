@@ -6,23 +6,26 @@ exact branch-and-bound search over partial linear maps.
 
 ## Search invariant
 
-Fix an ordered source basis \(e_1,\ldots,e_k\). At depth \(j\), the search has
-chosen linearly independent target images \(v_1,\ldots,v_j\), defining a
-linear bijection
+At each node, let \(W\) and \(W'\) be the current source and target
+subspaces, with the established linear map \(f:W\to W'\). For every vector
+\(d\notin W\), define its exact extension signature
 \[
-f_j:\langle e_1,\ldots,e_j\rangle
-\longrightarrow
-\langle v_1,\ldots,v_j\rangle.
+s_W(d)=\bigl(u_P(d),\ (b_P(d,w))_{w\in W\setminus\{0\}}\bigr).
 \]
-A node is retained only if the complete unary and binary tables agree on
-these two subspaces under \(f_j\).
+For every \(y\notin W'\), define
+\[
+s_{W'}(y)=\bigl(u_Q(y),\ (b_Q(y,f(w)))_{w\in W\setminus\{0\}}\bigr).
+\]
+The algorithm builds a histogram of target signatures and chooses the
+source vector \(d\notin W\) whose signature has the fewest target matches;
+ties are broken by the integer value of \(d\). If the caller supplies
+\`source_basis\`, that order is respected instead.
 
-To extend the node, the next source basis vector \(e_{j+1}\) is sent to each
-target vector \(v\) outside the current target span. Cheap necessary filters
-first compare its unary value and all pair values against the existing
-source/target span. The algorithm then checks the complete tables on the
-enlarged \(2^{j+1}\)-vector subspaces. Only fully consistent extensions are
-recursed into.
+Only target vectors with \(s_{W'}(y)=s_W(d)\) are considered. Each is then
+checked against the complete unary and binary tables on
+\(W+\langle d\rangle\) and \(W'+\langle y\rangle\). Thus the heuristic
+changes only the order in which basis vectors are fixed; it never drops a
+candidate that could extend a true transporter.
 
 ## Correctness theorem
 
@@ -65,7 +68,7 @@ N^3\operatorname{poly}(k)
 \left[1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q)\right]
 \right).
 \]
-The implementation reports the exact visited-node count
+The default implementation reports the selected source pivots, exact signature histograms, and visited-node count
 \[
 S(P,Q)=1+\sum_{j=1}^{k}\texttt{nodes\_by\_depth}[j].
 \]
@@ -98,7 +101,7 @@ python3 experiments/test_adaptive_pointline_search.py
 \`\`\`
 
 The regression verifies:
-- a uniquely colored instance has branching one at every level;
+- a uniquely colored instance has branching one at every level and the rarest-signature pivot rule selects the distinguishing vectors;
 - the fully symmetric \(k=3\) table returns all \(168\) elements of
   \(GL(3,2)\) and a complete source-group generating set;
 - a non-isomorphic unary table is rejected exactly.
