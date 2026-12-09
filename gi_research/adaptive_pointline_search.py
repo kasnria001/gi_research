@@ -149,6 +149,25 @@ def _joint_wl_refinement(source_unary, target_unary,
     return source_colors, target_colors, class_count, used_rounds
 
 
+def _permutation_inverse(permutation):
+    inverse = [0] * len(permutation)
+    for x, y in enumerate(permutation):
+        inverse[y] = x
+    return tuple(inverse)
+
+
+def _permutation_orbit(point, generators):
+    orbit = {point}
+    queue = [point]
+    for current in queue:
+        for generator in generators:
+            image = generator[current]
+            if image not in orbit:
+                orbit.add(image)
+                queue.append(image)
+    return orbit
+
+
 def _extension_signature(unary, binary, vector, span):
     return (unary[vector],) + tuple(
         binary[vector][span[mask]] for mask in range(1, len(span)))
@@ -261,13 +280,14 @@ def adaptive_exact_pointline_transport(
     representative = None
     representative_inverse = None
     source_generators = []
-    automorphism_order = 0
+    target_automorphism_generators = []
+    orbit_pruned_candidates = 0
     pivot_choices_by_depth = [None] * dimension
 
     def visit(depth, source_columns, source_span, source_span_set,
               target_columns, target_span, target_span_set):
         nonlocal candidate_tests, target_scans, representative
-        nonlocal representative_inverse, automorphism_order
+        nonlocal representative_inverse, orbit_pruned_candidates
 
         if depth == dimension:
             mapping = [0] * size
@@ -275,7 +295,7 @@ def adaptive_exact_pointline_transport(
                 value: mask for mask, value in enumerate(source_span)
             }
             if len(source_coordinates) != size:
-                return
+                return 0
             for value in range(size):
                 mapping[value] = target_span[source_coordinates[value]]
 
@@ -285,9 +305,8 @@ def adaptive_exact_pointline_transport(
                     source_unary, target_unary,
                     source_binary, target_binary,
                     source_span, target_span):
-                return
+                return 0
 
-            automorphism_order += 1
             current = tuple(mapping)
             if representative is None:
                 representative = current
@@ -300,7 +319,15 @@ def adaptive_exact_pointline_transport(
                     representative_inverse[current[x]]
                     for x in range(size)
                 ))
-            return
+                target_generator = tuple(
+                    current[representative_inverse[y]]
+                    for y in range(size)
+                )
+                if target_generator != tuple(range(size)):
+                    target_automorphism_generators.append(target_generator)
+                    target_automorphism_generators.append(
+                        _permutation_inverse(target_generator))
+            return 1
 
         if fixed_source_basis:
             next_source = source_basis[depth]
@@ -314,7 +341,7 @@ def adaptive_exact_pointline_transport(
                 target_span, target_span_set,
                 source_vertex_colors, target_vertex_colors)
             if selected[0] is None:
-                return
+                return 0
             next_source, selected_signature, target_candidates, scans = selected
             target_scans += scans
             if pivot_choices_by_depth[depth] is None:
@@ -344,23 +371,45 @@ def adaptive_exact_pointline_transport(
         # In adaptive mode target_candidates was returned directly by the
         # signature-histogram selector above.
 
-        candidates = []
+        # Only use already certified target automorphisms that fix the
+        # current target basis pointwise. Their orbits preserve every
+        # extension test, so one branch per known orbit is sufficient.
+        processed_branch_counts = {}
+        explored_branches = 0
+        total_leaf_maps = 0
         for target_value in target_candidates:
+            stabilizer_generators = [
+                generator for generator in target_automorphism_generators
+                if all(generator[basis_vector] == basis_vector
+                       for basis_vector in target_columns)
+            ]
+            orbit = _permutation_orbit(
+                target_value, stabilizer_generators)
+            previous = [value for value in orbit
+                        if value in processed_branch_counts]
+            if previous:
+                branch_count = processed_branch_counts[previous[0]]
+                if any(processed_branch_counts[value] != branch_count
+                       for value in previous[1:]):
+                    raise AssertionError(
+                        "automorphism-equivalent branches have unequal leaf counts")
+                processed_branch_counts[target_value] = branch_count
+                total_leaf_maps += branch_count
+                orbit_pruned_candidates += 1
+                continue
+
             candidate_tests += 1
             new_columns = target_columns + (target_value,)
             new_span = _span_table(new_columns)
-            if _tables_agree(
+            if not _tables_agree(
                     source_unary, target_unary,
                     source_binary, target_binary,
                     source_new_span, new_span):
-                candidates.append((target_value, new_span))
+                processed_branch_counts[target_value] = 0
+                continue
 
-        nodes_by_depth[depth + 1] += len(candidates)
-        if len(candidates) > max_branching[depth]:
-            max_branching[depth] = len(candidates)
-
-        for target_value, new_span in candidates:
-            visit(
+            explored_branches += 1
+            branch_count = visit(
                 depth + 1,
                 source_new_columns,
                 source_new_span,
@@ -369,8 +418,16 @@ def adaptive_exact_pointline_transport(
                 new_span,
                 set(new_span),
             )
+            processed_branch_counts[target_value] = branch_count
+            total_leaf_maps += branch_count
 
-    visit(0, tuple(), (0,), {0}, tuple(), (0,), {0})
+        nodes_by_depth[depth + 1] += explored_branches
+        if explored_branches > max_branching[depth]:
+            max_branching[depth] = explored_branches
+        return total_leaf_maps
+
+    automorphism_order = visit(
+        0, tuple(), (0,), {0}, tuple(), (0,), {0})
 
     return {
         "isomorphic": representative is not None,
@@ -383,6 +440,8 @@ def adaptive_exact_pointline_transport(
             "candidate_tests": candidate_tests,
             "target_scans": target_scans,
             "leaf_maps": automorphism_order,
+            "orbit_pruned_candidates": orbit_pruned_candidates,
+            "discovered_target_automorphism_generators": len(target_automorphism_generators),
             "source_pivots_by_depth": tuple(pivot_choices_by_depth),
             "pivot_strategy": "rarest-exact-signature+joint-1wl" if not fixed_source_basis else "fixed+joint-1wl",
             "wl_rounds": wl_used_rounds,
