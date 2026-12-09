@@ -308,7 +308,8 @@ def _verify_raw_vertex_map(source, target, mapping):
 
 def gold_cube_graph_transport(
         source_graph, target_graph, field_modulus,
-        source_colors=None, target_colors=None, primitive_element=None):
+        source_colors=None, target_colors=None, primitive_element=None,
+        diagnostics=False):
     """Attempt a complete Gold-cube PointLine graph transporter.
 
     Returns a raw graph vertex map, two source automorphism generators, and
@@ -316,19 +317,22 @@ def gold_cube_graph_transport(
     Unsupported inputs return None so the caller can safely use its exact
     general fallback.
     """
+    def decline(reason):
+        return {\"error\": reason} if diagnostics else None
+
     source = recover_pointline_coordinates(source_graph, source_colors)
     target = recover_pointline_coordinates(target_graph, target_colors)
     if source is None or target is None:
-        return None
+        return decline('raw PointLine coordinate recognition failed')
     if source["dimension"] != target["dimension"]:
-        return None
+        return decline('PointLine dimensions differ')
     dimension = source["dimension"]
     source_symplectic = recover_observed_symplectic_addresses(
         source["private_graph"], dimension)
     target_symplectic = recover_observed_symplectic_addresses(
         target["private_graph"], dimension)
     if source_symplectic is None or target_symplectic is None:
-        return None
+        return decline('private symplectic address recovery failed')
     source_addresses, source_form = source_symplectic
     target_addresses, target_form = target_symplectic
 
@@ -338,7 +342,7 @@ def gold_cube_graph_transport(
         source["unary"], target["unary"],
         source["binary"], target["binary"])
     if vector_result is None:
-        return None
+        return decline('quotient/fiber vector transport declined')
 
     vertex_map = lift_pointline_vertex_map(
         vector_result["vector_map"],
@@ -347,9 +351,9 @@ def gold_cube_graph_transport(
         source["line_at_index"], target["line_at_index"],
         source["root_vertex"], target["root_vertex"])
     if vertex_map is None:
-        return None
+        return decline('vector-to-graph role lift failed')
     if not _verify_raw_vertex_map(source, target, vertex_map):
-        return None
+        return decline('cross graph map failed full adjacency/color verification')
 
     source_quotient = vector_result["quotient_equivalence"]["source_quotient"]
     group = gold_cube_source_automorphism_generators(
@@ -357,7 +361,7 @@ def gold_cube_graph_transport(
         primitive_element=primitive_element,
         unary_values=source["unary"], binary_values=source["binary"])
     if group is None:
-        return None
+        return decline('complete Gold source group certification failed')
 
     graph_generators = []
     for vector_generator in group["generators"]:
@@ -369,7 +373,7 @@ def gold_cube_graph_transport(
             source["root_vertex"], source["root_vertex"])
         if graph_generator is None or not _verify_raw_vertex_map(
                 source, source, graph_generator):
-            return None
+            return decline('source group generator failed raw graph verification')
         graph_generators.append(tuple(graph_generator[i] for i in range(len(source_graph))))
 
     return {
