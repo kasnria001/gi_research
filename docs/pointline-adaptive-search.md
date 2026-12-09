@@ -27,79 +27,94 @@ checked against the complete unary and binary tables on
 changes only the order in which basis vectors are fixed; it never drops a
 candidate that could extend a true transporter.
 
-## Correctness theorem
+## Correctness theorem and stabilizer-orbit compression
 
 Every global linear transporter \(F\) restricts at depth \(j\) to a partial
-map satisfying the complete subspace tables. Its next basis image \(F(e_{j+1})\)
-therefore passes both the cheap filters and the complete extension check.
-By induction, no true transporter is pruned.
+map satisfying the complete subspace tables. Its next basis image therefore
+passes the signature and joint-WL filters and the complete extension check.
+By induction, no true transporter is lost by the algebraic filters.
 
-Conversely, every leaf has chosen the images of a complete source basis, so
-it defines a unique invertible linear map. The leaf check verifies every
-unary entry and every unordered distinct nonzero binary entry. Thus every
-returned leaf is a genuine PointLine transporter. The search enumerates the
-complete cross-transporter set exactly.
+The search additionally maintains target automorphisms obtained from
+previously verified cross-transporters. At a node with target basis
+\(b_1,\ldots,b_j\), it uses only generators \(g\) satisfying
+\(g(b_i)=b_i\) for every \(i\). Since each such \(g\) is a verified linear
+automorphism, it fixes the entire current target span pointwise. Its orbit
+therefore maps any valid extension branch bijectively to another valid
+extension branch.
 
-If \(f_0\) is the first returned cross-map and \(f\) ranges over all returned
-maps, then \(f_0^{-1}f\) ranges over the complete source automorphism group.
-The implementation returns these maps as a (possibly redundant) generating
-set and reports the exact group order.
+For each candidate \(y\), if its orbit under this certified pointwise
+stabilizer intersects an already explored candidate \(y_0\), the algorithm
+does not recurse again. Instead it adds the exact leaf count returned for
+the \(y_0\)-branch. This count is valid because composition with the
+certified automorphism is a bijection between the two full transporter
+subtrees. The recursive count therefore remains the exact number of
+cross-transporters, even though equivalent branches are not materialized.
+
+Every explored leaf maps a complete source basis to a complete target basis
+and passes the full unary/binary table check. The first leaf is a
+representative transporter \(f_0\). Every later explored leaf \(f\) yields
+the source automorphism \(f_0^{-1}f\), and the corresponding target
+automorphism \(ff_0^{-1}\) is added to the certified generator pool.
+Inductively, every skipped branch is a composition of an explored branch
+with generators already in this pool. Thus the returned source generators
+generate the complete source automorphism group, and the weighted recursive
+leaf count is its exact order. The algorithm returns a transporter,
+generators, and exact group order without enumerating every group element.
+
+
 
 ## Per-input complexity bound
 
 Let \(\rho_j(P,Q)\) be the maximum number of target extensions surviving the
-complete subspace check at depth \(j\), over nodes actually reached. The
-search tree has at most
+complete subspace check at depth \(j\), over nodes actually reached before
+orbit pruning. Let \(\mathcal T(P,Q)\) be the actually explored search tree.
+The raw candidate tree is bounded by
 \[
-1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q)
+1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q),
+\qquad
+0\le \rho_j(P,Q)\le 2^k-2^j.
 \]
-nodes, where
-\[
-0\le\rho_j(P,Q)\le 2^k-2^j.
-\]
-The joint 1-WL preprocessing costs \(O(N^2)\) per refinement round and uses
-shared color IDs across both inputs. At a node at depth \(j\), building the
-target signature histogram and scanning source pivots costs \(O(N2^j\operatorname{poly}(k))\). Let
-\(c(v)\) be the size of the selected target-signature bucket at node \(v\).
-Each candidate in that bucket receives a complete extension check costing
-\(O(4^j\operatorname{poly}(k))\). Thus the sharper per-input bound is
-\[
-T_{\rm adaptive}(P,Q)=
-O\!\left(\operatorname{poly}(k)
-\sum_{v\in\mathcal T(P,Q)}
-\left(N2^{d(v)}+c(v)4^{d(v)}\right)\right),
-\]
-where \(d(v)\) is the node depth. Since \(2^{d(v)}\le N\) and
-\(4^{d(v)}\le N^2\), this implies the directly measurable bound
-\[
-T_{\rm adaptive}(P,Q)=
-O\!\left(N^2\operatorname{poly}(k)
-\left(S(P,Q)+C(P,Q)\right)\right),
-\]
-where \(S\) is the visited-node count and
-\(C=\sum_v c(v)\) is the existing \`candidate_tests\` statistic. This
-distinguishes cheap signature filtering from expensive full extension
-checks. For unique unary labels, \(S=O(k)\) and \(C=O(k)\), giving
-\(O(N^2\operatorname{poly}(k))\) work.
 
-The default implementation reports the selected source pivots, signature
-candidate tests, and visited-node count
-\[
-S(P,Q)=1+\sum_{j=1}^{k}\texttt{nodes\_by\_depth}[j].
-\]
-The depth-wise branching-profile expression above remains a closed-form
-upper bound on \(S(P,Q)\).
+The joint 1-WL preprocessing costs \(O(N^2)\) per round. At a node \(v\) of
+depth \(d(v)\), target-signature construction and source-pivot selection
+cost \(O(N2^{d(v)}\operatorname{poly}(k))\). Let \(c(v)\) be the number of
+raw signature-bucket candidates. For candidate \(y\), let \(g(v)\) be the
+number of previously discovered target generators inspected,
+\(h(v,y)\) the number of those fixing the current target span, and
+\(o(v,y)\) the orbit size under that pointwise stabilizer. Let \(e(v)\le c(v)\)
+be the number of candidates that survive orbit filtering and therefore
+receive a complete extension-table check, costing
+\(O(4^{d(v)}\operatorname{poly}(k))\) each.
 
-In the worst case \(\rho_j=2^k-2^j\), giving
+A sharper per-input bound is
 \[
-T_{\rm adaptive}(P,Q)
-\le 2^{k^2+O(1)}\operatorname{poly}(N)
-=2^{O((\log n)^2)}.
+\begin{aligned}
+T(P,Q)=O\Bigg(&N^2+
+\operatorname{poly}(k)\sum_{v\in\mathcal T(P,Q)}
+N2^{d(v)}\\
+&+\sum_{v\in\mathcal T(P,Q)}
+\sum_{y\in C(v)}
+\bigl(k\,g(v)+h(v,y)o(v,y)\bigr)\\
+&+\operatorname{poly}(k)\sum_{v\in\mathcal T(P,Q)}
+e(v)4^{d(v)}
+\Bigg).
+\end{aligned}
 \]
-The \(x^5\) hard family in
-\`docs/gold-augmented-tight-bound.md\` contains a subtree of
-\(|GL(t,2)|=2^{\Omega((\log n)^2)}\) locally consistent partial maps, so this
-worst-case exponent is tight for the specified hybrid.
+The implementation exposes the corresponding measurements:
+\`nodes_by_depth\`, \`candidate_tests\`, \`orbit_pruned_candidates\`,
+\`orbit_work\`, \`stabilizer_filter_work\`, and
+\`discovered_target_automorphism_generators\`. This separates the cost of
+signature scans, stabilizer filtering, orbit traversal, and full table
+verification. In particular, on highly symmetric inputs the number of
+recursive branches can be much smaller than the number of transporters.
+
+In the worst case the certified automorphism pool may be trivial, so orbit
+pruning need not reduce the raw branching profile. The \(x^5\) family below
+shows that the frozen hybrid still has
+\[
+T_{\max}(n)=2^{\Theta((\log n)^2)}.
+\]
+
 
 ## Regression
 
