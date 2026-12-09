@@ -24,8 +24,7 @@ result = solve_pointline_hybrid(
 )
 \`\`\`
 
-The Gold terminal performs PointLine coordinate/address recovery and full
-raw-graph verification. If \`field_modulus\` is omitted, it deterministically
+The Gold-power terminals try (x^3) and (x^5) (indices (i=1,2)), each performing PointLine coordinate/address recovery and full raw-graph verification. If \`field_modulus\` is omitted, it deterministically
 discovers an irreducible degree-\(t\) binary polynomial and a primitive
 element.
 
