@@ -7,7 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gi_research.pointline_quotient import recover_additive_root_quotient
 from gi_research.adaptive_pointline_search import (
-    _select_rarest_signature_pivot, _span_table, _tables_agree,
+    _joint_wl_refinement, _select_rarest_signature_pivot,
+    _span_table, _tables_agree,
 )
 from gi_research.quadratic_fiber_profile import (
     polar_rank_profile,
@@ -111,6 +112,15 @@ def verify_adaptive_hard_subtree(addresses, rows):
             edge = symplectic_pair(rows, addresses[x], addresses[y])
             binary[x][y] = binary[y][x] = (edge, 0)
 
+    wl = _joint_wl_refinement(unary, unary, binary, binary, rounds=2)
+    source_wl, target_wl, _, used_rounds = wl
+    assert used_rounds == 1 or used_rounds == 2
+    # The nonzero part of U is one relational orbit under the induced
+    # nonlinear permutation group, hence joint 1-WL cannot split it.
+    assert len(set(source_wl[:Q - 1])) == 1
+    assert len(set(target_wl[:Q - 1])) == 1
+    assert source_wl[:Q - 1] == target_wl[:Q - 1]
+
     for depth in range(T):
         source_basis = tuple(1 << i for i in range(depth))
         source_span = _span_table(source_basis)
@@ -119,7 +129,8 @@ def verify_adaptive_hard_subtree(addresses, rows):
         target_set = source_set
         selected = _select_rarest_signature_pivot(
             unary, unary, binary, binary,
-            source_span, source_set, target_span, target_set)
+            source_span, source_set, target_span, target_set,
+            source_wl, target_wl)
         pivot, signature, candidates, _ = selected
         assert pivot == (1 << depth), (depth, pivot)
         assert len(candidates) == (1 << (2 * T - depth)) - (1 << depth)
@@ -135,7 +146,7 @@ def verify_adaptive_hard_subtree(addresses, rows):
             assert _tables_agree(
                 unary, unary, binary, binary,
                 source_extended, target_extended)
-    print("x^5 adaptive ordering: rarest-signature pivots remain in U; "
+    print("x^5 adaptive ordering + joint 1-WL: U remains one color class; "
           "all |GL(5,2)| U-branches survive")
 
 
