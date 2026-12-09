@@ -65,17 +65,13 @@ successful orbit at the end of the lexicographic target-triple enumeration.
 The proof is in
 \`docs/quadratic-jacobian-tight-probe-bound.md\`.
 
-For arbitrary inputs, the safe hybrid still runs the certified terminal and
-uses the exact general transporter whenever any precondition or final
-verification declines. If that fallback enumerates \(GL(k,2)\), then
-\[
-T(P,Q)\le T_{\rm GoldCheck}(P,Q)+
-{\bf1}_{\{\mathrm{decline}\}}\,
-2^{O((\log n)^2)}\operatorname{poly}(n).
-\]
-This is a per-input guarantee: certified Gold-cube instances receive the
-near-linear bound, while unsupported instances retain the exact fallback.
-It does not improve the hybrid's global worst-case exponent.
+For arbitrary inputs, the safe hybrid runs the certified terminals in a fixed
+order and continues after every NOT_APPLICABLE result. Its per-input bound is
+the nested dispatcher expression given below. The Gold-only route provides a
+near-linear bound on Gold-cube inputs; the quadratic Lagrangian terminal and
+adaptive exact search provide additional certified input classes. The
+(x^5) hard family proves that the full hybrid's global worst-case exponent
+remains quasi-polynomial, and gives a matching lower bound.
 
 ## What is and is not proved
 
@@ -122,9 +118,10 @@ Accordingly, the following claims are justified:
   specialized terminal. The end-to-end finite regression covers (t=3);
   the asymptotic correctness and complexity rely on the stated algebraic
   classification and rigidity proofs.
-- Gold-cube-augmented hybrid: upper bound
-  \(2^{O((\log n)^2)}\), with a polynomial bound on certified Gold-cube
-  instances.
+- Frozen Gold/quadratic/adaptive PointLine hybrid: the matching worst-case
+  bound is \(2^{\Theta((\log n)^2)}\), proved using the replacement \(x^5\)
+  hard family in \`docs/gold-augmented-tight-bound.md\`. Certified Gold-cube
+  inputs still receive a near-linear \(\widetilde{\Theta}(n)\) algorithm.
 
 ## Updated hybrid bound
 
