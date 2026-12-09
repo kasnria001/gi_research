@@ -164,6 +164,11 @@ def test_dimension(t):
     sq = recover_additive_root_quotient(source_addresses, rows, 2 * t)
     tq = recover_additive_root_quotient(target_addresses, rows, 2 * t)
     print('quotient descriptors', sq is not None, tq is not None)
+    if tq is not None:
+        print('target normal', recognize_quadratic_lagrangian_fiber(
+            tq["quotient_table"], t) is not None)
+        print('target fiber', solve_linear_fiber_offset(
+            target_addresses, rows, tq) is not None)
     if sq is not None:
         print('source normal', recognize_quadratic_lagrangian_fiber(
             sq["quotient_table"], t) is not None)
