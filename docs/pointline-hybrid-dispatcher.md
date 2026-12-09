@@ -6,7 +6,7 @@
 \;\to\;
 \text{optional partial symplectic terminal}
 \;\to\;
-\text{optional quadratic-fiber terminal}
+\text{quadratic Lagrangian-fiber terminal}
 \;\to\;
 \text{adaptive exact PointLine fallback}.
 \]
@@ -19,23 +19,24 @@ result = solve_pointline_hybrid(
     target_graph,
     field_modulus=None,
     partial_symplectic_terminal=partial_terminal,
-    quadratic_fiber_terminal=quadratic_terminal,
-    # exact_fallback=legacy_exact_solver,  # optional override
+    # quadratic_fiber_terminal=custom_terminal,  # optional override
+    # exact_fallback=legacy_exact_solver,         # optional override
 )
 \`\`\`
 
-The Gold terminal performs its own PointLine coordinate/address recovery and
-full raw-graph verification. If \`field_modulus\` is omitted, it discovers an
-irreducible degree-\(t\) binary polynomial deterministically and finds a
-primitive element.
+The Gold terminal performs PointLine coordinate/address recovery and full
+raw-graph verification. If \`field_modulus\` is omitted, it deterministically
+discovers an irreducible degree-\(t\) binary polynomial and a primitive
+element.
 
-The partial-symplectic and quadratic-fiber terminals are optional callbacks.
-Each must return a complete verified transporter/group result or \`None\`.
-If no exact fallback is supplied, the dispatcher uses the executable
+The quadratic Lagrangian-fiber terminal is implemented by default in
+\`quadratic_lagrangian_graph_transport\`; a caller may override it. The
+partial-symplectic terminal is an optional callback. If no exact fallback is
+supplied, the dispatcher uses the executable
 \`adaptive_pointline_graph_transport\`. A caller may override it with a wider
-exact solver. If the fallback returns `None`, it means NOT_APPLICABLE and
+exact solver. If the fallback returns \`None\`, it means NOT_APPLICABLE and
 control returns to the outer graph solver; a certified negative PointLine
-decision is returned explicitly as `{\"isomorphic\": false}`. A declined
+decision is returned explicitly as \`{"isomorphic": false}\`. A declined
 specialization is never interpreted as a non-isomorphism answer.
 
 ## Adaptive exact fallback
@@ -66,7 +67,7 @@ and in the worst case
 \(T_{\rm adaptive}=2^{O(k^2)}\operatorname{poly}(n)
 =2^{O((\log n)^2)}\).
 
-For inputs with unique unary labels, each level has one candidate,
+For inputs with unique unary labels, every level has one candidate,
 \(\rho_j=1\), and the search tree has only \(O(k)\) nodes. The regression
 \`experiments/test_adaptive_pointline_search.py\` verifies this pruning and
 also verifies complete \(GL(3,2)\) recovery on a fully symmetric table.
@@ -82,7 +83,8 @@ the specified hybrid has
 \boxed{W_{\rm hybrid}(n)=2^{\Theta((\log n)^2)}}.
 \]
 
-The Gold terminal still gives \(O(n\operatorname{polylog}n)\) on certified
-Gold-cube instances. The full outer \`Graph/Compare\` driver is not yet
-packaged as one executable Python entry point; the raw-graph PointLine
-terminal and adaptive PointLine fallback are implemented.
+The Gold terminal gives \(O(n\operatorname{polylog}n)\) on certified
+Gold-cube instances; the quadratic terminal gives a polynomial bound on its
+recognized family; and the adaptive exact fallback improves inputs whose
+branching profile is small. The full outer \`Graph/Compare\` driver is not yet
+packaged as one executable Python entry point.
