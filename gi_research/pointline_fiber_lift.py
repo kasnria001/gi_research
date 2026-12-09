@@ -543,3 +543,83 @@ def gold_cube_source_automorphism_generators(
         "canonicalizer_input": input_columns,
         "fiber_offset": fiber,
     }
+
+
+def _poly_mod(value, modulus):
+    degree = modulus.bit_length() - 1
+    while value.bit_length() - 1 >= degree:
+        value ^= modulus << (value.bit_length() - 1 - degree)
+    return value
+
+
+def _poly_mul_mod(left, right, modulus, degree):
+    out = 0
+    top = 1 << degree
+    while right:
+        if right & 1:
+            out ^= left
+        right >>= 1
+        left <<= 1
+        if left & top:
+            left ^= modulus
+    return out & (top - 1)
+
+
+def _poly_pow_mod(base, exponent, modulus, degree):
+    out = 1
+    while exponent:
+        if exponent & 1:
+            out = _poly_mul_mod(out, base, modulus, degree)
+        base = _poly_mul_mod(base, base, modulus, degree)
+        exponent >>= 1
+    return out
+
+
+def _poly_gcd(left, right):
+    while right:
+        degree = right.bit_length() - 1
+        while left and left.bit_length() - 1 >= degree:
+            left ^= right << (left.bit_length() - 1 - degree)
+        left, right = right, left
+    return left
+
+
+def _prime_divisors_of_integer(value):
+    result = set()
+    divisor = 2
+    while divisor * divisor <= value:
+        if value % divisor == 0:
+            result.add(divisor)
+            while value % divisor == 0:
+                value //= divisor
+        divisor += 1
+    if value > 1:
+        result.add(value)
+    return result
+
+
+def find_irreducible_binary_polynomial(degree):
+    """Find the lexicographically first monic irreducible polynomial of degree t.
+
+    Uses Rabin's deterministic irreducibility criterion. The returned integer
+    encodes polynomial coefficients as bits, including the leading term.
+    """
+    if degree < 1:
+        return None
+    x = 0b10
+    for modulus in range((1 << degree) | 1, 1 << (degree + 1), 2):
+        if modulus.bit_length() != degree + 1:
+            continue
+        if _poly_pow_mod(x, 1 << degree, modulus, degree) != _poly_mod(
+                x, modulus):
+            continue
+        irreducible = True
+        for prime in _prime_divisors_of_integer(degree):
+            power = _poly_pow_mod(
+                x, 1 << (degree // prime), modulus, degree)
+            if _poly_gcd(power ^ x, modulus) != 1:
+                irreducible = False
+                break
+        if irreducible:
+            return modulus
+    return None
