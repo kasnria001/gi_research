@@ -30,9 +30,17 @@ Define
 \[
 R=\{h: \alpha(x+h)=\alpha(x)+\alpha(h)\text{ for every }x\}.
 \]
-The implementation checks every candidate \(h\ne0\) against every \(x\).
-It then extracts a basis of the resulting set and verifies that the entire
-root set equals the span of that basis. It requires \(\dim R=t\), and checks
+The observed address map is first certified to have algebraic degree at most
+two. Its polar map
+\[
+\beta(h,x)=\alpha(h+x)+\alpha(h)+\alpha(x)+\alpha(0)
+\]
+is then bilinear. Consequently, \(R\) is exactly the radical of \(\beta\).
+The implementation builds the \(k^2\) scalar equations
+\(\beta(h,e_i)_j=0\) in the \(k\) coordinates of \(h\), solves them over
+\(\mathbb F_2\), and verifies every returned basis vector against all input
+points. This computes \(R\) in \(O(2^k\operatorname{poly}(k))\) time, without
+the old \(O(2^{2k})\) all-shifts scan. It requires \(\dim R=t\), and checks
 that \(\alpha(R)\) is a totally isotropic \(t\)-space. Since the ambient form
 is nondegenerate of dimension \(2t\), this is a Lagrangian subspace.
 
@@ -63,10 +71,10 @@ the root space is \(R=\{(u,0)\}\), and the quotient table is exactly
 
 ## Complexity and limitation
 
-With \(M=2^k\) physical vectors, the direct root scan costs
-\(O(M^2\operatorname{poly}(k))\); the quotient table and coset checks cost
-\(O(M\operatorname{poly}(k))\). This is polynomial in the explicit
-PointLine address-table size.
+With \(M=2^k\) physical vectors, quadraticity certification, polar-radical
+recovery, quotient construction, and coset checks cost
+\(O(M\operatorname{poly}(k))\). This is polynomial and essentially linear
+in the explicit PointLine address-table size.
 
 This is not yet an end-to-end raw-graph terminal. The caller must still
 recover the address table and form from the PointLine incidence structure,
