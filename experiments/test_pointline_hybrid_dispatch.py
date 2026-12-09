@@ -58,6 +58,20 @@ def main():
     }
     assert calls == ["partial"]
 
+
+    calls.clear()
+    result = solve_pointline_hybrid(
+        [[]], [[]],
+        exact_fallback=exact, field_modulus=0b1011,
+        partial_symplectic_terminal=partial,
+        quadratic_fiber_terminal=quadratic_success,
+    )
+    assert result == {
+        "method": "quadratic-lagrangian-fiber",
+        "result": {"verified": True},
+    }
+    assert calls == ["partial", "quadratic"]
+
     print("dispatcher: Gold -> partial symplectic -> quadratic -> exact ordering and safe decline PASS")
 
 
