@@ -128,7 +128,7 @@ Accordingly, the following claims are justified:
 The branch has an explicit per-input dispatcher in
 \`gi_research/pointline_hybrid.py\`:
 
-1. verified raw-graph Gold-cube terminal;
+1. verified raw-graph Gold-power terminals for (x^3) and (x^5);
 2. optional partial symplectic-component terminal;
 3. built-in quadratic Lagrangian-fiber terminal;
 4. adaptive exact PointLine search.
