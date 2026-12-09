@@ -33,8 +33,10 @@ The partial-symplectic and quadratic-fiber terminals are optional callbacks.
 Each must return a complete verified transporter/group result or \`None\`.
 If no exact fallback is supplied, the dispatcher uses the executable
 \`adaptive_pointline_graph_transport\`. A caller may override it with a wider
-exact solver. A declined specialization is never interpreted as a
-non-isomorphism answer.
+exact solver. If the fallback returns `None`, it means NOT_APPLICABLE and
+control returns to the outer graph solver; a certified negative PointLine
+decision is returned explicitly as `{\"isomorphic\": false}`. A declined
+specialization is never interpreted as a non-isomorphism answer.
 
 ## Adaptive exact fallback
 
