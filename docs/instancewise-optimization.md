@@ -68,14 +68,14 @@ The proof is in
 For arbitrary inputs, the safe hybrid runs the certified terminals in a fixed
 order and continues after every NOT_APPLICABLE result. Its per-input bound is
 the nested dispatcher expression given below. The Gold-only route provides a
-near-linear bound on Gold-cube inputs; the quadratic Lagrangian terminal and
+near-linear bound on the (x^3) and (x^5) Gold-power inputs; the quadratic Lagrangian terminal and
 adaptive exact search provide additional certified input classes. The
-(x^5) hard family proves that the full hybrid's global worst-case exponent
+(x^9) hard family proves that the full hybrid's global worst-case exponent
 remains quasi-polynomial, and gives a matching lower bound.
 
 ## What is and is not proved
 
-The Gold-cube group-intersection classification and the three-probe rigidity
+The Gold-power group-intersection classification and the three-probe rigidity
 argument are mathematical statements in
 \`docs/gold-cube-group-intersection.md\`. They do not establish a polynomial
 algorithm for arbitrary quadratic APN permutations, arbitrary PointLine
@@ -113,12 +113,12 @@ Accordingly, the following claims are justified:
 - Legacy algorithm: \(W_{\rm legacy}(n)=2^{\Theta((\log n)^2)}\), under the
   exact control flow and bit-cost assumptions in
   \`docs/tight-worst-case-bound.md\`.
-- Gold-cube subfamily: a deterministic polynomial-time raw-graph recognition,
+- Gold (x^3/x^5) subfamilies: deterministic polynomial-time raw-graph recognition,
   transporter, and source-group route is now executable as a standalone
   specialized terminal. The end-to-end finite regression covers (t=3);
   the asymptotic correctness and complexity rely on the stated algebraic
   classification and rigidity proofs.
-- Frozen Gold/quadratic/adaptive PointLine hybrid: the matching worst-case
+- Frozen (x^3/x^5)-Gold/quadratic/adaptive PointLine hybrid: the matching worst-case
   bound is \(2^{\Theta((\log n)^2)}\), proved using the replacement \(x^5\)
   hard family in \`docs/gold-augmented-tight-bound.md\`. Certified Gold-cube
   inputs still receive a near-linear \(\widetilde{\Theta}(n)\) algorithm.
