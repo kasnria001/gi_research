@@ -40,5 +40,7 @@ jobs:
         run: python3 experiments/test_pointline_graph.py
       - name: Test x^5 hard family bypasses Gold and quadratic-fiber fast paths
         run: python3 experiments/test_x5_hybrid_hard_family.py
+      - name: Test per-input PointLine hybrid dispatcher
+        run: python3 experiments/test_pointline_hybrid_dispatch.py
       - name: Run exact Bliss transport integration tests
         run: python3 experiments/test_bliss_backend.py
