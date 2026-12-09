@@ -218,22 +218,20 @@ compares the complete \(GL(3,2)\) group on a fully symmetric table.
 ## 6. The x^5 family forces the adaptive fallback to be quasi-polynomial
 
 Use the physical point ordering from
-\`docs/tight-worst-case-bound.md\), so the deterministic PointLine coordinate
-recovery chooses the basis \(e_1,\ldots,e_k\) with
-\[
-U=\langle e_1,\ldots,e_t\rangle
-\]
-spanned by the first \(t\) basis vectors. Consider any search node at depth
-\(j<t\) whose target basis images lie in \(U\). Its source and target spans
-\(W,W'\) are both subspaces of \(U\), with dimension \(j\).
+\`docs/tight-worst-case-bound.md\`, so the deterministic PointLine coordinate
+recovery labels \(U=\langle e_1,\ldots,e_t\rangle\) as the low-bit coordinate
+subspace. We prove inductively that the adaptive search contains a subtree
+whose source and target spans \(W,W'\) both lie in \(U\). This is true at the
+root, where \(W=W'=\{0\}\). Assume it holds at depth \(j<t\), with
+\(\dim W=\dim W'=j\).
 
 On \(U\), the map \(\pi_5(u,0)=(u,0)\), and \(U\) is totally isotropic.
 Consequently every unary value is the same and every binary private
 relation between distinct vectors in \(U\) is the same nonedge value; the
-line colors are also constant. For every \(y\in U\setminus W'\), the
-extended spans \(W+\langle e_{j+1}\rangle\) and
-\(W'+\langle y\rangle\) therefore have identical complete unary and binary
-tables. The adaptive search retains every such \(y\).
+line colors are also constant. We next show that the rarest-signature
+source-pivot rule chooses its next vector inside \(U\), and that every
+\(y\in U\setminus W'\) passes the complete extension check. This closes the
+induction and supplies the claimed large subtree.
 
 For any source vector \(d=(u,\xi)\), its binary signature against
 \(W\subseteq U\) is the linear functional
