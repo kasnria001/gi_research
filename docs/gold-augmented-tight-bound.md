@@ -215,7 +215,67 @@ one extension at each level, then every \(\rho_j=1\), the search has only
 \`experiments/test_adaptive_pointline_search.py\` checks this case and
 compares the complete \(GL(3,2)\) group on a fully symmetric table.
 
-## 6. The x^5 family forces the adaptive fallback to be quasi-polynomial
+## 6.1 Exact linear automorphism group and orbit-pruning limit
+
+The adaptive search now prunes a target candidate only when a previously
+certified **linear** target automorphism fixes the current target span
+pointwise and sends that candidate into an already explored branch. This is
+safe, but it changes the hard-family node count: we must divide the old
+\(|GL(t,2)|\) count by the largest possible linear automorphism orbit.
+
+For \(\sigma_5(x)=x^5\), the complete linear PointLine automorphism group is
+\[
+G_5=\left\{
+(u,\xi)\longmapsto
+(a^{-5}u^{2^i},a\xi^{2^i})
+:\ a\in K^\times,\ i\in\mathbb Z/t\mathbb Z
+\right\},
+\qquad |G_5|=t(2^t-1).
+\]
+The additive-root space is \(U\), so after conjugating to hidden symplectic
+coordinates any linear automorphism has a Lagrangian-parabolic form with a
+symmetric shear \(S\). The polar map is
+\[
+\beta_5(x,y)=x^4y+xy^4.
+\]
+For \(x\ne0\), writing \(y=xz\) gives
+\[
+\beta_5(x,xz)=x^5(z+z^4).
+\]
+Since \(t\) is odd, the fixed field of Frobenius-squared is
+\(\mathbb F_2\); hence \(z\mapsto z+z^4\) has a trace-zero hyperplane as
+its image. Since \(x^5\) permutes \(K^\times\), these images include
+distinct hyperplanes and span \(K\). The condition that the conjugated
+shear remain linear therefore forces \(S\beta_5=0\), hence \(S=0\).
+The remaining diagonal blocks are exactly the linear-equivalence
+stabilizer of the Gold function \(x^{2^2+1}\). Gold EL-equivalence
+classification (Kaspers, Theorem 5.1 and Corollary 5.14) gives
+\[
+B(x)=a x^{2^i},\qquad C(y)=a^5 y^{2^i},
+\]
+which yields \(G_5\) and its exact order.
+
+The group \(G_5\) acts transitively on \(U\setminus\{0\}\), because
+\(a\mapsto a^{-5}\) permutes \(K^\times\). It explains why all nonzero
+\(U\)-vectors receive the same joint 1-WL color. The larger nonlinear
+symplectic-conjugacy action may also witness WL indistinguishability, but it
+is **not** available to the search's orbit pruning: that pruning uses only
+verified linear automorphisms.
+
+Every target-automorphism orbit used by the implementation has size at most
+\(|G_5|=t(2^t-1)\). The action on cross-transporters is free: if
+\(g\circ f=f\) for a bijective transporter \(f\), then \(g\) is the identity.
+Thus orbit pruning can identify at most \(t(2^t-1)\) of the
+\(|GL(t,2)|\) locally consistent \(U\)-basis maps at a time. The
+pointwise-stabilizer restriction in the implementation can only make
+these orbits smaller. Consequently at least
+\[
+\frac{|GL(t,2)|}{t(2^t-1)}
+=2^{t^2-O(t)}
+\]
+representative branches remain.
+
+## 6.2 The x^5 family forces the adaptive fallback to be quasi-polynomial
 
 Use the physical point ordering from
 \`docs/tight-worst-case-bound.md\`, so the deterministic PointLine coordinate
@@ -263,14 +323,17 @@ For this selected \(d\in U\), every \(y\in U\setminus W'\) has zero signature.
 Moreover, all unary values and all binary values on both enlarged subspaces
 are identical: \(U\) is totally isotropic and all colors are constant.
 Hence all \(2^t-2^j\) such target extensions pass the complete check.
-Recursing only through these \(U\)-valued branches gives a subtree with
+Recursing only through these \(U\)-valued branches gives
+\(|GL(t,2)|\) locally consistent basis maps. The new orbit pruning can
+identify only maps in the same orbit of the certified linear target
+automorphism group \(G_5\). By Section 6.1, every such orbit has size at most
+\(t(2^t-1)\). Therefore at least
 \[
-\prod_{j=0}^{t-1}(2^t-2^j)
-=|GL(t,2)|
-=2^{t^2+O(1)}
+\frac{|GL(t,2)|}{t(2^t-1)}
+=2^{t^2-O(t)}
 \]
-nodes. Thus the adaptive fallback itself has a worst-case lower bound
-\(2^{\Omega(t^2)}\) on this family. Since
+representative branches remain. Thus the orbit-pruned adaptive fallback
+still has a worst-case lower bound \(2^{\Omega(t^2)}\) on this family. Since
 \[
 \log_2 n_t=4t+O(1),
 \]
