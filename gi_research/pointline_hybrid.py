@@ -1,7 +1,8 @@
 """Per-input dispatcher for certified PointLine fast paths.
 
 The Gold-cube terminal is implemented in this repository. The optional
-quadratic-fiber callback is supplied by the corresponding exact terminal.
+partial-symplectic and quadratic-fiber callbacks are supplied by the
+corresponding exact terminals.
 The exact fallback is mandatory: a declined specialization is never treated
 as a negative isomorphism answer.
 """
@@ -11,7 +12,7 @@ def solve_pointline_hybrid(
         source_graph, target_graph, exact_fallback, field_modulus=None,
         partial_symplectic_terminal=None, quadratic_fiber_terminal=None,
         source_colors=None, target_colors=None, primitive_element=None):
-    """Run Gold, optional quadratic-fiber, then exact general fallback.
+    """Run Gold, partial symplectic, quadratic fiber, then exact fallback.
 
     Each callback must return a complete verified result or None. The exact
     fallback must decide the general PointLine instance and must return its
