@@ -7,6 +7,7 @@ on:
       - pointline-tight-bound
       - pointline-stabilizer-chain
       - pointline-gold-cube
+      - pointline-instancewise-optimization
   workflow_dispatch:
 
 jobs:
