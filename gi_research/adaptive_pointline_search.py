@@ -53,6 +53,102 @@ def _tables_agree(source_unary, target_unary,
     return True
 
 
+def _joint_wl_refinement(source_unary, target_unary,
+                         source_binary, target_binary,
+                         rounds=2):
+    """Compute shared 1-WL colors on the two edge-colored relation tables.
+
+    The source and target color IDs are interned jointly, so equality of IDs
+    is a necessary isomorphism invariant. If labels are not hashable, safely
+    fall back to one coarse color class.
+    """
+    size = len(source_unary)
+    if (len(target_unary) != size or len(source_binary) != size or
+            len(target_binary) != size):
+        return None
+
+    def intern_pair(left, right):
+        ids = {}
+        left_ids = []
+        right_ids = []
+        try:
+            for value in left:
+                if value not in ids:
+                    ids[value] = len(ids)
+                left_ids.append(ids[value])
+            for value in right:
+                if value not in ids:
+                    ids[value] = len(ids)
+                right_ids.append(ids[value])
+        except TypeError:
+            return None
+        return tuple(left_ids), tuple(right_ids), len(ids)
+
+    source_colors, target_colors, class_count = intern_pair(
+        source_unary[1:], target_unary[1:])
+    if source_colors is None:
+        return (tuple([0] * (size - 1)),
+                tuple([0] * (size - 1)), 1, 0)
+
+    source_edge_ids = [[0] * size for _ in range(size)]
+    target_edge_ids = [[0] * size for _ in range(size)]
+    flat_source = []
+    flat_target = []
+    for x in range(1, size):
+        for y in range(1, size):
+            if x == y:
+                continue
+            flat_source.append(source_binary[x][y])
+            flat_target.append(target_binary[x][y])
+    encoded = intern_pair(flat_source, flat_target)
+    if encoded is None:
+        return (tuple([0] * (size - 1)),
+                tuple([0] * (size - 1)), 1, 0)
+    source_flat, target_flat, _ = encoded
+    cursor = 0
+    for x in range(1, size):
+        for y in range(1, size):
+            if x == y:
+                continue
+            source_edge_ids[x][y] = source_flat[cursor]
+            target_edge_ids[x][y] = target_flat[cursor]
+            cursor += 1
+
+    used_rounds = 0
+    for _ in range(max(0, rounds)):
+        source_signatures = []
+        target_signatures = []
+        for x in range(1, size):
+            source_counts = defaultdict(int)
+            target_counts = defaultdict(int)
+            for y in range(1, size):
+                if x != y:
+                    source_counts[(source_edge_ids[x][y],
+                                   source_colors[y - 1])] += 1
+                    target_counts[(target_edge_ids[x][y],
+                                   target_colors[y - 1])] += 1
+            source_signatures.append((
+                source_colors[x - 1],
+                tuple(sorted(source_counts.items())),
+            ))
+            target_signatures.append((
+                target_colors[x - 1],
+                tuple(sorted(target_counts.items())),
+            ))
+        refined = intern_pair(source_signatures, target_signatures)
+        if refined is None:
+            break
+        new_source, new_target, new_count = refined
+        used_rounds += 1
+        source_colors, target_colors = new_source, new_target
+        if new_count == class_count:
+            class_count = new_count
+            break
+        class_count = new_count
+
+    return source_colors, target_colors, class_count, used_rounds
+
+
 def _extension_signature(unary, binary, vector, span):
     return (unary[vector],) + tuple(
         binary[vector][span[mask]] for mask in range(1, len(span)))
@@ -62,7 +158,8 @@ def _select_rarest_signature_pivot(
         source_unary, target_unary,
         source_binary, target_binary,
         source_span, source_span_set,
-        target_span, target_span_set):
+        target_span, target_span_set,
+        source_vertex_colors=None, target_vertex_colors=None):
     """Select an exact minimum-branching source pivot and its target bucket."""
     target_histogram = defaultdict(list)
     target_scans = 0
@@ -70,17 +167,20 @@ def _select_rarest_signature_pivot(
         target_scans += 1
         if target_value in target_span_set:
             continue
-        target_histogram[_extension_signature(
-            target_unary, target_binary,
-            target_value, target_span)].append(target_value)
+        color = (target_vertex_colors[target_value - 1]
+                 if target_vertex_colors is not None else 0)
+        key = (color, _extension_signature(
+            target_unary, target_binary, target_value, target_span))
+        target_histogram[key].append(target_value)
 
     best = None
     for source_value in range(1, len(source_unary)):
         if source_value in source_span_set:
             continue
-        source_signature = _extension_signature(
-            source_unary, source_binary,
-            source_value, source_span)
+        color = (source_vertex_colors[source_value - 1]
+                 if source_vertex_colors is not None else 0)
+        source_signature = (color, _extension_signature(
+            source_unary, source_binary, source_value, source_span))
         key = (len(target_histogram.get(source_signature, ())), source_value)
         if best is None or key < best[0]:
             best = (key, source_value, source_signature)
@@ -94,7 +194,7 @@ def _select_rarest_signature_pivot(
 def adaptive_exact_pointline_transport(
         source_unary, target_unary,
         source_binary, target_binary,
-        dimension, source_basis=None):
+        dimension, source_basis=None, wl_rounds=2):
     """Return an exact transporter and complete source-group generators.
 
     Tables are indexed by all vectors in F_2^dimension, including zero.
@@ -131,6 +231,16 @@ def adaptive_exact_pointline_transport(
         return None
     if any(len(row) != size for row in target_binary):
         return None
+
+    wl = _joint_wl_refinement(
+        source_unary, target_unary,
+        source_binary, target_binary, rounds=wl_rounds)
+    if wl is None:
+        source_vertex_colors = target_vertex_colors = None
+        wl_class_count = wl_used_rounds = 0
+    else:
+        (source_vertex_colors, target_vertex_colors,
+         wl_class_count, wl_used_rounds) = wl
 
     fixed_source_basis = source_basis is not None
     if fixed_source_basis:
@@ -199,7 +309,8 @@ def adaptive_exact_pointline_transport(
                 source_unary, target_unary,
                 source_binary, target_binary,
                 source_span, source_span_set,
-                target_span, target_span_set)
+                target_span, target_span_set,
+                source_vertex_colors, target_vertex_colors)
             if selected[0] is None:
                 return
             next_source, selected_signature, target_candidates, scans = selected
@@ -211,16 +322,23 @@ def adaptive_exact_pointline_transport(
         source_new_span = _span_table(source_new_columns)
 
         if fixed_source_basis:
-            selected_signature = _extension_signature(
-                source_unary, source_binary, next_source, source_span)
+            selected_signature = (
+                (source_vertex_colors[next_source - 1]
+                 if source_vertex_colors is not None else 0),
+                _extension_signature(
+                    source_unary, source_binary, next_source, source_span))
             target_candidates = []
             for target_value in range(1, size):
                 target_scans += 1
                 if target_value in target_span_set:
                     continue
-                if _extension_signature(
+                target_signature = (
+                    (target_vertex_colors[target_value - 1]
+                     if target_vertex_colors is not None else 0),
+                    _extension_signature(
                         target_unary, target_binary,
-                        target_value, target_span) == selected_signature:
+                        target_value, target_span))
+                if target_signature == selected_signature:
                     target_candidates.append(target_value)
         # In adaptive mode target_candidates was returned directly by the
         # signature-histogram selector above.
@@ -265,6 +383,8 @@ def adaptive_exact_pointline_transport(
             "target_scans": target_scans,
             "leaf_maps": automorphism_order,
             "source_pivots_by_depth": tuple(pivot_choices_by_depth),
-            "pivot_strategy": "rarest-exact-signature" if not fixed_source_basis else "fixed",
+            "pivot_strategy": "rarest-exact-signature+joint-1wl" if not fixed_source_basis else "fixed+joint-1wl",
+            "wl_rounds": wl_used_rounds,
+            "wl_color_classes": wl_class_count,
         },
     }
