@@ -11,7 +11,7 @@ from gi_research.pointline_graph import gold_cube_graph_transport
 result = gold_cube_graph_transport(
     source_adjacency,
     target_adjacency,
-    field_modulus,
+    field_modulus=None,  # deterministic irreducible-polynomial search
     source_colors=source_colors,
     target_colors=target_colors,
 )
