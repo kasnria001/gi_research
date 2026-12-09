@@ -142,6 +142,17 @@ def binary_table(addresses, rows):
     return table
 
 
+def compose(left, right):
+    return tuple(apply(left, column) for column in right)
+
+
+def transpose(columns, dimension):
+    return tuple(
+        sum(((columns[i] >> j) & 1) << i for i in range(dimension))
+        for j in range(dimension)
+    )
+
+
 def test_dimension(t):
     s = t - 1
     modulus = PRIMITIVE[s]
@@ -159,6 +170,20 @@ def test_dimension(t):
     source_binary = binary_table(source_addresses, rows)
     target_binary = binary_table(target_addresses, rows)
     unary = [0] * size
+
+    output_map = compose(inverse(target_output, t), source_output)
+    quotient_inverse = compose(inverse(target_input, t), source_input)
+    root_map = transpose(inverse(output_map, t), t)
+    expected = [0] * size
+    for x in range(size):
+        u, z = x & (Q - 1), x >> t
+        z_target = apply(quotient_inverse, z)
+        u_target = apply(root_map, u) ^ z_target
+        expected[x] = u_target | (z_target << t)
+    assert all(
+        source_binary[x][y] == target_binary[expected[x]][expected[y]]
+        for x in range(size) for y in range(x + 1, size)
+    ), "direct coordinate-derived transporter does not preserve binary table"
 
     print('polar radical source', _quadratic_polar_radical(source_addresses, 2 * t))
     sq = recover_additive_root_quotient(source_addresses, rows, 2 * t)
