@@ -28,42 +28,29 @@ All entries of \(M\) and the upper triangle of \(H\) are unknowns in one
 linear system over \(\mathbb F_2\). The implementation solves the system,
 checks symmetry, and independently verifies every quotient input.
 
-The resulting symplectic normalizing coordinate map is
+The fiber equations return \(M\) and a symmetric \(H\) satisfying
 \[
-C_{M,H}(a,z)=\bigl(a+Mz+HF(z),F(z)\bigr),
+\gamma(z)+Mz=HF(z).
 \]
-where \(H\) is symmetric. The \(HF(z)\) term is essential: omitting it
-produces incorrect physical transporters whenever the recovered symmetric
-shear is nonzero.
-
-## Cross-instance vector map
-
-Suppose quotient recovery returned invertible \(A,B\) with
+The symmetric shear \(H\) is absorbed into the symplectic address-space
+transporter. More explicitly, for quotient equivalence
+\(F_Q(z)=A(F_P(Bz))\), choose the address-space symplectic shear parameter
 \[
-F_Q(z)=A(F_P(Bz)).
+S=H_P+A^{\mathsf T}H_QA,
 \]
-The standard symplectic map between normalized quotient models is
+which is symmetric. Its contribution cancels the two \(H F(z)\) terms in
+the lifted physical coordinate map. The resulting linear physical map is
+therefore
 \[
-(u,v)\longmapsto(A^{-\mathsf T}u,B^{-1}z).
-\]
-Conjugating by the two full fiber normalizations gives
-\[
-T=C_{M_Q,H_Q}^{-1}
+T=N_{M_Q}^{-1}
   \begin{pmatrix}A^{-\mathsf T}&0\\0&B^{-1}\end{pmatrix}
-  C_{M_P,H_P}.
+  N_{M_P},
+\qquad
+N_M(a,z)=(a+Mz,z).
 \]
-In coordinates, for source \((a,z)\), set
-\[
-u=a+M_Pz+H_PF_P(z),\qquad z'=B^{-1}z,
-\]
-then
-\[
-a'=A^{-\mathsf T}u+M_Qz'+H_QF_Q(z').
-\]
-The implementation constructs this map in the recovered physical bases,
-checks bijectivity and linearity, then verifies every unary value and every
-unordered distinct-pair entry of the supplied binary table. It returns
-nothing if any check fails.
+This cancellation is essential: inserting \(H F(z)\) directly into the
+physical vector map would generally make the map nonlinear, which is not
+permitted for PointLine vector transport.
 
 ## Complete Gold-cube source group
 
