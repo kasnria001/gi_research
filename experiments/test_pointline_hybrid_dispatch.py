@@ -21,8 +21,8 @@ def main():
 
     # Invalid/non-PointLine inputs safely decline the Gold terminal.
     result = solve_pointline_hybrid(
-        [[]], [[]], 0b1011,
-        exact_fallback=exact,
+        [[]], [[]],
+        exact_fallback=exact, field_modulus=0b1011,
         quadratic_fiber_terminal=quadratic,
     )
     assert result == {
@@ -38,8 +38,8 @@ def main():
         return {"verified": True}
 
     result = solve_pointline_hybrid(
-        [[]], [[]], 0b1011,
-        exact_fallback=exact,
+        [[]], [[]],
+        exact_fallback=exact, field_modulus=0b1011,
         quadratic_fiber_terminal=quadratic_success,
     )
     assert result == {
