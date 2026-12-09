@@ -223,10 +223,11 @@ def recover_quadratic_linear_equivalence(source, target, dimension):
         return None
     if source[0] != 0 or target[0] != 0:
         return None
-    if not _is_quadratic_table(source, dimension) or not _is_quadratic_table(target, dimension):
-        return None
     if any(value < 0 or value >= size
            for value in tuple(source) + tuple(target)):
+        return None
+    if (not _is_quadratic_table(source, dimension) or
+            not _is_quadratic_table(target, dimension)):
         return None
 
     source_probe = None
