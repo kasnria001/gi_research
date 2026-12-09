@@ -154,7 +154,18 @@ def recover_additive_root_quotient(addresses, form_rows, dimension):
     # Gold-cube family, its additive roots are exactly the radical of its
     # bilinear polar map. Recover that radical by one O(k^3) linear system
     # instead of testing all 2^k shifts against all 2^k inputs.
-    root_basis = list(_quadratic_polar_radical(addresses, dimension) or ())
+    radical_basis = _quadratic_polar_radical(addresses, dimension)
+    if radical_basis is None:
+        return None
+    radical_span = _span_table(radical_basis)
+
+    # Canonicalize the radical basis exactly as the legacy exhaustive scan
+    # did: greedily take the numerically least independent root vectors.
+    # Some downstream normal-form code uses this stable coordinate choice.
+    root_basis = []
+    for h in sorted(radical_span[1:]):
+        if _rank(root_basis + [h], dimension) > len(root_basis):
+            root_basis.append(h)
     root_dimension = len(root_basis)
     if root_dimension * 2 != dimension:
         return None
