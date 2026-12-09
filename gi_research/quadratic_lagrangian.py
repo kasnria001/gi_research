@@ -98,11 +98,35 @@ def _is_primitive_polynomial(poly, degree):
     return True
 
 
-def _coords(columns, value, dimension):
-    inverse = _inverse(columns, dimension)
-    if inverse is None:
+def _coordinates_in_basis(columns, value, ambient_dimension):
+    """Coordinates of value in an independent (possibly rectangular) basis."""
+    count = len(columns)
+    rows = []
+    for bit in range(ambient_dimension):
+        coefficients = sum(
+            ((columns[j] >> bit) & 1) << j for j in range(count))
+        rows.append(coefficients | (((value >> bit) & 1) << count))
+    pivot_row = 0
+    pivots = []
+    for col in range(count):
+        pivot = next((r for r in range(pivot_row, ambient_dimension)
+                      if (rows[r] >> col) & 1), None)
+        if pivot is None:
+            return None
+        rows[pivot_row], rows[pivot] = rows[pivot], rows[pivot_row]
+        for r in range(ambient_dimension):
+            if r != pivot_row and ((rows[r] >> col) & 1):
+                rows[r] ^= rows[pivot_row]
+        pivots.append(col)
+        pivot_row += 1
+    if any((row & ((1 << count) - 1)) == 0 and
+           ((row >> count) & 1) for row in rows):
         return None
-    return _apply(inverse, value)
+    result = 0
+    for r, col in enumerate(pivots):
+        if (rows[r] >> count) & 1:
+            result |= 1 << col
+    return result
 
 
 def _matrix_from_basis_images(images):
@@ -205,7 +229,7 @@ def recognize_quadratic_lagrangian_fiber(table, dimension):
         if _rank(orbit, t) != s:
             continue
         next_value = m_apply(orbit[-1])
-        coefficients = _coords(tuple(orbit), next_value, t)
+        coefficients = _coordinates_in_basis(tuple(orbit), next_value, t)
         if coefficients is None:
             continue
         candidate_poly = (1 << s) | coefficients
@@ -338,7 +362,9 @@ def _map_physical_coordinates(
             _transpose_columns(_inverse(target_normal["output_linear"], t), t),
             epsilon_canonical)
         # The scalar is the first bit of P_s^{-1} z.
-        epsilon_functional = source_normal["basis_inverse"][0]
+        epsilon_functional = sum(
+            ((source_normal["basis_inverse"][j] & 1) << j)
+            for j in range(t))
 
     source_basis = (
         source_quotient["root_basis"] +
@@ -361,8 +387,7 @@ def _map_physical_coordinates(
         a_target = _apply_columns(root_map, a)
         z_target = _apply_columns(quotient_map, z)
         if epsilon:
-            scalar = (_apply_columns(
-                (epsilon_functional,), z) & 1)
+            scalar = (epsilon_functional & z).bit_count() & 1
             if scalar:
                 a_target ^= epsilon_vector
         a_target ^= _apply_matrix_rows(target_m, z_target)
