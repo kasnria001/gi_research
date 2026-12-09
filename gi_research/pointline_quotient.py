@@ -113,7 +113,8 @@ def _symplectic_pair(form_rows, left, right):
     return value
 
 
-def recover_additive_root_quotient(addresses, form_rows, dimension):
+def recover_additive_root_quotient(addresses, form_rows, dimension,
+                                   root_method="polar"):
     """Return a verified quotient descriptor, or None if unsupported.
 
     addresses[x] is alpha(x), for every physical vector x in F_2^dimension.
@@ -150,30 +151,42 @@ def recover_additive_root_quotient(addresses, form_rows, dimension):
     if _rank(tuple(form_rows), dimension) != dimension:
         return None
 
-    # Since the observed address map is quadratic on the certified
-    # Gold-cube family, its additive roots are exactly the radical of its
-    # bilinear polar map. Recover that radical by one O(k^3) linear system
-    # instead of testing all 2^k shifts against all 2^k inputs.
-    radical_basis = _quadratic_polar_radical(addresses, dimension)
-    if radical_basis is None:
-        return None
-    radical_span = _span_table(radical_basis)
-
-    # Canonicalize the radical basis exactly as the legacy exhaustive scan
-    # did: greedily take the numerically least independent root vectors.
-    # Some downstream normal-form code uses this stable coordinate choice.
-    root_basis = []
-    for h in sorted(radical_span[1:]):
-        if _rank(root_basis + [h], dimension) > len(root_basis):
-            root_basis.append(h)
-    root_dimension = len(root_basis)
-    if root_dimension * 2 != dimension:
-        return None
-
-    # The polar radical is a subspace by bilinearity. The independent
-    # pointwise checks in _quadratic_polar_radical certify each basis vector;
-    # bilinearity then certifies every vector in its span.
-    root_span = _span_table(root_basis)
+    if root_method == "exhaustive":
+        roots = []
+        for h in range(1, size):
+            ah = addresses[h]
+            if all(addresses[x ^ h] == (addresses[x] ^ ah)
+                   for x in range(size)):
+                roots.append(h)
+        root_basis = []
+        for h in roots:
+            if _rank(root_basis + [h], dimension) > len(root_basis):
+                root_basis.append(h)
+        root_dimension = len(root_basis)
+        if root_dimension * 2 != dimension:
+            return None
+        root_span = _span_table(root_basis)
+        if set(roots) != set(root_span[1:]):
+            return None
+    elif root_method == "polar":
+        # For a quadratic address map, additive roots are the radical of
+        # its bilinear polar map. Recover that radical without testing every
+        # shift against every input.
+        radical_basis = _quadratic_polar_radical(addresses, dimension)
+        if radical_basis is None:
+            return None
+        radical_span = _span_table(radical_basis)
+        # Preserve the legacy canonical basis order for downstream normal forms.
+        root_basis = []
+        for h in sorted(radical_span[1:]):
+            if _rank(root_basis + [h], dimension) > len(root_basis):
+                root_basis.append(h)
+        root_dimension = len(root_basis)
+        if root_dimension * 2 != dimension:
+            return None
+        root_span = _span_table(root_basis)
+    else:
+        raise ValueError("root_method must be 'polar' or 'exhaustive'")
 
     root_address_basis = tuple(addresses[h] for h in root_basis)
     if _rank(root_address_basis, dimension) != root_dimension:
