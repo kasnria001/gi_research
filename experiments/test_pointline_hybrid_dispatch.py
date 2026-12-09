@@ -72,6 +72,12 @@ def main():
     }
     assert calls == ["partial", "quadratic"]
 
+
+    # With no override, the executable adaptive PointLine fallback is used.
+    # A non-PointLine graph declines so the outer Graph/Compare layer can run.
+    result = solve_pointline_hybrid([[]], [[]])
+    assert result is None
+
     print("dispatcher: Gold -> partial symplectic -> quadratic -> exact ordering and safe decline PASS")
 
 
