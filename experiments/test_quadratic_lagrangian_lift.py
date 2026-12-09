@@ -5,7 +5,12 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from gi_research.pointline_quotient import _quadratic_polar_radical
+from gi_research.pointline_quotient import (
+    _quadratic_polar_radical,
+    recover_additive_root_quotient,
+)
+from gi_research.quadratic_lagrangian import recognize_quadratic_lagrangian_fiber
+from gi_research.pointline_fiber_lift import solve_linear_fiber_offset
 from gi_research.quadratic_lagrangian import (
     lift_quadratic_lagrangian_pointline_transport,
 )
@@ -156,6 +161,14 @@ def test_dimension(t):
     unary = [0] * size
 
     print('polar radical source', _quadratic_polar_radical(source_addresses, 2 * t))
+    sq = recover_additive_root_quotient(source_addresses, rows, 2 * t)
+    tq = recover_additive_root_quotient(target_addresses, rows, 2 * t)
+    print('quotient descriptors', sq is not None, tq is not None)
+    if sq is not None:
+        print('source normal', recognize_quadratic_lagrangian_fiber(
+            sq["quotient_table"], t) is not None)
+        print('source fiber', solve_linear_fiber_offset(
+            source_addresses, rows, sq) is not None)
     result = lift_quadratic_lagrangian_pointline_transport(
         source_addresses, rows,
         target_addresses, rows, 2 * t,
