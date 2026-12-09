@@ -177,8 +177,8 @@ def test_dimension(t):
     result = lift_quadratic_lagrangian_pointline_transport(
         source_addresses, rows,
         target_addresses, rows, 2 * t,
-        unary, unary, source_binary, target_binary)
-    assert result is not None, f"quadratic fiber lift failed for t={t}"
+        unary, unary, source_binary, target_binary, diagnostics=True)
+    assert result is not None and "error" not in result, (t, result)
     mapping = result["vector_map"]
     assert sorted(mapping) == list(range(size))
     assert mapping[0] == 0
