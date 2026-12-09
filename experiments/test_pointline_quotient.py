@@ -5,7 +5,7 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from gi_research.pointline_quotient import recover_additive_root_quotient
+from gi_research.pointline_quotient import (\n    compose_pointline_address_table,\n    recover_additive_root_quotient,\n)
 
 
 PRIMITIVE = {
@@ -76,8 +76,16 @@ def test_dimension(t):
         partner = i + t if i < t else i - t
         form_rows.append(1 << partner)
 
+    point_vertices = [None] + [1000 + x for x in range(1, size)]
+    address_by_vertex = {
+        point_vertices[x]: addresses[x] for x in range(1, size)
+    }
+    composed = compose_pointline_address_table(
+        point_vertices, address_by_vertex)
+    assert composed == tuple(addresses)
+
     result = recover_additive_root_quotient(
-        addresses, form_rows, dimension)
+        composed, form_rows, dimension)
     assert result is not None, f"quotient recovery failed for t={t}"
     assert result["quotient_dimension"] == t
     assert len(result["root_basis"]) == t
