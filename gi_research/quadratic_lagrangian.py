@@ -336,14 +336,6 @@ def _find_canonical_cross_pair(source_normal, target_normal):
 
     from .quadratic_jacobian import _verify_quadratic_equivalence
 
-    source_table = tuple(
-        _apply(source_normal["output_linear"],
-               _apply(
-                   tuple(_companion_apply(1 << i, primitive_poly, s)
-                         for i in range(s)) + (1,),
-                   0))
-        for _ in ()
-    )
     # The normal forms are F=L o sigma o P^{-1}. Construct sigma directly
     # from the recovered primitive polynomial.
     def sigma_value(x):
