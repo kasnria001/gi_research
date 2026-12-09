@@ -95,22 +95,29 @@ sides into a verified quotient linear equivalence. The regression scripts
 \`experiments/test_pointline_quotient.py\`,
 \`experiments/test_quadratic_jacobian.py\`, and
 \`experiments/test_pointline_quotient_transport.py\` cover these stages.
-This is not yet a production implementation of the complete
-\`Graph/Compare/SolvePointLine\` driver: physical address recovery, additive-root
-extraction, quotient construction, fiber-offset solving, and the PointLine
-lift are not yet connected to this module. The finite script
-\`experiments/gold_cube_group_intersection.py\` continues to verify the Gold
-linear-equivalence group and algebraic lift identities; neither test is an
-end-to-end test of a physical graph input.
+The branch now also contains \`gi_research/pointline_fiber_lift.py\`,
+\`gi_research/pointline_graph_lift.py\`, and the raw-graph entry module
+\`gi_research/pointline_graph.py\`. The latter recognizes the rooted PointLine
+layers directly from an adjacency-list graph, recovers the private
+symplectic-address table, invokes the quotient/fiber stages, lifts the
+transporter to all graph roles, and returns two verified source automorphism
+generators with group order \(t(2^t-1)\). The end-to-end regression
+\`experiments/test_pointline_graph.py\` constructs a non-identical isomorphic
+Gold-cube graph pair and checks the raw adjacency map and group order. The
+general \`Graph/Compare\` driver is still not wired to this specialized
+terminal; callers must invoke it for the certified Gold-cube family and
+continue to the exact general fallback whenever it declines.
 
 Accordingly, the following claims are justified:
 
 - Legacy algorithm: \(W_{\rm legacy}(n)=2^{\Theta((\log n)^2)}\), under the
   exact control flow and bit-cost assumptions in
   \`docs/tight-worst-case-bound.md\`.
-- Gold-cube subfamily: a deterministic polynomial-time recognition and
-  transporter route is mathematically specified, conditional on implementing
-  the stated address recovery and physical lift.
+- Gold-cube subfamily: a deterministic polynomial-time raw-graph recognition,
+  transporter, and source-group route is now executable as a standalone
+  specialized terminal. The end-to-end finite regression covers (t=3);
+  the asymptotic correctness and complexity rely on the stated algebraic
+  classification and rigidity proofs.
 - Gold-cube-augmented hybrid: upper bound
   \(2^{O((\log n)^2)}\), with a polynomial bound on certified Gold-cube
   instances.
