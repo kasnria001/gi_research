@@ -309,7 +309,7 @@ def _verify_raw_vertex_map(source, target, mapping, diagnostics=False):
             missing = sorted(mapped_neighbours - target_neighbours)[:5]
             extra = sorted(target_neighbours - mapped_neighbours)[:5]
             return (False, f'adjacency mismatch at source {v}->target {image}; missing={missing}; extra={extra}') if diagnostics else False
-    return True
+    return (True, None) if diagnostics else True
 
 
 def gold_cube_graph_transport(
