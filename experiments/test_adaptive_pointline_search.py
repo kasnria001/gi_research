@@ -91,6 +91,30 @@ def test_rarest_signature_pivot_beats_fixed_basis():
 
 
 
+def test_joint_wl_prunes_uniform_unary():
+    dimension = 3
+    size = 1 << dimension
+    columns = (0b010, 0b001, 0b100)
+    mapping = tuple(apply(columns, x) for x in range(size))
+    unary = [None] + [("same",)] * (size - 1)
+    binary = [[("nonedge",) for _ in range(size)] for _ in range(size)]
+    for x in range(1, size):
+        for y in range(x + 1, size):
+            if x == 1 or y == 1:
+                binary[x][y] = binary[y][x] = ("edge",)
+    target_unary, target_binary = transform_tables(unary, binary, mapping)
+
+    result = adaptive_exact_pointline_transport(
+        unary, target_unary, binary, target_binary, dimension)
+    assert result is not None and result["isomorphic"]
+    assert result["vector_map"][1] == mapping[1] == 2
+    assert result["stats"]["max_branching_by_depth"][0] == 1
+    assert result["stats"]["wl_color_classes"] == 2
+    assert result["automorphism_order"] == 24
+    print("joint 1-WL: uniform unary star relation pruned root candidates to 1")
+
+
+
 def test_complete_group_small_dimension():
     dimension = 3
     size = 1 << dimension
@@ -125,5 +149,6 @@ def test_nonisomorphic_tables():
 if __name__ == "__main__":
     test_unique_unary_prunes()
     test_rarest_signature_pivot_beats_fixed_basis()
+    test_joint_wl_prunes_uniform_unary()
     test_complete_group_small_dimension()
     test_nonisomorphic_tables()
