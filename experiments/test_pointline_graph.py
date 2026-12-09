@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gi_research.pointline_graph import gold_cube_graph_transport
+from gi_research.pointline_hybrid import solve_pointline_hybrid
 
 
 MODULUS = 0b1011
@@ -128,6 +129,17 @@ if __name__ == "__main__":
     assert sorted(mapping) == list(range(len(source)))
     for vertex, neighbours in enumerate(source):
         assert {mapping[u] for u in neighbours} == set(target[mapping[vertex]])
+
+    def forbidden_fallback(*args, **kwargs):
+        raise AssertionError("exact fallback must not run on certified Gold inputs")
+
+    dispatched = solve_pointline_hybrid(
+        source, target, MODULUS,
+        exact_fallback=forbidden_fallback,
+        quadratic_fiber_terminal=forbidden_fallback,
+        primitive_element=2)
+    assert dispatched["method"] == "gold-cube"
+    assert dispatched["result"]["vertex_map"] == result["vertex_map"]
     print(f"raw PointLine Gold-cube graph: {len(source)} vertices; "
           f"complete transporter verified; source group order="
           f"{result['automorphism_order']}; generators="
