@@ -6,7 +6,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gi_research.pointline_quotient import recover_additive_root_quotient
-from gi_research.quadratic_fiber_profile import polar_rank_profile
+from gi_research.quadratic_fiber_profile import (
+    polar_rank_profile,
+    recognize_quadratic_lagrangian_fiber_profile,
+)
 from gi_research.pointline_fiber_lift import gold_cube_source_automorphism_generators
 from gi_research.quadratic_jacobian import recover_quadratic_linear_equivalence
 
@@ -108,6 +111,7 @@ def main():
     assert all(ranks[x] == T - 1 for x in range(1, Q))
     assert low_rank == (0,)
     assert len(low_rank) != (1 << (T - 1))
+    assert recognize_quadratic_lagrangian_fiber_profile(sigma5, T) is None
 
     # It cannot be canonicalized to x^3 by an input/output GL pair.
     assert recover_quadratic_linear_equivalence(
