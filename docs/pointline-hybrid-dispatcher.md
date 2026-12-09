@@ -38,8 +38,9 @@ successful quadratic-fiber certification. The running time decomposes as
 \[
 T(P,Q)=T_G(P,Q)
 +\mathbf1_{\{\neg G\}}\left(
+T_P(P,Q)+\mathbf1_{\{\neg P\}}\left(
 T_Q(P,Q)+\mathbf1_{\{\neg Q\}}T_E(P,Q)
-\right).
+\right)\right).
 \]
 For a certified Gold input, \(T_G=O(n\operatorname{polylog}n)\). The
 quadratic-fiber terminal is polynomial on its recognized family. The exact
