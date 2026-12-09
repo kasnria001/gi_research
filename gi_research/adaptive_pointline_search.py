@@ -85,7 +85,7 @@ def _select_rarest_signature_pivot(
         if best is None or key < best[0]:
             best = (key, source_value, source_signature)
     if best is None:
-        return None, (), target_scans
+        return None, None, (), target_scans
     _, source_value, source_signature = best
     return (source_value, source_signature,
             tuple(target_histogram.get(source_signature, ())), target_scans)
@@ -151,8 +151,6 @@ def adaptive_exact_pointline_transport(
     source_generators = []
     automorphism_order = 0
     pivot_choices_by_depth = [None] * dimension
-
-    def signature(unary, binary, vector, span):
 
     def visit(depth, source_columns, source_span, source_span_set,
               target_columns, target_span, target_span_set):
