@@ -67,8 +67,8 @@ The proof is in
 
 For arbitrary inputs, the safe hybrid runs the certified terminals in a fixed
 order and continues after every NOT_APPLICABLE result. Its per-input bound is
-the nested dispatcher expression given below. The Gold-only route provides a
-near-linear bound on the (x^3) and (x^5) Gold-power inputs; the quadratic Lagrangian terminal and
+the nested dispatcher expression given below. The Gold-power route provides a
+near-linear bound on the (x^3) and (x^5) inputs; the quadratic Lagrangian terminal and
 adaptive exact search provide additional certified input classes. The
 (x^9) hard family proves that the full hybrid's global worst-case exponent
 remains quasi-polynomial, and gives a matching lower bound.
@@ -82,8 +82,8 @@ algorithm for arbitrary quadratic APN permutations, arbitrary PointLine
 tables, or Graph Isomorphism in general.
 
 The family used in the legacy lower-bound proof is a Gold-cube family. It
-therefore cannot establish a lower bound for a hybrid that correctly
-recognizes and solves that family before exhaustive GL enumeration.
+therefore cannot establish a lower bound for the newer hybrid, which now
+recognizes both (x^3) and (x^5) Gold-power families before exact search.
 
 The branch now includes executable quotient-level stages:
 \`gi_research/pointline_quotient.py\` finds and verifies the additive-root
@@ -119,8 +119,8 @@ Accordingly, the following claims are justified:
   the asymptotic correctness and complexity rely on the stated algebraic
   classification and rigidity proofs.
 - Frozen (x^3/x^5)-Gold/quadratic/adaptive PointLine hybrid: the matching worst-case
-  bound is \(2^{\Theta((\log n)^2)}\), proved using the replacement \(x^5\)
-  hard family in \`docs/gold-augmented-tight-bound.md\`. Certified Gold-cube
+  bound is \(2^{\Theta((\log n)^2)}\), proved using the replacement \(x^9\)
+  hard family in \`docs/gold-augmented-tight-bound.md\`. Certified (x^3) and (x^5) Gold-power
   inputs still receive a near-linear \(\widetilde{\Theta}(n)\) algorithm.
 
 ## Updated hybrid bound
