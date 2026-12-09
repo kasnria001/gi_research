@@ -405,8 +405,8 @@ def gold_cube_source_automorphism_generators(
         return None
     q = 1 << t
     size = 1 << k
-    if len(addresses) != size or len(field_modulus.to_bytes(
-            max(1, (field_modulus.bit_length() + 7) // 8), "big")) == 0:
+    if (len(addresses) != size or field_modulus <= 0 or
+            field_modulus.bit_length() != t + 1):
         return None
 
     standard = tuple(_gf_pow(x, 3, t, field_modulus) for x in range(q))
@@ -468,17 +468,10 @@ def gold_cube_source_automorphism_generators(
 
             a0 = _apply_columns(canonical_root, a)
             z0 = _apply_columns(canonical_quotient, z)
-            standard_input = a0 | (z0 << t)
-            standard_output = _apply_columns(
-                standard_columns[:t] + tuple(
-                    value >> t for value in standard_columns[t:]),
-                standard_input & (q - 1)
-            )
             # Apply the block-diagonal standard generator without mixing blocks.
             root_out = _apply_columns(standard_columns[:t], a0)
             quotient_out = _apply_columns(
                 tuple(value >> t for value in standard_columns[t:]), z0)
-            standard_output = root_out | (quotient_out << t)
 
             a1 = _apply_columns(inverse_canonical_root, root_out)
             z1 = _apply_columns(inverse_canonical_quotient, quotient_out)
