@@ -389,7 +389,8 @@ def _field_frobenius_columns(dimension, modulus):
 
 def gold_cube_source_automorphism_generators(
         addresses, form_rows, quotient, field_modulus,
-        primitive_element=None, unary_values=None, binary_values=None):
+        primitive_element=None, unary_values=None, binary_values=None,
+        diagnostics=False):
     """Construct the complete two-generator Gold-cube source vector group.
 
     This is certified when the extracted quotient is linearly equivalent to
@@ -399,34 +400,37 @@ def gold_cube_source_automorphism_generators(
     """
     from .quadratic_jacobian import recover_quadratic_linear_equivalence
 
+    def decline(reason):
+        return {"error": reason} if diagnostics else None
+
     t = quotient["quotient_dimension"]
     k = quotient["ambient_dimension"]
     if k != 2 * t or t < 3 or t % 2 == 0:
-        return None
+        return decline('dimension precondition')
     q = 1 << t
     size = 1 << k
     if (len(addresses) != size or field_modulus <= 0 or
             field_modulus.bit_length() != t + 1):
-        return None
+        return decline('field/address size precondition')
 
     standard = tuple(_gf_pow(x, 3, t, field_modulus) for x in range(q))
     if len(set(standard)) != q:
-        return None
+        return decline('cube is not a permutation in supplied field')
     canonical = recover_quadratic_linear_equivalence(
         quotient["quotient_table"], standard, t)
     if canonical is None:
-        return None
+        return decline('quotient is not rigidly linearly equivalent to cube')
     output_columns, input_columns, _, _ = canonical
 
     fiber = solve_linear_fiber_offset(addresses, form_rows, quotient)
     if fiber is None:
-        return None
+        return decline('fiber offset system inconsistent')
     m_rows = fiber["M_rows"]
 
     alpha = _primitive_field_element(
         t, field_modulus, primitive_element)
     if alpha is None:
-        return None
+        return decline('no primitive field element')
     alpha_inv3 = _gf_pow(
         alpha, ((1 << t) - 1) - 3, t, field_modulus)
 
@@ -445,7 +449,7 @@ def gold_cube_source_automorphism_generators(
     inverse_output = _inverse_matrix_columns(output_columns, t)
     inverse_input = _inverse_matrix_columns(input_columns, t)
     if inverse_output is None or inverse_input is None:
-        return None
+        return decline('canonicalizer matrix singular')
     canonical_root = _transpose_columns(inverse_output, t)  # A^{-T}
     canonical_quotient = inverse_input  # B^{-1}
     inverse_canonical_root = _transpose_columns(output_columns, t)  # A^T
@@ -455,7 +459,7 @@ def gold_cube_source_automorphism_generators(
     basis_table = _span_table(physical_basis)
     coordinate_of = {value: mask for mask, value in enumerate(basis_table)}
     if len(coordinate_of) != size:
-        return None
+        return decline('physical basis is not a basis')
 
     generators = []
     for standard_columns in standard_generators:
@@ -478,14 +482,14 @@ def gold_cube_source_automorphism_generators(
             a1 ^= _apply_matrix_rows(m_rows, z1)
             target_coordinates = a1 | (z1 << t)
             if target_coordinates >= size:
-                return None
+                return decline('conjugated coordinate out of range')
             image[physical] = basis_table[target_coordinates]
 
         if sorted(image) != list(range(size)) or image[0] != 0:
-            return None
+            return decline('generator is not a permutation')
         if any(image[x ^ y] != (image[x] ^ image[y])
                for x in range(size) for y in range(x, size)):
-            return None
+            return decline('generator is not additive')
         if unary_values is not None:
             if len(unary_values) != size or any(
                     unary_values[x] != unary_values[image[x]]
@@ -499,14 +503,14 @@ def gold_cube_source_automorphism_generators(
                     return None
                 for y in range(x + 1, size):
                     if binary_values[x][y] != binary_values[image[x]][image[y]]:
-                        return None
+                        return decline('generator fails supplied binary table')
         else:
             for x in range(size):
                 for y in range(x + 1, size):
                     if _symplectic_pair(
                             form_rows, addresses[x], addresses[y]) != _symplectic_pair(
                                 form_rows, addresses[image[x]], addresses[image[y]]):
-                        return None
+                        return decline('generator fails symplectic private relation')
         generators.append(tuple(image))
 
     return {
