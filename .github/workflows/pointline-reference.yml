@@ -34,5 +34,7 @@ jobs:
         run: python3 experiments/test_pointline_quotient.py
       - name: Test paired quotient and Jacobian transport
         run: python3 experiments/test_pointline_quotient_transport.py
+      - name: Test linear fiber-offset PointLine lift
+        run: python3 experiments/test_pointline_fiber_lift.py
       - name: Run exact Bliss transport integration tests
         run: python3 experiments/test_bliss_backend.py
