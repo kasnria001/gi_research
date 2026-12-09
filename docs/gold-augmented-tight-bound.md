@@ -17,7 +17,7 @@ The frozen PointLine hybrid considered here runs, in order:
 1. the raw-graph Gold-cube terminal, which returns only after full graph and
    source-group verification;
 2. the optional partial symplectic-component terminal;
-3. the optional quadratic Lagrangian-fiber recognizer described in
+3. the built-in quadratic Lagrangian-fiber recognizer described in
    \`docs/lagrangian-stabilizer-chain.md\`;
 4. the adaptive exact PointLine basis search in
    \`gi_research/adaptive_pointline_search.py\`.
