@@ -390,3 +390,77 @@ def gold_cube_graph_transport(
         "automorphism_order": group["group_order"],
         "vector_map": vector_result["vector_map"],
     }
+
+
+
+def adaptive_pointline_graph_transport(
+        source_graph, target_graph,
+        source_colors=None, target_colors=None):
+    """Exact raw-graph PointLine solver with per-input adaptive basis pruning.
+
+    If either graph is not recognized as a PointLine graph, returns None so
+    the outer general-graph solver can continue. If both are recognized, the
+    adaptive linear search is complete: False is a certified non-isomorphism
+    result for this PointLine pair.
+    """
+    from .adaptive_pointline_search import adaptive_exact_pointline_transport
+
+    source = recover_pointline_coordinates(source_graph, source_colors)
+    target = recover_pointline_coordinates(target_graph, target_colors)
+    if source is None or target is None:
+        return None
+    if source["dimension"] != target["dimension"]:
+        return {
+            "isomorphic": False,
+            "reason": "PointLine dimensions differ",
+            "stats": None,
+        }
+
+    dimension = source["dimension"]
+    search = adaptive_exact_pointline_transport(
+        source["unary"], target["unary"],
+        source["binary"], target["binary"],
+        dimension,
+    )
+    if not search["isomorphic"]:
+        return {
+            "isomorphic": False,
+            "reason": "exhaustive adaptive PointLine search found no map",
+            "stats": search["stats"],
+        }
+
+    vertex_map = lift_pointline_vertex_map(
+        search["vector_map"],
+        source["point_vertices"], target["point_vertices"],
+        source["private_vertices"], target["private_vertices"],
+        source["line_at_index"], target["line_at_index"],
+        source["root_vertex"], target["root_vertex"])
+    if vertex_map is None:
+        raise RuntimeError("adaptive vector transporter failed graph-role lift")
+    mapping = tuple(vertex_map[i] for i in range(len(source_graph)))
+    if not _verify_raw_vertex_map(source, target, mapping):
+        raise RuntimeError("adaptive transporter failed raw graph verification")
+
+    graph_generators = []
+    for vector_generator in search["automorphism_generators"]:
+        graph_generator = lift_pointline_vertex_map(
+            vector_generator,
+            source["point_vertices"], source["point_vertices"],
+            source["private_vertices"], source["private_vertices"],
+            source["line_at_index"], source["line_at_index"],
+            source["root_vertex"], source["root_vertex"])
+        if graph_generator is None:
+            raise RuntimeError("adaptive source generator failed graph-role lift")
+        graph_generator = tuple(
+            graph_generator[i] for i in range(len(source_graph)))
+        if not _verify_raw_vertex_map(source, source, graph_generator):
+            raise RuntimeError("adaptive source generator failed raw verification")
+        graph_generators.append(graph_generator)
+
+    return {
+        "isomorphic": True,
+        "vertex_map": mapping,
+        "automorphism_generators": tuple(graph_generators),
+        "automorphism_order": search["automorphism_order"],
+        "search_stats": search["stats"],
+    }
