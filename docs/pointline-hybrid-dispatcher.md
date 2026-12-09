@@ -8,7 +8,7 @@
 \;\to\;
 \text{optional quadratic-fiber terminal}
 \;\to\;
-\text{mandatory exact fallback}.
+\text{adaptive exact PointLine fallback}.
 \]
 
 ## API
@@ -17,10 +17,10 @@
 result = solve_pointline_hybrid(
     source_graph,
     target_graph,
-    exact_fallback=legacy_exact_solver,  # optional override; adaptive fallback is default
     field_modulus=None,
     partial_symplectic_terminal=partial_terminal,
     quadratic_fiber_terminal=quadratic_terminal,
+    # exact_fallback=legacy_exact_solver,  # optional override
 )
 \`\`\`
 
@@ -29,37 +29,58 @@ full raw-graph verification. If \`field_modulus\` is omitted, it discovers an
 irreducible degree-\(t\) binary polynomial deterministically and finds a
 primitive element.
 
-The partial-symplectic and quadratic-fiber terminals are optional callbacks. It must return a
-complete verified transporter/group result or \`None\`. The exact fallback is
-mandatory and must decide every remaining general instance. No declined
-specialization is interpreted as a non-isomorphism answer.
+The partial-symplectic and quadratic-fiber terminals are optional callbacks.
+Each must return a complete verified transporter/group result or \`None\`.
+If no exact fallback is supplied, the dispatcher uses the executable
+\`adaptive_pointline_graph_transport\`. A caller may override it with a wider
+exact solver. A declined specialization is never interpreted as a
+non-isomorphism answer.
 
-## Per-input complexity
+## Adaptive exact fallback
 
-Let \(G(P,Q)\), \(P(P,Q)\), and \(Q(P,Q)\) denote successful Gold,
-partial-symplectic, and quadratic-fiber certifications respectively. The running time decomposes as
+The adaptive search extends a fixed source basis and filters each target
+basis image by its unary value, all pair values against the existing span,
+and a complete unary/binary table check on the enlarged subspace. Every true
+linear transporter survives, and every accepted leaf is fully verified.
+All accepted cross maps are collected; composing the inverse of one
+representative with the others gives generators for the complete source
+automorphism group.
+
+Let \(\rho_j(P,Q)\) be the maximum number of candidate extensions surviving
+at depth \(j\), over the search nodes actually reached. The search has at most
 \[
-T(P,Q)=T_G(P,Q)
-+\mathbf1_{\{\neg G\}}\left(
-T_P(P,Q)+\mathbf1_{\{\neg P\}}\left(
-T_Q(P,Q)+\mathbf1_{\{\neg Q\}}T_E(P,Q)
-\right)\right).
+1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q)
 \]
-For a certified Gold input, \(T_G=O(n\operatorname{polylog}n)\). The
-quadratic-fiber terminal is polynomial on its recognized family. The exact
-fallback retains the \(2^{O((\log n)^2)}\) bound.
+nodes, with \(\rho_j\le 2^k-2^j\). A conservative per-node work bound is
+\(O(N^3\operatorname{poly}(k))\), where \(N=2^k-1\). Therefore
+\[
+T_{\rm adaptive}(P,Q)=
+O\!\left(
+N^3\operatorname{poly}(k)
+\left[1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q)\right]
+\right),
+\]
+and in the worst case
+\(T_{\rm adaptive}=2^{O(k^2)}\operatorname{poly}(n)
+=2^{O((\log n)^2)}\).
 
-The replacement \(x^5\) hard family in
-\`docs/gold-augmented-tight-bound.md\` declines both algebraic fast paths and
-forces the legacy exact fallback. Hence the specified hybrid has a tight
-worst-case bound \(2^{\Theta((\log n)^2)}\), despite its polynomial
-per-input bound on Gold-cube instances.
+For inputs with unique unary labels, each level has one candidate,
+\(\rho_j=1\), and the search tree has only \(O(k)\) nodes. The regression
+\`experiments/test_adaptive_pointline_search.py\` verifies this pruning and
+also verifies complete \(GL(3,2)\) recovery on a fully symmetric table.
 
-## Integration boundary
+## Matching worst-case bound
 
-The repository contains the Gold raw-graph terminal and this dispatcher.
-The quadratic-fiber callback and the legacy exact general solver must be
-provided by the caller; the complete outer \`Graph/Compare\` driver is not
-yet packaged as one executable Python entry point. The mathematical bound
-applies to the frozen callback order and exact fallback specified in the
-PointLine algorithm documents.
+The replacement \(x^5\) family in
+\`docs/gold-augmented-tight-bound.md\` declines the Gold and quadratic-fiber
+certificates. On that family, the adaptive search has a subtree containing
+\(|GL(t,2)|=2^{\Omega((\log n)^2)}\) nodes. Together with the upper bound,
+the specified hybrid has
+\[
+\boxed{W_{\rm hybrid}(n)=2^{\Theta((\log n)^2)}}.
+\]
+
+The Gold terminal still gives \(O(n\operatorname{polylog}n)\) on certified
+Gold-cube instances. The full outer \`Graph/Compare\` driver is not yet
+packaged as one executable Python entry point; the raw-graph PointLine
+terminal and adaptive PointLine fallback are implemented.
