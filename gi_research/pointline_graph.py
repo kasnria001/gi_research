@@ -313,7 +313,7 @@ def _verify_raw_vertex_map(source, target, mapping, diagnostics=False):
 
 
 def gold_cube_graph_transport(
-        source_graph, target_graph, field_modulus,
+        source_graph, target_graph, field_modulus=None,
         source_colors=None, target_colors=None, primitive_element=None,
         diagnostics=False):
     """Attempt a complete Gold-cube PointLine graph transporter.
