@@ -11,8 +11,9 @@ treated as a negative isomorphism answer.
 def solve_pointline_hybrid(
         source_graph, target_graph, field_modulus=None, exact_fallback=None,
         partial_symplectic_terminal=None, quadratic_fiber_terminal=None,
-        source_colors=None, target_colors=None, primitive_element=None):
-    """Run Gold, partial symplectic, quadratic Lagrangian, then adaptive exact.
+        source_colors=None, target_colors=None, primitive_element=None,
+        gold_exponent_indices=(1, 2)):
+    """Run Gold powers i=1,2, partial symplectic, quadratic Lagrangian, then adaptive exact.
 
     Specialized callbacks return a complete verified result or None.
     The exact fallback returns a complete result; None means NOT_APPLICABLE
@@ -28,14 +29,21 @@ def solve_pointline_hybrid(
 
     from .pointline_graph import gold_cube_graph_transport
 
-    gold = gold_cube_graph_transport(
-        source_graph, target_graph, field_modulus,
-        source_colors=source_colors,
-        target_colors=target_colors,
-        primitive_element=primitive_element,
-    )
-    if gold is not None:
-        return {"method": "gold-cube", "result": gold}
+    if not gold_exponent_indices:
+        raise ValueError("gold_exponent_indices must be nonempty")
+    for exponent_index in gold_exponent_indices:
+        gold = gold_cube_graph_transport(
+            source_graph, target_graph, field_modulus,
+            source_colors=source_colors,
+            target_colors=target_colors,
+            primitive_element=primitive_element,
+            gold_exponent_index=exponent_index,
+        )
+        if gold is not None:
+            return {
+                "method": f"gold-power-{exponent_index}",
+                "result": gold,
+            }
 
     if partial_symplectic_terminal is not None:
         if not callable(partial_symplectic_terminal):
