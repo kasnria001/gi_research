@@ -227,6 +227,8 @@ def _paired_coordinate_map(source_quotient, target_quotient,
     t = source_quotient["quotient_dimension"]
     source_m = source_quotient["fiber_offset"]["M_rows"]
     target_m = target_quotient["fiber_offset"]["M_rows"]
+    source_h = source_quotient["fiber_offset"]["H_rows"]
+    target_h = target_quotient["fiber_offset"]["H_rows"]
 
     # Standard quotient transport is (a,z) -> (A^{-T} a, B^{-1} z).
     inverse_a = _inverse_matrix_columns(output_map_columns, t)
@@ -253,9 +255,13 @@ def _paired_coordinate_map(source_quotient, target_quotient,
         a = source_coordinates & ((1 << t) - 1)
         z = source_coordinates >> t
         a ^= _apply_matrix_rows(source_m, z)
+        source_f = source_quotient["quotient_table"][z]
+        a ^= _apply_matrix_rows(source_h, source_f)
         a_target = _apply_columns(root_map, a)
         z_target = _apply_columns(quotient_map, z)
         a_target ^= _apply_matrix_rows(target_m, z_target)
+        target_f = target_quotient["quotient_table"][z_target]
+        a_target ^= _apply_matrix_rows(target_h, target_f)
         target_coordinates = a_target | (z_target << t)
         if target_coordinates >= len(target_basis_table):
             return None
