@@ -63,6 +63,34 @@ def test_unique_unary_prunes():
           f"branching profile={result['stats']['max_branching_by_depth']}")
 
 
+def test_rarest_signature_pivot_beats_fixed_basis():
+    dimension = 3
+    size = 1 << dimension
+    columns = (0b010, 0b001, 0b100)
+    mapping = tuple(apply(columns, x) for x in range(size))
+    assert sorted(mapping) == list(range(size))
+
+    unary = [None] + [("common",)] * (size - 1)
+    unary[2] = ("rare",)
+    binary = [[("constant",) for _ in range(size)] for _ in range(size)]
+    target_unary, target_binary = transform_tables(unary, binary, mapping)
+
+    adaptive = adaptive_exact_pointline_transport(
+        unary, target_unary, binary, target_binary, dimension)
+    fixed = adaptive_exact_pointline_transport(
+        unary, target_unary, binary, target_binary, dimension,
+        source_basis=(1, 2, 4))
+    assert adaptive is not None and adaptive["isomorphic"]
+    assert fixed is not None and fixed["isomorphic"]
+    assert adaptive["vector_map"][2] == mapping[2] == 1
+    assert adaptive["stats"]["source_pivots_by_depth"][0] == 2
+    assert adaptive["stats"]["max_branching_by_depth"][0] == 1
+    assert fixed["stats"]["max_branching_by_depth"][0] == 6
+    assert adaptive["automorphism_order"] == fixed["automorphism_order"] == 24
+    print("rarest signature pivot: root branching 1 vs fixed-basis 6")
+
+
+
 def test_complete_group_small_dimension():
     dimension = 3
     size = 1 << dimension
@@ -96,5 +124,6 @@ def test_nonisomorphic_tables():
 
 if __name__ == "__main__":
     test_unique_unary_prunes()
+    test_rarest_signature_pivot_beats_fixed_basis()
     test_complete_group_small_dimension()
     test_nonisomorphic_tables()
