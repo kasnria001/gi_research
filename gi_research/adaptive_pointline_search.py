@@ -302,7 +302,7 @@ def adaptive_exact_pointline_transport(
     source_generators = []
     source_group_closure = {tuple(range(size))}
     source_group_closure_complete = True
-    source_group_closure_cap = 10000
+    source_group_closure_cap = min(10000, max(1, 10_000_000 // size))
     target_automorphism_generators = []
     target_group_closure = {tuple(range(size))}
     target_group_closure_complete = True
