@@ -81,9 +81,27 @@ def make_addresses(t, modulus, transform, swap=False):
     return addresses
 
 
-def form_rows(t):
-    return tuple(1 << (i + t if i < t else i - t)
-                 for i in range(2 * t))
+def form_rows(t, modulus):
+    def trace(value):
+        total = 0
+        current = value
+        for _ in range(t):
+            total ^= current
+            current = gf_mul(current, current, t, modulus)
+        assert total in (0, 1)
+        return total
+
+    gram = [
+        [trace(gf_mul(1 << i, 1 << j, t, modulus))
+         for j in range(t)]
+        for i in range(t)
+    ]
+    rows = []
+    for i in range(t):
+        rows.append(sum(gram[i][j] << (t + j) for j in range(t)))
+    for i in range(t):
+        rows.append(sum(gram[j][i] << j for j in range(t)))
+    return tuple(rows)
 
 
 def relation_table(addresses, rows):
@@ -109,7 +127,7 @@ def test_dimension(t):
     transform = target_transform(t)
     source_addresses = make_addresses(t, modulus, identity)
     target_addresses = make_addresses(t, modulus, transform, swap=True)
-    rows = form_rows(t)
+    rows = form_rows(t, modulus)
     source_binary = relation_table(source_addresses, rows)
     target_binary = relation_table(target_addresses, rows)
 
