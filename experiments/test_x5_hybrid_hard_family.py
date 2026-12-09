@@ -142,6 +142,7 @@ def verify_linear_gold5_automorphisms(addresses, rows):
                 frontier.append(image)
     assert orbit == set(range(1, Q))
     print("x^5 linear automorphism subgroup: order 155; transitive on U\\{0}")
+    return len(seen)
 
 
 
@@ -227,7 +228,15 @@ def main():
     rows = form_rows()
     addresses = make_addresses()
     verify_adaptive_hard_subtree(addresses, rows)
-    verify_linear_gold5_automorphisms(addresses, rows)
+    gold5_group_order = verify_linear_gold5_automorphisms(addresses, rows)
+    gl_order = 1
+    for j in range(T):
+        gl_order *= (Q - (1 << j))
+    orbit_representative_lower_bound = gl_order // gold5_group_order
+    assert gl_order % gold5_group_order == 0
+    assert orbit_representative_lower_bound == 64512
+    print(f"x^5 stabilizer-orbit lower bound: {gl_order}/"
+          f"{gold5_group_order}={orbit_representative_lower_bound}")
     quotient = recover_additive_root_quotient(addresses, rows, K)
     assert quotient is not None
     assert recover_quadratic_linear_equivalence(
