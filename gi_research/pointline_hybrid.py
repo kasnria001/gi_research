@@ -1,0 +1,52 @@
+"""Per-input dispatcher for certified PointLine fast paths.
+
+The Gold-cube terminal is implemented in this repository. The optional
+quadratic-fiber callback is supplied by the corresponding exact terminal.
+The exact fallback is mandatory: a declined specialization is never treated
+as a negative isomorphism answer.
+"""
+
+
+def solve_pointline_hybrid(
+        source_graph, target_graph, field_modulus,
+        exact_fallback, quadratic_fiber_terminal=None,
+        source_colors=None, target_colors=None, primitive_element=None):
+    """Run Gold, optional quadratic-fiber, then exact general fallback.
+
+    Each callback must return a complete verified result or None. The exact
+    fallback must decide the general PointLine instance and must return its
+    complete transporter/source-group data. It is called on every declined
+    specialized instance.
+    """
+    if not callable(exact_fallback):
+        raise TypeError("exact_fallback must be a callable exact solver")
+
+    from .pointline_graph import gold_cube_graph_transport
+
+    gold = gold_cube_graph_transport(
+        source_graph, target_graph, field_modulus,
+        source_colors=source_colors,
+        target_colors=target_colors,
+        primitive_element=primitive_element,
+    )
+    if gold is not None:
+        return {"method": "gold-cube", "result": gold}
+
+    if quadratic_fiber_terminal is not None:
+        if not callable(quadratic_fiber_terminal):
+            raise TypeError("quadratic_fiber_terminal must be callable or None")
+        quadratic = quadratic_fiber_terminal(
+            source_graph, target_graph,
+            source_colors=source_colors,
+            target_colors=target_colors,
+        )
+        if quadratic is not None:
+            return {"method": "quadratic-lagrangian-fiber",
+                    "result": quadratic}
+
+    exact = exact_fallback(
+        source_graph, target_graph,
+        source_colors=source_colors,
+        target_colors=target_colors,
+    )
+    return {"method": "exact-fallback", "result": exact}
