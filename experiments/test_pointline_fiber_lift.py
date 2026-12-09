@@ -143,8 +143,8 @@ def test_dimension(t):
                 line_at[(x, y)] = line_id
         return points, privates, line_at
 
-    source_points, source_privates, source_lines = make_lines(100, 1000, 5000)
-    target_points, target_privates, target_lines = make_lines(200, 2000, 8000)
+    source_points, source_privates, source_lines = make_lines(100, 10000, 50000)
+    target_points, target_privates, target_lines = make_lines(200, 20000, 80000)
     graph_map = lift_pointline_vertex_map(
         mapping, source_points, target_points,
         source_privates, target_privates,
