@@ -49,7 +49,7 @@ def apply(columns, value):
     return result
 
 
-def make_address_table(t, modulus, transform_columns):
+def make_address_table(t, modulus, transform_columns, swap_symplectic_blocks=False):
     q = 1 << t
     size = 1 << (2 * t)
     addresses = [0] * size
@@ -57,7 +57,9 @@ def make_address_table(t, modulus, transform_columns):
         transformed = apply(transform_columns, x)
         u = transformed & (q - 1)
         xi = transformed >> t
-        addresses[x] = u | (gf_pow(xi, 3, t, modulus) << t)
+        cube = gf_pow(xi, 3, t, modulus)
+        addresses[x] = ((cube | (u << t)) if swap_symplectic_blocks
+                        else (u | (cube << t)))
     return addresses
 
 
@@ -92,7 +94,8 @@ def test_dimension(t):
     identity = tuple(1 << i for i in range(dimension))
     target_linear = target_transform(t)
     source_addresses = make_address_table(t, modulus, identity)
-    target_addresses = make_address_table(t, modulus, target_linear)
+    target_addresses = make_address_table(
+        t, modulus, target_linear, swap_symplectic_blocks=True)
 
     result = recover_pointline_quotient_equivalence(
         source_addresses, form_rows(t),
