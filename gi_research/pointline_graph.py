@@ -465,3 +465,84 @@ def adaptive_pointline_graph_transport(
         "automorphism_order": search["automorphism_order"],
         "search_stats": search["stats"],
     }
+
+
+
+def quadratic_lagrangian_graph_transport(
+        source_graph, target_graph,
+        source_colors=None, target_colors=None):
+    """Exact raw-graph transporter for the quadratic Lagrangian-fiber family.
+
+    Returns None when the PointLine or quadratic-fiber certificate does not
+    apply. A successful result includes a verified raw vertex map and the
+    complete source automorphism group.
+    """
+    from .quadratic_lagrangian import (
+        lift_quadratic_lagrangian_pointline_transport,
+    )
+
+    source = recover_pointline_coordinates(source_graph, source_colors)
+    target = recover_pointline_coordinates(target_graph, target_colors)
+    if source is None or target is None:
+        return None
+    if (source["dimension"] != target["dimension"] or
+            source["root_color"] != target["root_color"]):
+        return {
+            "isomorphic": False,
+            "reason": "PointLine dimensions or root colors differ",
+        }
+
+    dimension = source["dimension"]
+    source_symplectic = recover_observed_symplectic_addresses(
+        source["private_graph"], dimension)
+    target_symplectic = recover_observed_symplectic_addresses(
+        target["private_graph"], dimension)
+    if source_symplectic is None or target_symplectic is None:
+        return None
+    source_addresses, source_form = source_symplectic
+    target_addresses, target_form = target_symplectic
+
+    result = lift_quadratic_lagrangian_pointline_transport(
+        source_addresses, source_form,
+        target_addresses, target_form, dimension,
+        source["unary"], target["unary"],
+        source["binary"], target["binary"])
+    if result is None:
+        return None
+
+    vertex_map = lift_pointline_vertex_map(
+        result["vector_map"],
+        source["point_vertices"], target["point_vertices"],
+        source["private_vertices"], target["private_vertices"],
+        source["line_at_index"], target["line_at_index"],
+        source["root_vertex"], target["root_vertex"])
+    if vertex_map is None:
+        raise RuntimeError("quadratic Lagrangian transporter failed graph-role lift")
+    mapping = tuple(vertex_map[i] for i in range(len(source_graph)))
+    if not _verify_raw_vertex_map(source, target, mapping):
+        raise RuntimeError("quadratic Lagrangian transporter failed raw graph verification")
+
+    graph_generators = []
+    for vector_generator in result["source_generators"]:
+        graph_generator = lift_pointline_vertex_map(
+            vector_generator,
+            source["point_vertices"], source["point_vertices"],
+            source["private_vertices"], source["private_vertices"],
+            source["line_at_index"], source["line_at_index"],
+            source["root_vertex"], source["root_vertex"])
+        if graph_generator is None:
+            raise RuntimeError("quadratic Lagrangian source generator failed graph-role lift")
+        graph_generator = tuple(
+            graph_generator[i] for i in range(len(source_graph)))
+        if not _verify_raw_vertex_map(source, source, graph_generator):
+            raise RuntimeError("quadratic Lagrangian source generator failed raw verification")
+        graph_generators.append(graph_generator)
+
+    return {
+        "isomorphic": True,
+        "vertex_map": mapping,
+        "automorphism_generators": tuple(graph_generators),
+        "automorphism_order": result["automorphism_order"],
+        "vector_map": result["vector_map"],
+        "quotient_normal_form": result["source_normal_form"],
+    }
