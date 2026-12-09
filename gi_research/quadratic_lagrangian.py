@@ -406,16 +406,19 @@ def _map_physical_coordinates(
 def lift_quadratic_lagrangian_pointline_transport(
         source_addresses, source_form_rows,
         target_addresses, target_form_rows, ambient_dimension,
-        source_unary, target_unary, source_binary, target_binary):
+        source_unary, target_unary, source_binary, target_binary,
+        diagnostics=False):
     """Return exact vector transporter and compact source generators, or None."""
+    def decline(reason):
+        return {"error": reason} if diagnostics else None
     source_q = recover_additive_root_quotient(
         source_addresses, source_form_rows, ambient_dimension)
     target_q = recover_additive_root_quotient(
         target_addresses, target_form_rows, ambient_dimension)
     if source_q is None or target_q is None:
-        return None
+        return decline('quotient extraction')
     if source_q["quotient_dimension"] != target_q["quotient_dimension"]:
-        return None
+        return decline('quotient dimensions')
 
     t = source_q["quotient_dimension"]
     source_normal = recognize_quadratic_lagrangian_fiber(
@@ -423,27 +426,27 @@ def lift_quadratic_lagrangian_pointline_transport(
     target_normal = recognize_quadratic_lagrangian_fiber(
         target_q["quotient_table"], t)
     if source_normal is None or target_normal is None:
-        return None
+        return decline('normal-form recognition')
     if source_normal["primitive_polynomial"] != target_normal["primitive_polynomial"]:
-        return None
+        return decline('primitive polynomial mismatch')
 
     source_fiber = solve_linear_fiber_offset(
         source_addresses, source_form_rows, source_q)
     target_fiber = solve_linear_fiber_offset(
         target_addresses, target_form_rows, target_q)
     if source_fiber is None or target_fiber is None:
-        return None
+        return decline('fiber offset')
     source_q["fiber_offset"] = source_fiber
     target_q["fiber_offset"] = target_fiber
 
     pair = _quotient_pair(
         0, 1, source_normal["primitive_polynomial"], t - 1)
     if pair is None:
-        return None
+        return decline('canonical quotient pair')
     c_columns, b0_columns = pair
     b0_inverse = _inverse(b0_columns, t)
     if b0_inverse is None:
-        return None
+        return decline('canonical input inverse')
     output_map = _compose(
         target_normal["output_linear"],
         _compose(c_columns, source_normal["output_linear_inverse"]))
@@ -454,15 +457,15 @@ def lift_quadratic_lagrangian_pointline_transport(
         source_q, target_q, source_normal, target_normal,
         output_map, input_map)
     if mapping is None:
-        return None
+        return decline('cross-instance physical map')
 
     size = len(mapping)
     if (len(source_unary) != size or len(target_unary) != size or
             len(source_binary) != size or len(target_binary) != size):
-        return None
+        return decline('table lengths')
     if any(source_unary[x] != target_unary[mapping[x]]
            for x in range(size)):
-        return None
+        return decline('cross unary table')
     for x in range(size):
         if len(source_binary[x]) != size or len(target_binary[x]) != size:
             return None
@@ -481,11 +484,11 @@ def lift_quadratic_lagrangian_pointline_transport(
     for w, d_poly, epsilon in generator_specs:
         canonical_pair = _quotient_pair(w, d_poly, primitive_poly, s)
         if canonical_pair is None:
-            return None
+            return decline('source generator quotient pair')
         c_gen, b_gen = canonical_pair
         b_gen_inverse = _inverse(b_gen, t)
         if b_gen_inverse is None:
-            return None
+            return decline('source generator input inverse')
         a_gen = _compose(
             source_normal["output_linear"],
             _compose(c_gen, source_normal["output_linear_inverse"]))
@@ -496,14 +499,14 @@ def lift_quadratic_lagrangian_pointline_transport(
             source_q, source_q, source_normal, source_normal,
             a_gen, b_obs, epsilon=epsilon, canonical_pair=canonical_pair)
         if gen_map is None:
-            return None
+            return decline('source generator physical lift')
         if any(source_unary[x] != source_unary[gen_map[x]]
                for x in range(size)):
-            return None
+            return decline('source generator unary table')
         for x in range(size):
             for y in range(x + 1, size):
                 if source_binary[x][y] != source_binary[gen_map[x]][gen_map[y]]:
-                    return None
+                    return decline('source generator binary table')
         source_generators.append(gen_map)
 
     return {
