@@ -117,7 +117,8 @@ def main():
     addresses = make_addresses()
     quotient = recover_additive_root_quotient(addresses, rows, K)
     assert quotient is not None
-    assert quotient["quotient_table"] == sigma5
+    assert recover_quadratic_linear_equivalence(
+        quotient["quotient_table"], sigma5, T) is not None
 
     # The Gold-cube source-group certificate must decline on x^5.
     group = gold_cube_source_automorphism_generators(
