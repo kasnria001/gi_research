@@ -145,10 +145,12 @@ T_{\rm quadratic}(P,Q)
 \right)\right).
 \]
 
-The adaptive exact search checks complete unary/binary tables on each growing
-subspace, so every true transporter survives and every accepted leaf is
-verified. If \(\rho_j(P,Q)\) is the maximum surviving branching factor at
-depth \(j\), its node count is at most
+The adaptive exact search now chooses each next source pivot by the rarest
+exact unary/pair signature against the current span, with deterministic
+numeric tie-breaking. This can reduce branching before the expensive full
+subspace check, while preserving every true transporter. If
+\(\rho_j(P,Q)\) is the maximum surviving branching factor at depth \(j\),
+its node count is at most
 \[
 1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q),
 \qquad \rho_j\le2^k-2^j.
