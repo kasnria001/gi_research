@@ -129,6 +129,8 @@ def test_complete_group_small_dimension():
     assert result is not None and result["isomorphic"]
     assert result["automorphism_order"] == 168
     assert result["stats"]["orbit_pruned_candidates"] > 0
+    assert result["stats"]["source_group_closure_complete"]
+    assert result["stats"]["source_group_closure_size"] == 168
     assert len(result["automorphism_generators"]) < 167
     # The returned compact generator set must still generate all 168 maps.
     identity = tuple(range(size))
