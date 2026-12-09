@@ -103,6 +103,7 @@ def adaptive_exact_pointline_transport(
     nodes_by_depth = [0] * (dimension + 1)
     max_branching = [0] * dimension
     candidate_tests = 0
+    target_scans = 0
     representative = None
     representative_inverse = None
     source_generators = []
@@ -148,6 +149,7 @@ def adaptive_exact_pointline_transport(
 
         source_new_columns = source_basis[:depth + 1]
         source_new_span = _span_table(source_new_columns)
+        source_old_span = _span_table(source_basis[:depth])
         next_source = source_basis[depth]
         # next_source is outside the current source span by the basis contract.
         if next_source in source_new_span[:1 << depth]:
@@ -155,7 +157,18 @@ def adaptive_exact_pointline_transport(
 
         candidates = []
         for target_value in range(1, size):
+            target_scans += 1
             if target_value in target_span_set:
+                continue
+            if source_unary[next_source] != target_unary[target_value]:
+                continue
+            pair_signature_matches = True
+            for mask in range(1, len(source_old_span)):
+                if (source_binary[next_source][source_old_span[mask]] !=
+                        target_binary[target_value][target_span[mask]]):
+                    pair_signature_matches = False
+                    break
+            if not pair_signature_matches:
                 continue
             candidate_tests += 1
             new_columns = target_columns + (target_value,)
@@ -189,6 +202,7 @@ def adaptive_exact_pointline_transport(
             "nodes_by_depth": tuple(nodes_by_depth),
             "max_branching_by_depth": tuple(max_branching),
             "candidate_tests": candidate_tests,
+            "target_scans": target_scans,
             "leaf_maps": automorphism_order,
         },
     }
