@@ -50,9 +50,11 @@ def solve_pointline_hybrid(
             return {"method": "partial-symplectic-component",
                     "result": partial}
 
-    if quadratic_fiber_terminal is not None:
-        if not callable(quadratic_fiber_terminal):
-            raise TypeError("quadratic_fiber_terminal must be callable or None")
+    if quadratic_fiber_terminal is None:
+        from .pointline_graph import quadratic_lagrangian_graph_transport
+        quadratic_fiber_terminal = quadratic_lagrangian_graph_transport
+    if not callable(quadratic_fiber_terminal):
+        raise TypeError("quadratic_fiber_terminal must be callable or None")
         quadratic = quadratic_fiber_terminal(
             source_graph, target_graph,
             source_colors=source_colors,
