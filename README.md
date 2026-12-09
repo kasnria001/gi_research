@@ -15,11 +15,14 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [Tight worst-case bound](docs/tight-worst-case-bound.md) | Matching upper and lower bounds for the legacy deterministic PointLine-GL branch |
 | [Instance-wise optimization audit](docs/instancewise-optimization.md) | Gold-cube fast-path complexity, legacy lower-bound scope, hybrid bound, and next certified optimization target |
 | [Quadratic Jacobian implementation](docs/quadratic-jacobian-implementation.md) | Executable truth-table recovery API, completeness theorem, complexity, and integration boundary |
+| [Quadratic-fiber rank profile](gi_research/quadratic_fiber_profile.py) | Exact polar-rank precheck for the quadratic Lagrangian-fiber recognizer |
 | [PointLine quotient extraction](docs/pointline-quotient-extraction.md) | Additive-root recovery, Lagrangian verification, quotient truth-table construction, and tests |
 | [PointLine quotient transport](docs/pointline-quotient-transport.md) | Paired source/target quotient extraction and exact Jacobian equivalence recovery |
 | [PointLine fiber lift](docs/pointline-fiber-lift.md) | Linear fiber-offset equations, verified vector transporter, and complete Gold-cube source generators |
 | [PointLine graph lift](docs/pointline-graph-lift.md) | Lift the verified vector map to root, point, line, and private-mate graph vertices |
+| [PointLine hybrid dispatcher](gi_research/pointline_hybrid.py) | Per-input Gold fast path, optional quadratic-fiber terminal, and mandatory exact fallback |
 | [Raw-graph Gold-cube terminal](docs/pointline-raw-graph-terminal.md) | End-to-end PointLine recognition, quotient recovery, transporter, and source group verification |
+| [Gold-augmented tight bound](docs/gold-augmented-tight-bound.md) | Replacement x^5 hard family and matching worst-case bound for the Gold-augmented hybrid |
 
 For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
