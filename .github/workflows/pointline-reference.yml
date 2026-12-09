@@ -28,5 +28,7 @@ jobs:
         run: python3 experiments/lagrangian_stabilizer_chain.py
       - name: Verify Gold-cube group intersection and PointLine lift
         run: python3 experiments/gold_cube_group_intersection.py
+      - name: Test quadratic Jacobian linear-equivalence recovery
+        run: python3 experiments/test_quadratic_jacobian.py
       - name: Run exact Bliss transport integration tests
         run: python3 experiments/test_bliss_backend.py
