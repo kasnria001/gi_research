@@ -316,7 +316,7 @@ def gold_cube_graph_transport(
         source_graph, target_graph, field_modulus=None,
         source_colors=None, target_colors=None, primitive_element=None,
         diagnostics=False, gold_exponent_index=1):
-    """Attempt a complete Gold-cube PointLine graph transporter.
+    """Attempt a complete Gold-power PointLine graph transporter.
 
     Returns a raw graph vertex map, two source automorphism generators, and
     the exact group order, only after complete adjacency/color verification.
