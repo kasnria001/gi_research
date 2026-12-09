@@ -157,6 +157,7 @@ def test_dimension(t):
     s = t - 1
     modulus = PRIMITIVE[s]
     size = 1 << (2 * t)
+    q = 1 << t
     rows = form_rows(t)
     source_input = random_gl(t, 17 + t)
     source_output = random_gl(t, 29 + t)
