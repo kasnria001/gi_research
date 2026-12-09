@@ -388,7 +388,7 @@ def _field_frobenius_columns(dimension, modulus):
 
 
 def gold_cube_source_automorphism_generators(
-        addresses, form_rows, quotient, field_modulus,
+        addresses, form_rows, quotient, field_modulus=None,
         primitive_element=None, unary_values=None, binary_values=None,
         diagnostics=False):
     """Construct the complete two-generator Gold-cube source vector group.
@@ -409,8 +409,10 @@ def gold_cube_source_automorphism_generators(
         return decline('dimension precondition')
     q = 1 << t
     size = 1 << k
-    if (len(addresses) != size or field_modulus <= 0 or
-            field_modulus.bit_length() != t + 1):
+    if field_modulus is None:
+        field_modulus = find_irreducible_binary_polynomial(t)
+    if (len(addresses) != size or field_modulus is None or
+            field_modulus <= 0 or field_modulus.bit_length() != t + 1):
         return decline('field/address size precondition')
 
     def field_trace(value):
