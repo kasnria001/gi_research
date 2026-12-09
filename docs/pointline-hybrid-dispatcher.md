@@ -4,6 +4,8 @@
 \[
 \text{Gold raw-graph terminal}
 \;\to\;
+\text{optional partial symplectic terminal}
+\;\to\;
 \text{optional quadratic-fiber terminal}
 \;\to\;
 \text{mandatory exact fallback}.
