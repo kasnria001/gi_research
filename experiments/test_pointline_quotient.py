@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gi_research.pointline_quotient import (
+    _quadratic_polar_radical,
     compose_pointline_address_table,
     recover_additive_root_quotient,
 )
@@ -86,6 +87,17 @@ def test_dimension(t):
     composed = compose_pointline_address_table(
         point_vertices, address_by_vertex)
     assert composed == tuple(addresses)
+
+    radical = _quadratic_polar_radical(composed, dimension)
+    brute_roots = tuple(
+        h for h in range(1, size)
+        if all(composed[x ^ h] == (composed[x] ^ composed[h])
+               for x in range(size))
+    )
+    radical_span = {0}
+    for h in radical:
+        radical_span |= {x ^ h for x in tuple(radical_span)}
+    assert set(brute_roots) == radical_span
 
     result = recover_additive_root_quotient(
         composed, form_rows, dimension)
