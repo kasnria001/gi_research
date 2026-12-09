@@ -85,10 +85,16 @@ The family used in the legacy lower-bound proof is a Gold-cube family. It
 therefore cannot establish a lower bound for a hybrid that correctly
 recognizes and solves that family before exhaustive GL enumeration.
 
-The branch now includes an executable quotient-level recovery module,
-\`gi_research/quadratic_jacobian.py\`, with exact quadraticity validation,
-deterministic rigid-probe search, GF(2) elimination, and full truth-table
-verification. Its regression is \`experiments/test_quadratic_jacobian.py\`.
+The branch now includes executable quotient-level stages:
+\`gi_research/pointline_quotient.py\` finds and verifies the additive-root
+Lagrangian and constructs the quotient truth table;
+\`gi_research/quadratic_jacobian.py\` validates quadraticity, searches for a
+rigid probe triple, performs GF(2) elimination, and verifies the full truth
+table; and \`gi_research/pointline_quotient_transport.py\` composes the two
+sides into a verified quotient linear equivalence. The regression scripts
+\`experiments/test_pointline_quotient.py\`,
+\`experiments/test_quadratic_jacobian.py\`, and
+\`experiments/test_pointline_quotient_transport.py\` cover these stages.
 This is not yet a production implementation of the complete
 \`Graph/Compare/SolvePointLine\` driver: physical address recovery, additive-root
 extraction, quotient construction, fiber-offset solving, and the PointLine
