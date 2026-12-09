@@ -485,7 +485,7 @@ def gold_cube_source_automorphism_generators(
         return decline('physical basis is not a basis')
 
     generators = []
-    for standard_columns in standard_generators:
+    for generator_index, standard_columns in enumerate(standard_generators):
         image = [0] * size
         for physical in range(size):
             coordinates = coordinate_of[physical]
@@ -526,7 +526,7 @@ def gold_cube_source_automorphism_generators(
                     return None
                 for y in range(x + 1, size):
                     if binary_values[x][y] != binary_values[image[x]][image[y]]:
-                        return decline('generator fails supplied binary table')
+                        return decline(f'generator {generator_index} fails supplied binary table')
         else:
             for x in range(size):
                 for y in range(x + 1, size):
