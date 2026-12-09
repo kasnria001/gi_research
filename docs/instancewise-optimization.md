@@ -23,55 +23,59 @@ The old theorem remains valid for the explicitly stated legacy
 PointLine-GL algorithm. It must not be quoted as a matching lower bound for
 the Gold-cube-augmented algorithm.
 
-## Instance-sensitive bound
+## Optimized instance-sensitive bound
 
 Let \(q=2^t\), let \(N=q^2-1\) be the number of nonzero vectors in the
-\(2t\)-dimensional PointLine address space, and let \(n=\Theta(N^2)=\Theta(q^4)\)
-be the physical graph order in the Gold-cube family.
+\(2t\)-dimensional PointLine address space, and let
+\(n=\Theta(N^2)=\Theta(q^4)\) be the explicit raw graph order in the Gold-cube
+family.
 
-The Gold-cube recognition route has the following deterministic work budget,
-provided all of its algebraic preconditions are verified:
+Two avoidable costs have now been removed.
 
-1. Recover the observed symplectic addresses and the additive-root subspace.
-   The direct all-shifts test costs \(O(N^2)\) field/bit operations up to
-   polynomial factors in \(t\).
-2. Construct the quotient truth table of size \(q\).
-3. Search for a rigid source probe triple and enumerate target triples.
-   There are at most \(q^3\) ordered triples. Each Jacobian system has
-   \(2t^2\) binary unknowns and polynomially many equations; exact
-   elimination and a full truth-table check cost \(\operatorname{poly}(t)q\)
-   per candidate.
-4. Solve the linear fiber-offset equations and construct the physical lift.
-   These are polynomial in \(q,t\), followed by exact verification of the
-   transporter and the two source generators.
+1. **Additive-root extraction.** The observed address map is certified
+   quadratic. Its additive-root subspace is the radical of its bilinear polar
+   map. Solving the \(O(t^2)\)-equation homogeneous system and verifying the
+   resulting basis costs \(O(q^2\operatorname{poly}(t))=O(N\operatorname{poly}(t))\),
+   instead of testing all \(N\) shifts against all \(N\) inputs.
+2. **Jacobian candidate verification.** Since both quotient maps are
+   quadratic, equality is determined by \(0,e_i,e_i+e_j\). Each candidate
+   now needs only \(O(t^2)\) function evaluations, rather than a full
+   \(q\)-entry table scan. The deterministic probe loops have fewer than
+   \(q^3\) candidates, giving
+   \[
+   T_{\rm quotient}(q)=O(q^3\operatorname{poly}(t))
+   =O(n^{3/4}\operatorname{polylog}n).
+   \]
 
-Thus the conservative bound for this certified terminal is
+The raw graph coordinate recovery, private-address recovery, and complete
+pair-relation/adjacency verification still process \(\Theta(N^2)=\Theta(n)\)
+records. Hence the full certified Gold-cube raw-graph terminal runs in
 \[
-T_{\rm Gold}(n)=O(q^4\operatorname{poly}(t))
-              =O(n\operatorname{polylog}n).
+T_{\rm Gold}(n)=O(n\operatorname{polylog}n).
 \]
-This is an input-family guarantee: it applies when the recovered quotient is
-linearly equivalent to \(x^3\), the rigid-probe search succeeds, the fiber
-equations are consistent, and the final physical verification passes.
+For explicit adjacency-list input this is tight up to polylogarithmic factors:
+the family contains \(\Theta(n)\) adjacency records, giving an
+\(\Omega(n)\) input-reading lower bound. Thus its full raw-input complexity
+is \(\widetilde{\Theta}(n)\).
 
-For an arbitrary PointLine input, the safe control flow is:
+The quotient probe loop has its own matching \(\Theta(q^3)\) candidate-count
+bound on a Gold-cube family: the Gold stabilizer has order \(t(q-1)\), acts
+freely on rigid ordered triples, and a linear input change can place the
+successful orbit at the end of the lexicographic target-triple enumeration.
+The proof is in
+\`docs/quadratic-jacobian-tight-probe-bound.md\`.
 
-- run the certified Gold-cube terminal;
-- return its answer only after verifying the complete physical transporter
-  and the full source automorphism generators;
-- on every unsupported or failed precondition, continue to the exact
-  general transporter.
-
-If the exact fallback enumerates \(GL(k,2)\), where \(k=\Theta(\log n)\),
-then the resulting certified per-input envelope is
+For arbitrary inputs, the safe hybrid still runs the certified terminal and
+uses the exact general transporter whenever any precondition or final
+verification declines. If that fallback enumerates \(GL(k,2)\), then
 \[
-T(P,Q)\le T_{\rm GoldCheck}(P,Q)
- + {\bf1}_{\{\text{Gold terminal declines}\}}
-   \,2^{O((\log n)^2)}\operatorname{poly}(n).
+T(P,Q)\le T_{\rm GoldCheck}(P,Q)+
+{\bf1}_{\{\mathrm{decline}\}}\,
+2^{O((\log n)^2)}\operatorname{poly}(n).
 \]
-In particular, recognized Gold-cube instances receive a polynomial bound,
-while all other instances retain the legacy quasi-polynomial bound. This
-does not by itself improve the worst-case upper bound of the hybrid.
+This is a per-input guarantee: certified Gold-cube instances receive the
+near-linear bound, while unsupported instances retain the exact fallback.
+It does not improve the hybrid's global worst-case exponent.
 
 ## What is and is not proved
 
