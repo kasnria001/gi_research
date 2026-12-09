@@ -57,29 +57,37 @@ nodes, where
 \[
 0\le\rho_j(P,Q)\le 2^k-2^j.
 \]
-At each node, the implementation scans at most \(2^k-1\) target vectors,
-uses the unary/pair filters, and performs complete subspace checks only on
-surviving candidates. A conservative bound is
-\(O(N^3\operatorname{poly}(k))\) work per node, where \(N=2^k-1\). Hence
+At a node at depth \(j\), building the target signature histogram and
+scanning source pivots costs \(O(N2^j\operatorname{poly}(k))\). Let
+\(c(v)\) be the size of the selected target-signature bucket at node \(v\).
+Each candidate in that bucket receives a complete extension check costing
+\(O(4^j\operatorname{poly}(k))\). Thus the sharper per-input bound is
 \[
 T_{\rm adaptive}(P,Q)=
-O\!\left(
-N^3\operatorname{poly}(k)
-\left[1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q)\right]
-\right).
+O\!\left(\operatorname{poly}(k)
+\sum_{v\in\mathcal T(P,Q)}
+\left(N2^{d(v)}+c(v)4^{d(v)}\right)\right),
 \]
-The default implementation reports the selected source pivots, exact signature histograms, and visited-node count
+where \(d(v)\) is the node depth. Since \(2^{d(v)}\le N\) and
+\(4^{d(v)}\le N^2\), this implies the directly measurable bound
+\[
+T_{\rm adaptive}(P,Q)=
+O\!\left(N^2\operatorname{poly}(k)
+\left(S(P,Q)+C(P,Q)\right)\right),
+\]
+where \(S\) is the visited-node count and
+\(C=\sum_v c(v)\) is the existing \`candidate_tests\` statistic. This
+distinguishes cheap signature filtering from expensive full extension
+checks. For unique unary labels, \(S=O(k)\) and \(C=O(k)\), giving
+\(O(N^2\operatorname{poly}(k))\) work.
+
+The default implementation reports the selected source pivots, signature
+candidate tests, and visited-node count
 \[
 S(P,Q)=1+\sum_{j=1}^{k}\texttt{nodes\_by\_depth}[j].
 \]
-Therefore a directly measurable per-input bound is
-\[
-T(P,Q)=O\!\left(N^3\operatorname{poly}(k)\,S(P,Q)\right).
-\]
-The branching-profile expression is a closed-form upper bound on this
-measured tree. For inputs with unique unary labels, every \(\rho_j=1\); the
-search has \(O(k)\) nodes and \(O(kN^2\operatorname{poly}(k))\) work. This is
-substantially smaller than \(2^{k^2}\) on such instances.
+The depth-wise branching-profile expression above remains a closed-form
+upper bound on \(S(P,Q)\).
 
 In the worst case \(\rho_j=2^k-2^j\), giving
 \[
