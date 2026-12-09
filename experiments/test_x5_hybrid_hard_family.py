@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression for the x^5 PointLine family bypassing Gold and quadratic-fiber paths."""
+"""Regression for x^5 Gold-power recognition and fallback-only search structure."""
 
 import os
 import sys
@@ -242,7 +242,7 @@ def main():
     assert recover_quadratic_linear_equivalence(
         quotient["quotient_table"], sigma5, T) is not None
 
-    # The Gold-cube source-group certificate must decline on x^5.
+    # The i=1 Gold terminal declines on x^5; the i=2 terminal below accepts it.
     group = gold_cube_source_automorphism_generators(
         addresses, rows, quotient, MODULUS, diagnostics=True)
     assert group is not None and "error" in group, group
