@@ -14,7 +14,10 @@ from gi_research.quadratic_fiber_profile import (
     polar_rank_profile,
     recognize_quadratic_lagrangian_fiber_profile,
 )
-from gi_research.pointline_fiber_lift import gold_cube_source_automorphism_generators
+from gi_research.pointline_fiber_lift import (
+    gold_cube_source_automorphism_generators,
+    lift_pointline_quotient_transport,
+)
 from gi_research.quadratic_jacobian import recover_quadratic_linear_equivalence
 from gi_research.quadratic_lagrangian import recognize_quadratic_lagrangian_fiber
 
@@ -241,6 +244,28 @@ def main():
     assert quotient is not None
     assert recover_quadratic_linear_equivalence(
         quotient["quotient_table"], sigma5, T) is not None
+
+    # The generalized terminal must also lift a nontrivial pair of x^5
+    # PointLine address systems, not merely recognize one source group.
+    target_addresses = [0] * SIZE
+    for x in range(SIZE):
+        u, xi = x & (Q - 1), x >> T
+        target_addresses[x] = (u ^ xi) | (gf_pow(xi, 5) << T)
+    target_quotient = recover_additive_root_quotient(
+        target_addresses, rows, K)
+    assert target_quotient is not None
+    source_binary = [[0] * SIZE for _ in range(SIZE)]
+    target_binary = [[0] * SIZE for _ in range(SIZE)]
+    for x in range(SIZE):
+        for y in range(x + 1, SIZE):
+            source_binary[x][y] = source_binary[y][x] = symplectic_pair(
+                rows, addresses[x], addresses[y])
+            target_binary[x][y] = target_binary[y][x] = symplectic_pair(
+                rows, target_addresses[x], target_addresses[y])
+    lifted = lift_pointline_quotient_transport(
+        addresses, rows, target_addresses, rows, K,
+        [0] * SIZE, [0] * SIZE, source_binary, target_binary)
+    assert lifted is not None, "x^5 paired quotient/fiber transporter failed"
 
     # The i=1 Gold terminal declines on x^5; the i=2 terminal below accepts it.
     group = gold_cube_source_automorphism_generators(
