@@ -120,8 +120,8 @@ if __name__ == "__main__":
     source = build_graph(False)
     target = build_graph(True)
     result = gold_cube_graph_transport(
-        source, target, MODULUS, primitive_element=2)
-    assert result is not None
+        source, target, MODULUS, primitive_element=2, diagnostics=True)
+    assert result is not None and \"error\" not in result, result
     assert result["isomorphic"] is True
     assert result["automorphism_order"] == T * (Q - 1) == 21
     mapping = result["vertex_map"]
