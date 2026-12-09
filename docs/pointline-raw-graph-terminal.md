@@ -1,7 +1,7 @@
 # Executable raw-graph Gold-cube PointLine terminal
 
 The module \`gi_research/pointline_graph.py\` connects the previous stages into
-a raw-graph recognizer and transporter for the certified Gold-cube family.
+a raw-graph recognizer and transporter for certified Gold-power families.
 
 ## Entry point
 
@@ -14,6 +14,7 @@ result = gold_cube_graph_transport(
     field_modulus=None,  # deterministic irreducible-polynomial search
     source_colors=source_colors,
     target_colors=target_colors,
+    gold_exponent_index=1,  # 1 gives x^3; 2 gives x^5
 )
 \`\`\`
 
@@ -43,9 +44,11 @@ fallback; it is never treated as a proof of non-isomorphism.
    raw graph vertices, and verify the complete source adjacency and color
    relations.
 
-The Gold group order is \(t(2^t-1)\). The group classification and absence of
-an extra symmetric-shear kernel are proved in
-\`docs/gold-cube-group-intersection.md\`.
+For any accepted Gold exponent index \(i\) coprime to \(t\), the complete
+Gold stabilizer has order \(t(2^t-1)\). The default index is 1 (the cube);
+index 2 recognizes \(x^5\). The group classification and absence of an
+extra symmetric-shear kernel are proved in the Gold-function equivalence
+references cited in \`docs/gold-cube-group-intersection.md\`.
 
 ## Correctness and scope
 
@@ -55,10 +58,9 @@ verified as raw graph automorphisms. The Gold EL-equivalence classification
 proves that the two generated maps give the complete source automorphism
 group for inputs that pass the Gold-cube certificate.
 
-The terminal is complete for the stated Gold-cube structural family when the
+The terminal is complete for the stated Gold-power structural family when the
 supplied field modulus defines the intended \(\mathbb F_{2^t}\), the
-coordinate recovery succeeds, and the Gold-cube quotient and fiber
-certificates pass. It is not a general graph-isomorphism algorithm. All
+coordinate recovery succeeds, and the selected Gold-power quotient and fiber certificates pass. It is not a general graph-isomorphism algorithm. All
 unsupported cases decline to the exact fallback.
 
 ## Complexity and tight bound
