@@ -110,7 +110,7 @@ def adaptive_exact_pointline_transport(
     automorphism_order = 0
 
     def visit(depth, target_columns, target_span, target_span_set):
-        nonlocal candidate_tests, representative
+        nonlocal candidate_tests, target_scans, representative
         nonlocal representative_inverse, automorphism_order
 
         if depth == dimension:
