@@ -222,9 +222,8 @@ def adaptive_exact_pointline_transport(
                         target_unary, target_binary,
                         target_value, target_span) == selected_signature:
                     target_candidates.append(target_value)
-        else:
-            target_candidates = target_histogram.get(
-                selected_signature, ())
+        # In adaptive mode target_candidates was returned directly by the
+        # signature-histogram selector above.
 
         candidates = []
         for target_value in target_candidates:
