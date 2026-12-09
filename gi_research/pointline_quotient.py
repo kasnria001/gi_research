@@ -174,7 +174,7 @@ def compose_pointline_address_table(point_vertices, address_by_vertex):
     vector x; entry zero is ignored. address_by_vertex maps those physical
     point-vertex identifiers to their recovered symplectic address masks.
     """
-    if not point_vertices or point_vertices[0] not in (None, 0):
+    if not point_vertices:
         return None
     size = len(point_vertices)
     if size < 4 or size & (size - 1):
