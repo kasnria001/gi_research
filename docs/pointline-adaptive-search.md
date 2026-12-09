@@ -57,8 +57,9 @@ nodes, where
 \[
 0\le\rho_j(P,Q)\le 2^k-2^j.
 \]
-At a node at depth \(j\), building the target signature histogram and
-scanning source pivots costs \(O(N2^j\operatorname{poly}(k))\). Let
+The joint 1-WL preprocessing costs \(O(N^2)\) per refinement round and uses
+shared color IDs across both inputs. At a node at depth \(j\), building the
+target signature histogram and scanning source pivots costs \(O(N2^j\operatorname{poly}(k))\). Let
 \(c(v)\) be the size of the selected target-signature bucket at node \(v\).
 Each candidate in that bucket receives a complete extension check costing
 \(O(4^j\operatorname{poly}(k))\). Thus the sharper per-input bound is
@@ -109,6 +110,7 @@ python3 experiments/test_adaptive_pointline_search.py
 \`\`\`
 
 The regression verifies:
+- joint 1-WL color compatibility on both sides;
 - a uniquely colored instance has branching one at every level and the rarest-signature pivot rule selects the distinguishing vectors;
 - the fully symmetric \(k=3\) table returns all \(168\) elements of
   \(GL(3,2)\) and a complete source-group generating set;
