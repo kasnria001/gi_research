@@ -142,7 +142,7 @@ if __name__ == "__main__":
         exact_fallback=forbidden_fallback,
         quadratic_fiber_terminal=forbidden_fallback,
         primitive_element=2)
-    assert dispatched["method"] == "gold-cube"
+    assert dispatched["method"] == "gold-power-1"
     assert dispatched["result"]["vertex_map"] == result["vertex_map"]
 
     source_coordinates = recover_pointline_coordinates(source)
