@@ -15,10 +15,10 @@ def solve_pointline_hybrid(
         source_colors=None, target_colors=None, primitive_element=None):
     """Run Gold, partial symplectic, quadratic fiber, then exact fallback.
 
-    Each callback must return a complete verified result or None. The exact
-    fallback must decide the general PointLine instance and must return its
-    complete transporter/source-group data. It is called on every declined
-    specialized instance.
+    Specialized callbacks return a complete verified result or None.
+    The exact fallback returns a complete result; None means NOT_APPLICABLE
+    so an outer general-graph solver can continue. A certified negative
+    PointLine decision must be returned as {"isomorphic": False}, not None.
     """
     used_adaptive_default = exact_fallback is None
     if used_adaptive_default:
