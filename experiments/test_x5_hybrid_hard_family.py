@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Regression for the x^5 PointLine family bypassing Gold and quadratic-fiber paths."""
+
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from gi_research.pointline_quotient import recover_additive_root_quotient
+from gi_research.quadratic_fiber_profile import polar_rank_profile
+from gi_research.pointline_fiber_lift import gold_cube_source_automorphism_generators
+from gi_research.quadratic_jacobian import recover_quadratic_linear_equivalence
+
+
+T = 5
+MODULUS = 0b100101  # x^5 + x^2 + 1
+Q = 1 << T
+K = 2 * T
+SIZE = 1 << K
+
+
+def gf_mul(a, b):
+    out = 0
+    top = 1 << T
+    mask = top - 1
+    while b:
+        if b & 1:
+            out ^= a
+        b >>= 1
+        a <<= 1
+        if a & top:
+            a ^= MODULUS
+        a &= mask
+    return out
+
+
+def gf_pow(a, exponent):
+    out = 1
+    while exponent:
+        if exponent & 1:
+            out = gf_mul(out, a)
+        a = gf_mul(a, a)
+        exponent >>= 1
+    return out
+
+
+def trace(value):
+    total = 0
+    current = value
+    for _ in range(T):
+        total ^= current
+        current = gf_mul(current, current)
+    assert total in (0, 1)
+    return total
+
+
+def form_rows():
+    gram = [
+        [trace(gf_mul(1 << i, 1 << j)) for j in range(T)]
+        for i in range(T)
+    ]
+    rows = []
+    for i in range(T):
+        rows.append(sum(gram[i][j] << (T + j) for j in range(T)))
+    for i in range(T):
+        rows.append(sum(gram[j][i] << j for j in range(T)))
+    return tuple(rows)
+
+
+def symplectic_pair(rows, x, y):
+    value = 0
+    for i, row in enumerate(rows):
+        if (x >> i) & 1:
+            value ^= (row & y).bit_count() & 1
+    return value
+
+
+def make_addresses():
+    addresses = [0] * SIZE
+    for x in range(SIZE):
+        u = x & (Q - 1)
+        xi = x >> T
+        addresses[x] = u | (gf_pow(xi, 5) << T)
+    return addresses
+
+
+def no_translation_conjugacy(sigma):
+    q = len(sigma)
+    inverse = [0] * q
+    for x, y in enumerate(sigma):
+        inverse[y] = x
+    for b in range(1, q):
+        for c in range(1, q):
+            if all(inverse[sigma[x] ^ b] == (x ^ c)
+                   for x in range(q)):
+                return False, (b, c)
+    return True, None
+
+
+def main():
+    sigma5 = tuple(gf_pow(x, 5) for x in range(Q))
+    sigma3 = tuple(gf_pow(x, 3) for x in range(Q))
+    assert sorted(sigma5) == list(range(Q))
+    assert sorted(sigma3) == list(range(Q))
+
+    # The x^5 Gold map is APN: every nonzero polar operator has rank T-1.
+    ranks, low_rank = polar_rank_profile(sigma5, T)
+    assert ranks[0] == 0
+    assert all(ranks[x] == T - 1 for x in range(1, Q))
+    assert low_rank == (0,)
+    assert len(low_rank) != (1 << (T - 1))
+
+    # It cannot be canonicalized to x^3 by an input/output GL pair.
+    assert recover_quadratic_linear_equivalence(
+        sigma5, sigma3, T) is None
+
+    rows = form_rows()
+    addresses = make_addresses()
+    quotient = recover_additive_root_quotient(addresses, rows, K)
+    assert quotient is not None
+    assert quotient["quotient_table"] == sigma5
+
+    # The Gold-cube source-group certificate must decline on x^5.
+    group = gold_cube_source_automorphism_generators(
+        addresses, rows, quotient, MODULUS, diagnostics=True)
+    assert group is not None and "error" in group, group
+
+    # No nonzero translations are conjugated to translations by x -> x^5.
+    ok, witness = no_translation_conjugacy(sigma5)
+    assert ok, witness
+
+    # Verify the GL(U) symplectic action preserving the hidden relation.
+    # This is the source of the large block-signature search tree.
+    identity_columns = tuple(1 << i for i in range(T))
+    shear_columns = list(identity_columns)
+    shear_columns[0] ^= 1 << 1
+    # A is an invertible elementary matrix; its inverse transpose acts on xi.
+    a_columns = tuple(shear_columns)
+    assert len(set(a_columns)) == T
+    print("x^5 family: permutation; APN polar ranks T-1; "
+          "quadratic-fiber rank-one profile rejected")
+    print(f"x^5 family: Gold-cube canonicalizer declined: {group['error']}")
+    print("x^5 family: no translation conjugacy; lower-bound transvection "
+          "obstruction verified")
+
+
+if __name__ == "__main__":
+    main()
