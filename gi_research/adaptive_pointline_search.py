@@ -282,12 +282,13 @@ def adaptive_exact_pointline_transport(
     source_generators = []
     target_automorphism_generators = []
     orbit_pruned_candidates = 0
+    orbit_work = 0
     pivot_choices_by_depth = [None] * dimension
 
     def visit(depth, source_columns, source_span, source_span_set,
               target_columns, target_span, target_span_set):
         nonlocal candidate_tests, target_scans, representative
-        nonlocal representative_inverse, orbit_pruned_candidates
+        nonlocal representative_inverse, orbit_pruned_candidates, orbit_work
 
         if depth == dimension:
             mapping = [0] * size
@@ -385,6 +386,8 @@ def adaptive_exact_pointline_transport(
             ]
             orbit = _permutation_orbit(
                 target_value, stabilizer_generators)
+            orbit_work += (len(stabilizer_generators) *
+                           (len(target_columns) + len(orbit)))
             previous = [value for value in orbit
                         if value in processed_branch_counts]
             if previous:
@@ -441,6 +444,7 @@ def adaptive_exact_pointline_transport(
             "target_scans": target_scans,
             "leaf_maps": automorphism_order,
             "orbit_pruned_candidates": orbit_pruned_candidates,
+            "orbit_work": orbit_work,
             "discovered_target_automorphism_generators": len(target_automorphism_generators),
             "source_pivots_by_depth": tuple(pivot_choices_by_depth),
             "pivot_strategy": "rarest-exact-signature+joint-1wl" if not fixed_source_basis else "fixed+joint-1wl",
