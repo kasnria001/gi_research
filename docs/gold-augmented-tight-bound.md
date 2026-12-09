@@ -67,7 +67,12 @@ The graph order is
 n_t=1+\frac{N(N-1)}6+2N=\Theta(N^2),
 \qquad N=2^{2t}-1.
 \]
-Thus \(\log_2 n_t=4t+O(1)\).
+Thus \(\log_2 n_t=4t+O(1)\). Admissible odd values of \(t\) differ by two,
+so consecutive hard-instance orders have bounded ratio. For a worst-case
+function measured on all graph orders up to \(n\), choose the largest \(n_t\le n\)
+and pad both graphs with \(n-n_t\) isolated vertices; the outer component
+matcher must still compare the unique large hard component. Hence \(n_t=\Theta(n)\)
+and the lower bound extends to all sufficiently large orders.
 
 ## 2. The Gold-cube terminal declines
 
