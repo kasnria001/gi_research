@@ -19,6 +19,7 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [PointLine quotient transport](docs/pointline-quotient-transport.md) | Paired source/target quotient extraction and exact Jacobian equivalence recovery |
 | [PointLine fiber lift](docs/pointline-fiber-lift.md) | Linear fiber-offset equations, verified vector transporter, and complete Gold-cube source generators |
 | [PointLine graph lift](docs/pointline-graph-lift.md) | Lift the verified vector map to root, point, line, and private-mate graph vertices |
+| [Raw-graph Gold-cube terminal](docs/pointline-raw-graph-terminal.md) | End-to-end PointLine recognition, quotient recovery, transporter, and source group verification |
 
 For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
