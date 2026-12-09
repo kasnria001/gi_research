@@ -134,8 +134,8 @@ if __name__ == "__main__":
         raise AssertionError("exact fallback must not run on certified Gold inputs")
 
     dispatched = solve_pointline_hybrid(
-        source, target, MODULUS,
-        exact_fallback=forbidden_fallback,
+        source, target,
+        exact_fallback=forbidden_fallback, field_modulus=MODULUS,
         quadratic_fiber_terminal=forbidden_fallback,
         primitive_element=2)
     assert dispatched["method"] == "gold-cube"
