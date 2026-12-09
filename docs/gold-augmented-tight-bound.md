@@ -165,10 +165,12 @@ nondegenerate-component and full true-transvection terminals both decline.
 The frozen dispatcher runs the built-in quadratic-fiber terminal before the
 adaptive fallback. The dispatcher is `gi_research/pointline_hybrid.py`; the
 adaptive fallback is implemented in `gi_research/adaptive_pointline_search.py`. It does not blindly enumerate
-all of \(GL(k,2)\). It extends a fixed source basis one vector at a time.
-At depth \(j\), let \(W\) and \(W'\) be the current source and target spans,
-and let \(d\) be the next source basis vector. A target vector \(y\notin W'\)
-is retained only if:
+all of \(GL(k,2)\). It extends a source basis one vector at a time. At each node it computes
+exact extension signatures relative to the current source/target spans and
+chooses the source vector with the fewest matching target extensions (ties
+by numeric vector order). If \(W,W'\) are the current spans and \(d\notin W\)
+is the selected source vector, a target vector \(y\notin W'\) is retained
+only if:
 
 1. its unary value agrees with that of \(d\);
 2. its binary values against every vector in \(W\) agree with those of \(d\);
@@ -185,7 +187,9 @@ automorphism group.
 
 For a particular input pair, define \(\rho_j(P,Q)\) to be the maximum number
 of target extensions surviving the exact checks at depth \(j\), over all
-reached search nodes at that depth. Then the number of search nodes is at
+reached search nodes at that depth. The source pivot is selected by an exact
+signature histogram; this changes the search order but not the surviving
+transporter set. Then the number of search nodes is at
 most
 \[
 1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q).
@@ -231,8 +235,27 @@ extended spans \(W+\langle e_{j+1}\rangle\) and
 \(W'+\langle y\rangle\) therefore have identical complete unary and binary
 tables. The adaptive search retains every such \(y\).
 
-There are exactly \(2^t-2^j\) choices of \(y\) at depth \(j\). Recursing
-only through these \(U\)-valued branches gives a subtree with
+For any source vector \(d=(u,\xi)\), its binary signature against
+\(W\subseteq U\) is the linear functional
+\[
+w\longmapsto \operatorname{Tr}(\xi^5w).
+\]
+Because \(x\mapsto x^5\) permutes \(K\), every functional on \(W\) has
+exactly \(2^{t-j}\) preimages \(\xi\). With the free \(u\)-coordinate, every
+signature has \(2^{2t-j}\) target vectors before excluding \(W'\). For the
+zero signature, the current target span \(W'\subseteq U\) contributes
+\(2^j\) excluded vectors, so its histogram count is
+\(2^{2t-j}-2^j\), strictly smaller than the count
+\(2^{2t-j}\) of every nonzero signature. The minimum-signature source
+vectors are therefore exactly those with zero functional on \(W\); among
+them the numeric tie-break selects the smallest vector outside \(W\), which
+lies in \(U\), since \(U\) is the low-bit coordinate subspace.
+
+For this selected \(d\in U\), every \(y\in U\setminus W'\) has zero signature.
+Moreover, all unary values and all binary values on both enlarged subspaces
+are identical: \(U\) is totally isotropic and all colors are constant.
+Hence all \(2^t-2^j\) such target extensions pass the complete check.
+Recursing only through these \(U\)-valued branches gives a subtree with
 \[
 \prod_{j=0}^{t-1}(2^t-2^j)
 =|GL(t,2)|
