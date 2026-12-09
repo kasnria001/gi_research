@@ -156,6 +156,26 @@ def _permutation_inverse(permutation):
     return tuple(inverse)
 
 
+def _small_permutation_group_closure(generators, degree, cap):
+    """Return the exact generated group if its order is at most cap."""
+    identity = tuple(range(degree))
+    steps = []
+    for generator in generators:
+        steps.append(generator)
+        steps.append(_permutation_inverse(generator))
+    closure = {identity}
+    queue = [identity]
+    for current in queue:
+        for generator in steps:
+            candidate = tuple(generator[current[x]] for x in range(degree))
+            if candidate not in closure:
+                closure.add(candidate)
+                if len(closure) > cap:
+                    return None
+                queue.append(candidate)
+    return closure
+
+
 def _permutation_orbit(point, generators):
     orbit = {point}
     queue = [point]
@@ -280,6 +300,9 @@ def adaptive_exact_pointline_transport(
     representative = None
     representative_inverse = None
     source_generators = []
+    source_group_closure = {tuple(range(size))}
+    source_group_closure_complete = True
+    source_group_closure_cap = 10000
     target_automorphism_generators = []
     orbit_pruned_candidates = 0
     orbit_work = 0
@@ -290,7 +313,8 @@ def adaptive_exact_pointline_transport(
               target_columns, target_span, target_span_set):
         nonlocal candidate_tests, target_scans, representative
         nonlocal representative_inverse, orbit_pruned_candidates, orbit_work
-        nonlocal stabilizer_filter_work
+        nonlocal stabilizer_filter_work, source_group_closure
+        nonlocal source_group_closure_complete
 
         if depth == dimension:
             mapping = [0] * size
@@ -318,15 +342,30 @@ def adaptive_exact_pointline_transport(
                     inverse[y] = x
                 representative_inverse = tuple(inverse)
             else:
-                source_generators.append(tuple(
+                source_generator = tuple(
                     representative_inverse[current[x]]
                     for x in range(size)
-                ))
+                )
                 target_generator = tuple(
                     current[representative_inverse[y]]
                     for y in range(size)
                 )
-                if target_generator != tuple(range(size)):
+                if source_group_closure_complete:
+                    if source_generator not in source_group_closure:
+                        trial_generators = source_generators + [source_generator]
+                        trial_closure = _small_permutation_group_closure(
+                            trial_generators, size, source_group_closure_cap)
+                        source_generators.append(source_generator)
+                        if trial_closure is None:
+                            source_group_closure_complete = False
+                            source_group_closure = set()
+                        else:
+                            source_group_closure = trial_closure
+                        target_automorphism_generators.append(target_generator)
+                        target_automorphism_generators.append(
+                            _permutation_inverse(target_generator))
+                else:
+                    source_generators.append(source_generator)
                     target_automorphism_generators.append(target_generator)
                     target_automorphism_generators.append(
                         _permutation_inverse(target_generator))
@@ -452,6 +491,9 @@ def adaptive_exact_pointline_transport(
             "orbit_work": orbit_work,
             "stabilizer_filter_work": stabilizer_filter_work,
             "discovered_target_automorphism_generators": len(target_automorphism_generators),
+            "source_group_closure_complete": source_group_closure_complete,
+            "source_group_closure_size": (len(source_group_closure)
+                                          if source_group_closure_complete else None),
             "source_pivots_by_depth": tuple(pivot_choices_by_depth),
             "pivot_strategy": "rarest-exact-signature+joint-1wl" if not fixed_source_basis else "fixed+joint-1wl",
             "wl_rounds": wl_used_rounds,
