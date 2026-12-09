@@ -3,13 +3,14 @@
 The Gold-cube terminal is implemented in this repository. The optional
 partial-symplectic and quadratic-fiber callbacks are supplied by the
 corresponding exact terminals.
-The exact fallback is mandatory: a declined specialization is never treated
-as a negative isomorphism answer.
+The adaptive exact PointLine fallback is provided by default; callers may
+replace it with a wider exact solver. A declined specialization is never
+treated as a negative isomorphism answer.
 """
 
 
 def solve_pointline_hybrid(
-        source_graph, target_graph, exact_fallback, field_modulus=None,
+        source_graph, target_graph, field_modulus=None, exact_fallback=None,
         partial_symplectic_terminal=None, quadratic_fiber_terminal=None,
         source_colors=None, target_colors=None, primitive_element=None):
     """Run Gold, partial symplectic, quadratic fiber, then exact fallback.
@@ -19,6 +20,9 @@ def solve_pointline_hybrid(
     complete transporter/source-group data. It is called on every declined
     specialized instance.
     """
+    if exact_fallback is None:
+        from .pointline_graph import adaptive_pointline_graph_transport
+        exact_fallback = adaptive_pointline_graph_transport
     if not callable(exact_fallback):
         raise TypeError("exact_fallback must be a callable exact solver")
 
