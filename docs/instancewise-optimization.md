@@ -130,7 +130,7 @@ The branch now has an explicit per-input dispatcher in
 1. run the verified raw-graph Gold-cube terminal;
 2. optionally run the partial symplectic-component terminal;
 3. optionally run a supplied quadratic Lagrangian-fiber terminal;
-4. always invoke the exact fallback if all specialized terminals decline.
+4. invoke the adaptive exact PointLine search if all specialized terminals decline.
 
 A decline is never treated as a non-isomorphism answer. The per-input running
 time is therefore
