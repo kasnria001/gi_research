@@ -5,7 +5,10 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from gi_research.pointline_quotient import (\n    compose_pointline_address_table,\n    recover_additive_root_quotient,\n)
+from gi_research.pointline_quotient import (
+    compose_pointline_address_table,
+    recover_additive_root_quotient,
+)
 
 
 PRIMITIVE = {
