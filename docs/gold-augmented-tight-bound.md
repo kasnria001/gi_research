@@ -244,10 +244,20 @@ signature has \(2^{2t-j}\) target vectors before excluding \(W'\). For the
 zero signature, the current target span \(W'\subseteq U\) contributes
 \(2^j\) excluded vectors, so its histogram count is
 \(2^{2t-j}-2^j\), strictly smaller than the count
-\(2^{2t-j}\) of every nonzero signature. The minimum-signature source
-vectors are therefore exactly those with zero functional on \(W\); among
-them the numeric tie-break selects the smallest vector outside \(W\), which
-lies in \(U\), since \(U\) is the low-bit coordinate subspace.
+\(2^{2t-j}\) of every nonzero signature. The minimum raw-signature source vectors are therefore exactly those with
+zero functional on \(W\); among them the numeric tie-break selects the
+smallest vector outside \(W\), which lies in \(U\), since \(U\) is the low-bit
+coordinate subspace. The joint 1-WL filter is applied only after this pivot
+is selected, so it cannot change this choice. Moreover, the nonzero vectors
+of \(U\) form one orbit under the relation-table automorphisms
+\[
+(u,\xi)\longmapsto
+\left(Cu,\ \bigl(C^{-\mathsf T}(\xi^5)\bigr)^{1/5}\right),
+\qquad C\in GL(t,2),
+\]
+which preserve the private relation. Hence every round of 1-WL assigns the
+same shared color to all nonzero vectors of \(U\), on both source and target.
+The WL filter therefore retains every \(y\in U\setminus W'\).
 
 For this selected \(d\in U\), every \(y\in U\setminus W'\) has zero signature.
 Moreover, all unary values and all binary values on both enlarged subspaces
