@@ -164,6 +164,8 @@ def test_dimension(t):
     sq = recover_additive_root_quotient(source_addresses, rows, 2 * t)
     tq = recover_additive_root_quotient(target_addresses, rows, 2 * t)
     print('quotient descriptors', sq is not None, tq is not None)
+    if sq is not None and tq is not None:
+        print('root/complement bases', sq['root_basis'], sq['complement_basis'], tq['root_basis'], tq['complement_basis'])
     if tq is not None:
         print('target normal', recognize_quadratic_lagrangian_fiber(
             tq["quotient_table"], t) is not None)
