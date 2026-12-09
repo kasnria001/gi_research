@@ -5,6 +5,7 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from gi_research.pointline_quotient import _quadratic_polar_radical
 from gi_research.quadratic_lagrangian import (
     lift_quadratic_lagrangian_pointline_transport,
 )
@@ -154,6 +155,7 @@ def test_dimension(t):
     target_binary = binary_table(target_addresses, rows)
     unary = [0] * size
 
+    print('polar radical source', _quadratic_polar_radical(source_addresses, 2 * t))
     result = lift_quadratic_lagrangian_pointline_transport(
         source_addresses, rows,
         target_addresses, rows, 2 * t,
