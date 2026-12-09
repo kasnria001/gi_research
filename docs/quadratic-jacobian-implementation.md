@@ -22,7 +22,7 @@ column-encoded binary matrices satisfying
 [
 G(x)=A(F(B(x)))quad	ext{for every }xinmathbb F_2^t.
 ]
-The full truth table is checked before a result is returned. Unsupported
+Because both tables are certified quadratic, the identity is checked exactly on the determining set `0, e_i, e_i+e_j`; this proves equality on the full truth table without scanning all (2^t) inputs. Unsupported
 inputs, absence of a rigid source triple, or failure to find a verified map
 return `None); callers must then continue to their exact fallback.
 
