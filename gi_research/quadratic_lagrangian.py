@@ -415,11 +415,14 @@ def _map_physical_coordinates(
         epsilon_canonical = _apply_columns(c_inverse_transpose, canonical_e)
         # Transform the canonical input coordinate z_0=P_s^{-1}z and
         # canonical root dual through the observed source/target bases.
-        source_l_inverse_transpose = _transpose_columns(
-            source_normal["output_linear_inverse"], t)
+        target_l_inverse_transpose = _transpose_columns(
+            target_normal["output_linear_inverse"], t)
+        target_basis_inverse_transpose = _transpose_columns(
+            target_normal["basis_inverse"], t)
         epsilon_vector = _apply_columns(
-            _transpose_columns(_inverse(target_normal["output_linear"], t), t),
-            epsilon_canonical)
+            target_l_inverse_transpose,
+            _apply_columns(target_basis_inverse_transpose,
+                           epsilon_canonical))
         # The scalar is the first bit of P_s^{-1} z.
         epsilon_functional = sum(
             ((source_normal["basis_inverse"][j] & 1) << j)
