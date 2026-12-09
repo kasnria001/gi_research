@@ -173,33 +173,32 @@ The executable regressions include:
 - \`experiments/test_pointline_hybrid_dispatch.py\`: dispatcher order and
   safe decline behavior.
 
-**Implementation boundary:** the Gold raw-graph terminal and adaptive exact
-PointLine fallback are implemented. Partial-symplectic and quadratic-fiber
-terminals are callback hooks. The outer \`Graph/Compare\` driver remains
-specified by the repository pseudocode rather than packaged as a general
-end-to-end GI executable. The tight-bound theorem is for the frozen
-PointLine hybrid, not for GI itself.
+**Implementation boundary:** the raw-graph Gold terminal, the exact
+quadratic Lagrangian-fiber terminal, and the adaptive exact PointLine fallback
+are implemented and wired into \`solve_pointline_hybrid\`. The optional
+partial-symplectic terminal remains a callback. The outer \`Graph/Compare\`
+driver is still specified by the repository pseudocode rather than packaged
+as a general end-to-end GI executable. The tight-bound theorem is for the
+frozen PointLine hybrid, not for GI itself.
 
 ## Next algorithmic target
 
-The next useful generalization is not another exhaustive enumeration of
-\(GL(k,2)\). It is a certified quadratic-quotient terminal:
+The next target is to enlarge the recognized quotient classes without
+weakening the exact fallback:
 
-1. Detect quadraticity and APN/permutation conditions directly from the
-   recovered quotient table.
-2. Recover the complete linear-equivalence class using Jacobian systems and
-   probe tuples, with a deterministic budget and a proof of completeness.
-3. Identify algebraic families whose stabilizers have compact generators
-   (Gold is the first case), and return the complete transporter coset rather
-   than one witness.
-4. Reject unsupported families without pruning any valid transporter, then
-   continue to the exact general fallback.
+1. Classify further quadratic APN permutation families by polar-rank
+   profiles and recover their normal forms from arbitrary input/output bases.
+2. Replace family-by-family polynomial models with canonical
+   stabilizer/centralizer representations and prove that all quotient
+   equivalence pairs are generated.
+3. Derive the full physical fiber kernel for each new family, including
+   symmetric-shear and low-dimensional extension kernels, and prove compact
+   generators are complete.
+4. Strengthen adaptive exact search with better variable/constraint ordering
+   while preserving the \(x^5\) hard-family lower bound, or replace it with a
+   new hard family for the modified ordering.
 
 For every new family, prove both directions: every genuine input isomorphism
-survives the canonicalization, and every accepted canonical map lifts to a
-valid physical isomorphism. The returned source generators must generate the
-whole source automorphism group, including the kernel of the quotient action.
-
-A future tight-bound theorem must specify one frozen algorithm version,
-include every fast path in its order, charge all recognition and verification
-costs, and give a lower-bound family that actually reaches the final fallback.
+survives canonicalization, and every accepted canonical map lifts to a valid
+physical isomorphism. The returned source generators must generate the whole
+source automorphism group, including the kernel of the quotient action.
