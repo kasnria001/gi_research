@@ -9,7 +9,7 @@ as a negative isomorphism answer.
 
 def solve_pointline_hybrid(
         source_graph, target_graph, exact_fallback, field_modulus=None,
-        quadratic_fiber_terminal=None,
+        partial_symplectic_terminal=None, quadratic_fiber_terminal=None,
         source_colors=None, target_colors=None, primitive_element=None):
     """Run Gold, optional quadratic-fiber, then exact general fallback.
 
@@ -31,6 +31,18 @@ def solve_pointline_hybrid(
     )
     if gold is not None:
         return {"method": "gold-cube", "result": gold}
+
+    if partial_symplectic_terminal is not None:
+        if not callable(partial_symplectic_terminal):
+            raise TypeError("partial_symplectic_terminal must be callable or None")
+        partial = partial_symplectic_terminal(
+            source_graph, target_graph,
+            source_colors=source_colors,
+            target_colors=target_colors,
+        )
+        if partial is not None:
+            return {"method": "partial-symplectic-component",
+                    "result": partial}
 
     if quadratic_fiber_terminal is not None:
         if not callable(quadratic_fiber_terminal):
