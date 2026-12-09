@@ -137,6 +137,8 @@ The executable precheck is
 \`gi_research/quadratic_fiber_profile.py\`; its regression verifies the full
 rank profile on the \(t=5\) instance.
 
+The production terminal is stronger than this precheck: `recognize_quadratic_lagrangian_fiber` also reconstructs the cyclic basis, recovers the primitive minimal polynomial, and verifies the complete normal-form identity. `lift_quadratic_lagrangian_pointline_transport` classifies every quotient equivalence pair, solves the physical fiber offsets, and returns a compact generating set for the full source group. `quadratic_lagrangian_graph_transport` lifts and verifies the raw graph map. The end-to-end regression is `experiments/test_quadratic_lagrangian_graph.py`; the (x^5) regression explicitly checks that the exact normal-form recognizer declines.
+
 ## 4. The symplectic transvection paths decline
 
 We use the same translation-conjugacy obstruction as in the cube family.
@@ -160,8 +162,9 @@ nondegenerate-component and full true-transvection terminals both decline.
 
 ## 5. Adaptive exact fallback and the per-input bound
 
-The dispatcher fallback is implemented in
-\`gi_research/adaptive_pointline_search.py\`. It does not blindly enumerate
+The frozen dispatcher runs the built-in quadratic-fiber terminal before the
+adaptive fallback. The dispatcher is `gi_research/pointline_hybrid.py`; the
+adaptive fallback is implemented in `gi_research/adaptive_pointline_search.py`. It does not blindly enumerate
 all of \(GL(k,2)\). It extends a fixed source basis one vector at a time.
 At depth \(j\), let \(W\) and \(W'\) be the current source and target spans,
 and let \(d\) be the next source basis vector. A target vector \(y\notin W'\)
