@@ -409,10 +409,11 @@ def adaptive_pointline_graph_transport(
     target = recover_pointline_coordinates(target_graph, target_colors)
     if source is None or target is None:
         return None
-    if source["dimension"] != target["dimension"]:
+    if (source["dimension"] != target["dimension"] or
+            source["root_color"] != target["root_color"]):
         return {
             "isomorphic": False,
-            "reason": "PointLine dimensions differ",
+            "reason": "PointLine dimensions or root colors differ",
             "stats": None,
         }
 
