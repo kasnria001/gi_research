@@ -102,8 +102,9 @@ e(v)4^{d(v)}
 \]
 The implementation exposes the corresponding measurements:
 \`nodes_by_depth\`, \`candidate_tests\`, \`orbit_pruned_candidates\`,
-\`orbit_work\`, \`stabilizer_filter_work\`, and
-\`discovered_target_automorphism_generators\`. This separates the cost of
+\`orbit_work\`, \`stabilizer_filter_work\`,
+\`discovered_target_automorphism_generators\`, and the bounded
+\`source_group_closure_size\` certificate. This separates the cost of
 signature scans, stabilizer filtering, orbit traversal, and full table
 verification. In particular, on highly symmetric inputs the number of
 recursive branches can be much smaller than the number of transporters.
