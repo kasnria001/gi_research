@@ -326,6 +326,65 @@ def _canonical_cross_pair(source_normal, target_normal, w=0, d_polynomial=1):
     return output_map, input_map
 
 
+def _find_canonical_cross_pair(source_normal, target_normal):
+    """Find the exact canonical sigma transporter between two normal forms."""
+    s = source_normal["fiber_dimension"]
+    t = s + 1
+    primitive_poly = source_normal["primitive_polynomial"]
+    if primitive_poly != target_normal["primitive_polynomial"]:
+        return None
+
+    from .quadratic_jacobian import _verify_quadratic_equivalence
+
+    source_table = tuple(
+        _apply(source_normal["output_linear"],
+               _apply(
+                   tuple(_companion_apply(1 << i, primitive_poly, s)
+                         for i in range(s)) + (1,),
+                   0))
+        for _ in ()
+    )
+    # The normal forms are F=L o sigma o P^{-1}. Construct sigma directly
+    # from the recovered primitive polynomial.
+    def sigma_value(x):
+        a = x & 1
+        z = x >> 1
+        return a | ((z ^ (_companion_apply(z, primitive_poly, s)
+                          if a else 0)) << 1)
+
+    source_values = tuple(
+        _apply(source_normal["output_linear"],
+               sigma_value(_apply(source_normal["basis_inverse"], x)))
+        for x in range(1 << t)
+    )
+    target_values = tuple(
+        _apply(target_normal["output_linear"],
+               sigma_value(_apply(target_normal["basis_inverse"], x)))
+        for x in range(1 << t)
+    )
+
+    for w in range(1 << s):
+        for d_polynomial in range(1, 1 << s):
+            pair = _quotient_pair(w, d_polynomial, primitive_poly, s)
+            if pair is None:
+                continue
+            c_columns, b0_columns = pair
+            b0_inverse = _inverse(b0_columns, t)
+            if b0_inverse is None:
+                continue
+            output_map = _compose(
+                target_normal["output_linear"],
+                _compose(c_columns, source_normal["output_linear_inverse"]))
+            input_map = _compose(
+                source_normal["basis"],
+                _compose(b0_inverse, target_normal["basis_inverse"]))
+            if _verify_quadratic_equivalence(
+                    source_values, target_values,
+                    output_map, input_map, t):
+                return output_map, input_map, pair
+    return None
+
+
 def _map_physical_coordinates(
         source_quotient, target_quotient,
         source_normal, target_normal,
@@ -441,20 +500,11 @@ def lift_quadratic_lagrangian_pointline_transport(
     source_q["fiber_offset"] = source_fiber
     target_q["fiber_offset"] = target_fiber
 
-    pair = _quotient_pair(
-        0, 1, source_normal["primitive_polynomial"], t - 1)
-    if pair is None:
-        return decline('canonical quotient pair')
-    c_columns, b0_columns = pair
-    b0_inverse = _inverse(b0_columns, t)
-    if b0_inverse is None:
-        return decline('canonical input inverse')
-    output_map = _compose(
-        target_normal["output_linear"],
-        _compose(c_columns, source_normal["output_linear_inverse"]))
-    input_map = _compose(
-        source_normal["basis"],
-        _compose(b0_inverse, target_normal["basis_inverse"]))
+    canonical_transport = _find_canonical_cross_pair(
+        source_normal, target_normal)
+    if canonical_transport is None:
+        return decline('canonical normal-form transporter')
+    output_map, input_map, pair = canonical_transport
     mapping = _map_physical_coordinates(
         source_q, target_q, source_normal, target_normal,
         output_map, input_map)
