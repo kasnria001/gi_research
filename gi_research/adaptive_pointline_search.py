@@ -167,28 +167,30 @@ def _select_rarest_signature_pivot(
         target_scans += 1
         if target_value in target_span_set:
             continue
-        color = (target_vertex_colors[target_value - 1]
-                 if target_vertex_colors is not None else 0)
-        key = (color, _extension_signature(
-            target_unary, target_binary, target_value, target_span))
+        key = _extension_signature(
+            target_unary, target_binary, target_value, target_span)
         target_histogram[key].append(target_value)
 
     best = None
     for source_value in range(1, len(source_unary)):
         if source_value in source_span_set:
             continue
-        color = (source_vertex_colors[source_value - 1]
-                 if source_vertex_colors is not None else 0)
-        source_signature = (color, _extension_signature(
-            source_unary, source_binary, source_value, source_span))
+        source_signature = _extension_signature(
+            source_unary, source_binary, source_value, source_span)
         key = (len(target_histogram.get(source_signature, ())), source_value)
         if best is None or key < best[0]:
             best = (key, source_value, source_signature)
     if best is None:
         return None, None, (), target_scans
     _, source_value, source_signature = best
+    candidates = target_histogram.get(source_signature, ())
+    if source_vertex_colors is not None and target_vertex_colors is not None:
+        source_color = source_vertex_colors[source_value - 1]
+        candidates = tuple(
+            value for value in candidates
+            if target_vertex_colors[value - 1] == source_color)
     return (source_value, source_signature,
-            tuple(target_histogram.get(source_signature, ())), target_scans)
+            tuple(candidates), target_scans)
 
 
 def adaptive_exact_pointline_transport(
@@ -322,23 +324,22 @@ def adaptive_exact_pointline_transport(
         source_new_span = _span_table(source_new_columns)
 
         if fixed_source_basis:
-            selected_signature = (
-                (source_vertex_colors[next_source - 1]
-                 if source_vertex_colors is not None else 0),
-                _extension_signature(
-                    source_unary, source_binary, next_source, source_span))
+            selected_signature = _extension_signature(
+                source_unary, source_binary, next_source, source_span)
             target_candidates = []
             for target_value in range(1, size):
                 target_scans += 1
                 if target_value in target_span_set:
                     continue
-                target_signature = (
-                    (target_vertex_colors[target_value - 1]
-                     if target_vertex_colors is not None else 0),
-                    _extension_signature(
-                        target_unary, target_binary,
-                        target_value, target_span))
-                if target_signature == selected_signature:
+                target_signature = _extension_signature(
+                    target_unary, target_binary,
+                    target_value, target_span)
+                colors_match = (
+                    source_vertex_colors is None or
+                    target_vertex_colors is None or
+                    source_vertex_colors[next_source - 1] ==
+                    target_vertex_colors[target_value - 1])
+                if target_signature == selected_signature and colors_match:
                     target_candidates.append(target_value)
         # In adaptive mode target_candidates was returned directly by the
         # signature-histogram selector above.
