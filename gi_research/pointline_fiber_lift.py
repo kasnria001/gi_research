@@ -413,9 +413,32 @@ def gold_cube_source_automorphism_generators(
             field_modulus.bit_length() != t + 1):
         return decline('field/address size precondition')
 
-    standard = tuple(_gf_pow(x, 3, t, field_modulus) for x in range(q))
+    def field_trace(value):
+        total = 0
+        current = value
+        for _ in range(t):
+            total ^= current
+            current = _gf_mul(current, current, t, field_modulus)
+        if total not in (0, 1):
+            return None
+        return total
+
+    trace_rows = [
+        sum(field_trace(_gf_mul(1 << i, 1 << j, t, field_modulus)) << j
+            for j in range(t))
+        for i in range(t)
+    ]
+    trace_columns = tuple(
+        sum(((trace_rows[i] >> j) & 1) << i for i in range(t))
+        for j in range(t)
+    )
+    standard = tuple(
+        _apply_columns(
+            trace_columns, _gf_pow(x, 3, t, field_modulus))
+        for x in range(q)
+    )
     if len(set(standard)) != q:
-        return decline('cube is not a permutation in supplied field')
+        return decline('trace-coordinate Gold cube is not a permutation')
     canonical = recover_quadratic_linear_equivalence(
         quotient["quotient_table"], standard, t)
     if canonical is None:
