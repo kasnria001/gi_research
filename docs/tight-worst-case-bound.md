@@ -1,8 +1,10 @@
-# Tight worst-case bound for the deterministic PointLine-GL algorithm
+# Tight worst-case bound for the legacy deterministic PointLine-GL algorithm
 
 ## Main theorem
 
-This branch removes the unbudgeted Bliss call from the active PointLine control flow and uses exhaustive linear-map transport as the exact fallback. For this precisely specified deterministic algorithm, in the standard bit-operation model,
+**Scope warning.** This theorem applies only to the legacy control flow that omits the Gold-cube / quadratic Lagrangian fiber terminal. It is not a matching lower bound for the newer Gold-cube-augmented control flow documented in `docs/point-line.md`; see `docs/instancewise-optimization.md` for the audit and hybrid bound.
+
+The legacy algorithm removes the unbudgeted Bliss call from the active PointLine control flow and uses exhaustive linear-map transport as the exact fallback. For this precisely specified deterministic algorithm, in the standard bit-operation model,
 \[
 \boxed{W(n)=2^{\Theta((\log n)^2)}=n^{\Theta(\log n)}.}
 \]
