@@ -12,7 +12,8 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [Research paper](paper/gi-research.pdf) | The uniform algorithm and the parameters it retains |
 | [Sources and license](docs/NOTICE.md) | Provenance of the pseudocode and third-party notices |
 | [Bliss backend](docs/bliss-backend.md) | Executable exact colored-graph transporter and automorphism generators |
-| [Tight worst-case bound](docs/tight-worst-case-bound.md) | Matching upper and lower bounds for the legacy deterministic PointLine-GL branch |\n| [Instance-wise optimization audit](docs/instancewise-optimization.md) | Gold-cube fast-path complexity, legacy lower-bound scope, hybrid bound, and next certified optimization target |
+| [Tight worst-case bound](docs/tight-worst-case-bound.md) | Matching upper and lower bounds for the legacy deterministic PointLine-GL branch |
+| [Instance-wise optimization audit](docs/instancewise-optimization.md) | Gold-cube fast-path complexity, legacy lower-bound scope, hybrid bound, and next certified optimization target |
 
 For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
