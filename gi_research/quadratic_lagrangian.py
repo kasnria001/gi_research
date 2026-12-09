@@ -492,11 +492,12 @@ def lift_quadratic_lagrangian_pointline_transport(
     source_q["fiber_offset"] = source_fiber
     target_q["fiber_offset"] = target_fiber
 
-    canonical_transport = _find_canonical_cross_pair(
-        source_normal, target_normal)
-    if canonical_transport is None:
-        return decline('canonical normal-form transporter')
-    output_map, input_map, pair = canonical_transport
+    from .quadratic_jacobian import recover_quadratic_linear_equivalence
+    quotient_transport = recover_quadratic_linear_equivalence(
+        source_q["quotient_table"], target_q["quotient_table"], t)
+    if quotient_transport is None:
+        return decline('rigid-probe quotient linear equivalence')
+    output_map, input_map, _, _ = quotient_transport
     mapping = _map_physical_coordinates(
         source_q, target_q, source_normal, target_normal,
         output_map, input_map)
