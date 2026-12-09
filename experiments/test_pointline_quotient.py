@@ -90,7 +90,7 @@ def test_dimension(t):
 
     radical = _quadratic_polar_radical(composed, dimension)
     brute_roots = tuple(
-        h for h in range(1, size)
+        h for h in range(size)
         if all(composed[x ^ h] == (composed[x] ^ composed[h])
                for x in range(size))
     )
