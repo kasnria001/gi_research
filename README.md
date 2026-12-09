@@ -14,7 +14,7 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [Bliss backend](docs/bliss-backend.md) | Executable exact colored-graph transporter and automorphism generators |
 | [Tight worst-case bound](docs/tight-worst-case-bound.md) | Matching upper and lower bounds for the legacy deterministic PointLine-GL branch |
 | [Instance-wise optimization audit](docs/instancewise-optimization.md) | Gold-cube fast-path complexity, legacy lower-bound scope, hybrid bound, and next certified optimization target |
-| [Quadratic Jacobian implementation](docs/quadratic-jacobian-implementation.md) | Executable truth-table recovery API, completeness theorem, complexity, and integration boundary |
+| [Quadratic Jacobian implementation](docs/quadratic-jacobian-implementation.md) | Executable truth-table recovery API and optimized exact verifier |\n| [Quadratic Jacobian tight probe bound](docs/quadratic-jacobian-tight-probe-bound.md) | (O(2^{3t}\operatorname{poly}(t))) upper bound and matching Ω(2^{3t}) Gold probe-count lower bound |
 | [Quadratic Lagrangian-fiber terminal](docs/lagrangian-stabilizer-chain.md) | Exact rank-one-hyperplane normal form, quotient transporter classification, fiber lift, and compact source generators |
 | [PointLine quotient extraction](docs/pointline-quotient-extraction.md) | Additive-root recovery, Lagrangian verification, quotient truth-table construction, and tests |
 | [PointLine quotient transport](docs/pointline-quotient-transport.md) | Paired source/target quotient extraction and exact Jacobian equivalence recovery |
