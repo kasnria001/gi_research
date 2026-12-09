@@ -53,6 +53,44 @@ def _tables_agree(source_unary, target_unary,
     return True
 
 
+def _extension_signature(unary, binary, vector, span):
+    return (unary[vector],) + tuple(
+        binary[vector][span[mask]] for mask in range(1, len(span)))
+
+
+def _select_rarest_signature_pivot(
+        source_unary, target_unary,
+        source_binary, target_binary,
+        source_span, source_span_set,
+        target_span, target_span_set):
+    """Select an exact minimum-branching source pivot and its target bucket."""
+    target_histogram = defaultdict(list)
+    target_scans = 0
+    for target_value in range(1, len(target_unary)):
+        target_scans += 1
+        if target_value in target_span_set:
+            continue
+        target_histogram[_extension_signature(
+            target_unary, target_binary,
+            target_value, target_span)].append(target_value)
+
+    best = None
+    for source_value in range(1, len(source_unary)):
+        if source_value in source_span_set:
+            continue
+        source_signature = _extension_signature(
+            source_unary, source_binary,
+            source_value, source_span)
+        key = (len(target_histogram.get(source_signature, ())), source_value)
+        if best is None or key < best[0]:
+            best = (key, source_value, source_signature)
+    if best is None:
+        return None, (), target_scans
+    _, source_value, source_signature = best
+    return (source_value, source_signature,
+            tuple(target_histogram.get(source_signature, ())), target_scans)
+
+
 def adaptive_exact_pointline_transport(
         source_unary, target_unary,
         source_binary, target_binary,
@@ -115,8 +153,6 @@ def adaptive_exact_pointline_transport(
     pivot_choices_by_depth = [None] * dimension
 
     def signature(unary, binary, vector, span):
-        return (unary[vector],) + tuple(
-            binary[vector][span[mask]] for mask in range(1, len(span)))
 
     def visit(depth, source_columns, source_span, source_span_set,
               target_columns, target_span, target_span_set):
@@ -161,48 +197,30 @@ def adaptive_exact_pointline_transport(
         else:
             # Build a histogram of target signatures once. The signature
             # records unary data and all pair values against the current span.
-            target_histogram = defaultdict(list)
-            for target_value in range(1, size):
-                target_scans += 1
-                if target_value in target_span_set:
-                    continue
-                target_histogram[signature(
-                    target_unary, target_binary,
-                    target_value, target_span)].append(target_value)
-
-            # Select the source vector with the rarest compatible target
-            # signature. This is an exact ordering heuristic: no candidate
-            # that could extend a transporter is discarded.
-            best = None
-            for source_value in range(1, size):
-                if source_value in source_span_set:
-                    continue
-                source_signature = signature(
-                    source_unary, source_binary,
-                    source_value, source_span)
-                count = len(target_histogram.get(source_signature, ()))
-                key = (count, source_value)
-                if best is None or key < best[0]:
-                    best = (key, source_value, source_signature)
-            if best is None:
+            selected = _select_rarest_signature_pivot(
+                source_unary, target_unary,
+                source_binary, target_binary,
+                source_span, source_span_set,
+                target_span, target_span_set)
+            if selected[0] is None:
                 return
-            _, next_source, selected_signature = best
-            pivot_choices_by_depth[depth] = (
-                next_source if pivot_choices_by_depth[depth] is None
-                else pivot_choices_by_depth[depth])
+            next_source, selected_signature, target_candidates, scans = selected
+            target_scans += scans
+            if pivot_choices_by_depth[depth] is None:
+                pivot_choices_by_depth[depth] = next_source
 
         source_new_columns = source_columns + (next_source,)
         source_new_span = _span_table(source_new_columns)
 
         if fixed_source_basis:
-            selected_signature = signature(
+            selected_signature = _extension_signature(
                 source_unary, source_binary, next_source, source_span)
             target_candidates = []
             for target_value in range(1, size):
                 target_scans += 1
                 if target_value in target_span_set:
                     continue
-                if signature(
+                if _extension_signature(
                         target_unary, target_binary,
                         target_value, target_span) == selected_signature:
                     target_candidates.append(target_value)
