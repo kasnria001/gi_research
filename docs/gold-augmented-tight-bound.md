@@ -153,82 +153,101 @@ conjugacy. Every transvection direction passing the PointLine additivity
 test lies in \(U\), and \(U\) is totally isotropic. Consequently the partial
 nondegenerate-component and full true-transvection terminals both decline.
 
-## 5. The signature search still exceeds its budget
+## 5. Adaptive exact fallback and the per-input bound
 
-The private graph is a relabeling of the standard symplectic graph on
-\(V\setminus\{0\}\), because \(\pi_5\) is a permutation. Therefore it has
-the same strongly regular parameters
-\[
-N=2^k-1,\qquad d=2^{k-1},\qquad
-\lambda=\mu=2^{k-2}.
-\]
-Joint 2-WL retains only diagonal, edge, and nonedge pair colors. All unary
-values and line colors are constant.
+The dispatcher fallback is implemented in
+\`gi_research/adaptive_pointline_search.py\`. It does not blindly enumerate
+all of \(GL(k,2)\). It extends a fixed source basis one vector at a time.
+At depth \(j\), let \(W\) and \(W'\) be the current source and target spans,
+and let \(d\) be the next source basis vector. A target vector \(y\notin W'\)
+is retained only if:
 
-For every \(A\in GL(U)\), the hidden symplectic map
-\(g_A(u,\xi)=(Au,A^{-\mathsf T}\xi)\) preserves the private graph after
-conjugation by \(\pi_5\). Composing with the cross shear \(\rho\) gives a
-bijection that maps each affine block \(d+W\), for \(W\le U\), onto another
-affine block and restricts on that block to an affine map with linear part
-\(A|_W\):
+1. its unary value agrees with that of \(d\);
+2. its binary values against every vector in \(W\) agree with those of \(d\);
+3. the complete unary and binary tables on \(W+\langle d\rangle\) and
+   \(W'+\langle y\rangle\) agree under the induced linear map.
+
+The full subspace check is important: the algorithm does not assume that
+matching basis-vector pairs is sufficient for an arbitrary binary relation.
+Every true linear transporter survives each extension, and every leaf has
+passed a final complete-table verification. The set of accepted cross maps
+is therefore exactly the transporter coset. Fixing one representative and
+composing its inverse with all remaining maps yields the complete source
+automorphism group.
+
+For a particular input pair, define \(\rho_j(P,Q)\) to be the maximum number
+of target extensions surviving the exact checks at depth \(j\), over all
+reached search nodes at that depth. Then the number of search nodes is at
+most
 \[
-\psi_A(d+q)=\psi_A(d)+Aq,\qquad q\in W.
+1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q).
 \]
-It therefore preserves every complete block signature used by the
-signature recursion. Every extension of a partial basis map inside \(U\)
-is realized by some \(A\in GL(U)\), so the search tree contains at least
+Since \(\rho_j(P,Q)\le 2^k-2^j\), the number of nodes is at most
 \[
-|GL(t,2)|=\prod_{j=0}^{t-1}(2^t-2^j)
+\prod_{j=0}^{k-1}(2^k-2^j)=|GL(k,2)|=2^{k^2+O(1)}.
+\]
+A node scans at most \(2^k-1\) target vectors. Cheap unary/pair filters cost
+\(O(N^2\operatorname{poly}(k))\) per node, and each surviving candidate is
+checked on a subspace of at most \(2^k\) vectors, costing
+\(O(N^2\operatorname{poly}(k))\). A conservative total bound is therefore
+\[
+T_{\rm adapt}(P,Q)
+=O\!\left(
+N^3\operatorname{poly}(k)
+\left[1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q)\right]
+\right).
+\]
+This is a genuine per-input bound. For example, if unique unary colors force
+one extension at each level, then every \(\rho_j=1\), the search has only
+\(O(k)\) nodes, and the running time is polynomial. The regression
+\`experiments/test_adaptive_pointline_search.py\` checks this case and
+compares the complete \(GL(3,2)\) group on a fully symmetric table.
+
+## 6. The x^5 family forces the adaptive fallback to be quasi-polynomial
+
+Use the physical point ordering from
+\`docs/tight-worst-case-bound.md\), so the deterministic PointLine coordinate
+recovery chooses the basis \(e_1,\ldots,e_k\) with
+\[
+U=\langle e_1,\ldots,e_t\rangle
+\]
+spanned by the first \(t\) basis vectors. Consider any search node at depth
+\(j<t\) whose target basis images lie in \(U\). Its source and target spans
+\(W,W'\) are both subspaces of \(U\), with dimension \(j\).
+
+On \(U\), the map \(\pi_5(u,0)=(u,0)\), and \(U\) is totally isotropic.
+Consequently every unary value is the same and every binary private
+relation between distinct vectors in \(U\) is the same nonedge value; the
+line colors are also constant. For every \(y\in U\setminus W'\), the
+extended spans \(W+\langle e_{j+1}\rangle\) and
+\(W'+\langle y\rangle\) therefore have identical complete unary and binary
+tables. The adaptive search retains every such \(y\).
+
+There are exactly \(2^t-2^j\) choices of \(y\) at depth \(j\). Recursing
+only through these \(U\)-valued branches gives a subtree with
+\[
+\prod_{j=0}^{t-1}(2^t-2^j)
+=|GL(t,2)|
 =2^{t^2+O(1)}
 \]
-nodes.
-
-The explicit signature budget from the legacy algorithm is
-\(B_k=N^{a_0+2}\), with
-\(a_0=\lceil\log_2(4k+1)\rceil\). Its logarithm is \(O(k\log k)\),
-whereas \(\log_2|GL(t,2)|=t^2+O(1)\). Thus the budget is exceeded for all
-sufficiently large odd \(t\), and the signature terminal declines.
-
-The sparse-constraint and small-index arguments are also unchanged: the
-private graph remains strongly regular with degree \(2^{k-1}>5\), and the
-same uniform pair-bucket counts prevent a small constraint from being
-selected. The exact fallback is reached.
-
-## 6. Matching lower bound for the augmented hybrid
-
-The exact fallback visits every ordered basis of \(\mathbb F_2^k\), because
-all unary colors are constant and no earlier terminal returns. It therefore
-performs at least
+nodes. Thus the adaptive fallback itself has a worst-case lower bound
+\(2^{\Omega(t^2)}\) on this family. Since
 \[
-|GL(k,2)|=2^{k^2+O(1)}
-=2^{\Omega((\log n_t)^2)}
+\log_2 n_t=4t+O(1),
 \]
-candidate work on this family.
+this is \(2^{\Omega((\log n_t)^2)}\).
 
-The fallback upper bound remains
-\[
-T(n)\le 2^{O((\log n)^2)}.
-\]
-Combining the bounds gives, for the frozen Gold-augmented PointLine hybrid,
+Combining this lower bound with the adaptive fallback upper bound gives,
+for the frozen hybrid,
 \[
 \boxed{W_{\rm hybrid}(n)=2^{\Theta((\log n)^2)}
 =n^{\Theta(\log n)}.}
 \]
-The Gold terminal also gives an instance-sensitive bound:
-\[
-T(P,Q)\le
-\begin{cases}
-O(n\operatorname{polylog}n),&
-\text{if the Gold-cube certificate succeeds},\\[2mm]
-O(n\operatorname{polylog}n)+T_{\rm legacy}(P,Q),&
-\text{otherwise}.
-\end{cases}
-\]
-The \(x^5\) family shows that this hybrid's worst-case bound is still
-quasi-polynomial, even though its Gold-cube instances are polynomial-time.
-
-The lower bound is for this specified algorithm, not for the GI problem.
-The end-to-end Gold-cube raw-graph terminal is executable. The full outer
-\`Graph/Compare\` driver and the legacy exact fallback remain specified by
-the repository pseudocode; this note does not claim that the whole repository
-has become a general-purpose GI executable.
+The lower bound is for this specified PointLine algorithm, not for GI itself.
+The Gold terminal still gives \(O(n\operatorname{polylog}n)\) on certified
+Gold-cube inputs, while the adaptive fallback gives a much smaller
+input-dependent bound whenever the \(\rho_j\) profile is small.
+The raw-graph Gold terminal and adaptive PointLine fallback are executable;
+the optional partial-symplectic/quadratic-fiber callbacks and the outer
+\`Graph/Compare\` driver remain integration hooks rather than one packaged
+general-purpose GI executable.
