@@ -8,8 +8,8 @@ as a negative isomorphism answer.
 
 
 def solve_pointline_hybrid(
-        source_graph, target_graph, field_modulus,
-        exact_fallback, quadratic_fiber_terminal=None,
+        source_graph, target_graph, exact_fallback, field_modulus=None,
+        quadratic_fiber_terminal=None,
         source_colors=None, target_colors=None, primitive_element=None):
     """Run Gold, optional quadratic-fiber, then exact general fallback.
 
