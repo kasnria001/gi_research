@@ -17,6 +17,7 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [Quadratic Jacobian implementation](docs/quadratic-jacobian-implementation.md) | Executable truth-table recovery API, completeness theorem, complexity, and integration boundary |
 | [PointLine quotient extraction](docs/pointline-quotient-extraction.md) | Additive-root recovery, Lagrangian verification, quotient truth-table construction, and tests |
 | [PointLine quotient transport](docs/pointline-quotient-transport.md) | Paired source/target quotient extraction and exact Jacobian equivalence recovery |
+| [PointLine fiber lift](docs/pointline-fiber-lift.md) | Linear fiber-offset equations and fully verified vector-level transporter |
 
 For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
