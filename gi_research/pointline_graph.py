@@ -320,7 +320,7 @@ def gold_cube_graph_transport(
     general fallback.
     """
     def decline(reason):
-        return {\"error\": reason} if diagnostics else None
+        return {"error": reason} if diagnostics else None
 
     source = recover_pointline_coordinates(source_graph, source_colors)
     target = recover_pointline_coordinates(target_graph, target_colors)
