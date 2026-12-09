@@ -85,14 +85,17 @@ The family used in the legacy lower-bound proof is a Gold-cube family. It
 therefore cannot establish a lower bound for a hybrid that correctly
 recognizes and solves that family before exhaustive GL enumeration.
 
-At this commit, the repository contains detailed algorithm pseudocode and
-finite verification scripts, but not a production implementation of the
-complete \`Graph/Compare/SolvePointLine\` driver. In particular, the existence
-of the pseudocode call is not evidence that an executable end-to-end solver
-already invokes it. The finite script
-\`experiments/gold_cube_group_intersection.py\` verifies the group
-classification and Jacobian identities on finite fields; it is not an
-end-to-end test of the physical graph recognizer and lift.
+The branch now includes an executable quotient-level recovery module,
+\`gi_research/quadratic_jacobian.py\`, with exact quadraticity validation,
+deterministic rigid-probe search, GF(2) elimination, and full truth-table
+verification. Its regression is \`experiments/test_quadratic_jacobian.py\`.
+This is not yet a production implementation of the complete
+\`Graph/Compare/SolvePointLine\` driver: physical address recovery, additive-root
+extraction, quotient construction, fiber-offset solving, and the PointLine
+lift are not yet connected to this module. The finite script
+\`experiments/gold_cube_group_intersection.py\` continues to verify the Gold
+linear-equivalence group and algebraic lift identities; neither test is an
+end-to-end test of a physical graph input.
 
 Accordingly, the following claims are justified:
 
