@@ -533,7 +533,7 @@ def lift_quadratic_lagrangian_pointline_transport(
     generator_specs.append((0, 2, 0))
     generator_specs.append((0, 1, 1))
     source_generators = []
-    for w, d_poly, epsilon in generator_specs:
+    for generator_index, (w, d_poly, epsilon) in enumerate(generator_specs):
         canonical_pair = _quotient_pair(w, d_poly, primitive_poly, s)
         if canonical_pair is None:
             return decline('source generator quotient pair')
@@ -564,7 +564,7 @@ def lift_quadratic_lagrangian_pointline_transport(
         for x in range(size):
             for y in range(x + 1, size):
                 if source_binary[x][y] != source_binary[gen_map[x]][gen_map[y]]:
-                    return decline('source generator binary table')
+                    return decline(f'source generator binary table at generator {generator_index}')
         source_generators.append(gen_map)
 
     return {
