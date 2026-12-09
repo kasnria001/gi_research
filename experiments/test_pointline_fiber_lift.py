@@ -176,7 +176,7 @@ def test_dimension(t):
         source_addresses, rows, quotient, modulus,
         unary_values=[0] * size, binary_values=source_binary,
         diagnostics=True)
-    assert group is not None
+    assert group is not None and "error" not in group, group
     generators = group["generators"]
     identity_map = tuple(range(size))
     seen = {identity_map}
