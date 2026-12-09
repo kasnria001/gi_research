@@ -25,7 +25,7 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [Raw-graph Gold-cube terminal](docs/pointline-raw-graph-terminal.md) | End-to-end PointLine recognition, quotient recovery, transporter, and source group verification |
 | [Gold-augmented tight bound](docs/gold-augmented-tight-bound.md) | Replacement x^5 hard family and matching worst-case bound for the Gold-augmented hybrid |
 | [PointLine hybrid dispatcher](docs/pointline-hybrid-dispatcher.md) | Per-input running-time decomposition and exact fallback contract |
-| [Adaptive exact PointLine search](docs/pointline-adaptive-search.md) | Joint 1-WL target filtering, rarest-signature pivoting, complete partial-basis pruning, and measured per-input bound |
+| [Adaptive exact PointLine search](docs/pointline-adaptive-search.md) | Joint 1-WL, rarest-signature pivots, certified stabilizer-orbit pruning, compact generators, and measured per-input bound |
 
 For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
