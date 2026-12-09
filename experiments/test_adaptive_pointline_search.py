@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Exactness and per-input pruning tests for adaptive PointLine search."""
+
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from gi_research.adaptive_pointline_search import adaptive_exact_pointline_transport
+
+
+def apply(columns, value):
+    result = 0
+    bit = 0
+    while value:
+        if value & 1:
+            result ^= columns[bit]
+        value >>= 1
+        bit += 1
+    return result
+
+
+def inverse_permutation(mapping):
+    inverse = [0] * len(mapping)
+    for x, y in enumerate(mapping):
+        inverse[y] = x
+    return inverse
+
+
+def transform_tables(unary, binary, mapping):
+    size = len(unary)
+    target_unary = [None] * size
+    target_binary = [[None] * size for _ in range(size)]
+    for x in range(size):
+        target_unary[mapping[x]] = unary[x]
+        for y in range(size):
+            target_binary[mapping[x]][mapping[y]] = binary[x][y]
+    return target_unary, target_binary
+
+
+def test_unique_unary_prunes():
+    dimension = 5
+    size = 1 << dimension
+    columns = (0b00011, 0b00100, 0b01000, 0b10000, 0b10110)
+    mapping = tuple(apply(columns, x) for x in range(size))
+    assert sorted(mapping) == list(range(size))
+
+    unary = [None] + [("unique", x) for x in range(1, size)]
+    binary = [[("zero",) for _ in range(size)] for _ in range(size)]
+    target_unary, target_binary = transform_tables(unary, binary, mapping)
+
+    result = adaptive_exact_pointline_transport(
+        unary, target_unary, binary, target_binary, dimension)
+    assert result is not None and result["isomorphic"]
+    assert result["vector_map"] == mapping
+    assert result["automorphism_order"] == 1
+    assert result["automorphism_generators"] == ()
+    assert result["stats"]["max_branching_by_depth"] == (1,) * dimension
+    assert result["stats"]["nodes_by_depth"] == (
+        0, 1, 1, 1, 1, 1)
+    print(f"unique unary: {result['stats']['candidate_tests']} candidate tests; "
+          f"branching profile={result['stats']['max_branching_by_depth']}")
+
+
+def test_complete_group_small_dimension():
+    dimension = 3
+    size = 1 << dimension
+    unary = [None] + [("constant",)] * (size - 1)
+    binary = [[("sentinel",) for _ in range(size)] for _ in range(size)]
+    for x in range(1, size):
+        for y in range(x + 1, size):
+            binary[x][y] = binary[y][x] = ("edge", (x * y) & 1)
+
+    result = adaptive_exact_pointline_transport(
+        unary, unary, binary, binary, dimension)
+    assert result is not None and result["isomorphic"]
+    assert result["automorphism_order"] == 168
+    assert len(result["automorphism_generators"]) == 167
+    print("constant unary: all GL(3,2)=168 maps recovered exactly")
+
+
+def test_nonisomorphic_tables():
+    dimension = 3
+    size = 1 << dimension
+    unary = [None] + [("a",)] * (size - 1)
+    target_unary = list(unary)
+    target_unary[1] = ("different",)
+    binary = [[("sentinel",) for _ in range(size)] for _ in range(size)]
+    result = adaptive_exact_pointline_transport(
+        unary, target_unary, binary, binary, dimension)
+    assert result is not None and not result["isomorphic"]
+    assert result["vector_map"] is None
+    print("non-isomorphic unary tables: exact rejection PASS")
+
+
+if __name__ == "__main__":
+    test_unique_unary_prunes()
+    test_complete_group_small_dimension()
+    test_nonisomorphic_tables()
