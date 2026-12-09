@@ -42,6 +42,69 @@ def _span_table(columns):
     return table
 
 
+def _nullspace_basis(equations, dimension):
+    """Return a basis for the homogeneous GF(2) nullspace."""
+    rows = list(equations)
+    pivots = []
+    pivot_row = 0
+    for col in range(dimension):
+        pivot = next((r for r in range(pivot_row, len(rows))
+                      if (rows[r] >> col) & 1), None)
+        if pivot is None:
+            continue
+        rows[pivot_row], rows[pivot] = rows[pivot], rows[pivot_row]
+        for r in range(len(rows)):
+            if r != pivot_row and ((rows[r] >> col) & 1):
+                rows[r] ^= rows[pivot_row]
+        pivots.append(col)
+        pivot_row += 1
+        if pivot_row == len(rows):
+            break
+    if any(row == 0 for row in rows):
+        pass
+    free = [col for col in range(dimension) if col not in pivots]
+    basis = []
+    for free_col in free:
+        vector = 1 << free_col
+        for row_index, pivot_col in enumerate(pivots):
+            if (rows[row_index] >> free_col) & 1:
+                vector |= 1 << pivot_col
+        basis.append(vector)
+    return tuple(basis)
+
+
+def _quadratic_polar_radical(table, dimension):
+    """Find all h with D_h table constant, using the polar bilinear form."""
+    if not _is_quadratic_table(table, dimension) or table[0] != 0:
+        return None
+    basis = [1 << i for i in range(dimension)]
+    polar_columns = []
+    for h in basis:
+        row_values = []
+        for x in basis:
+            row_values.append(
+                table[h ^ x] ^ table[h] ^ table[x] ^ table[0])
+        polar_columns.append(tuple(row_values))
+
+    equations = []
+    for input_basis_index in range(dimension):
+        for output_bit in range(dimension):
+            row = 0
+            for h_index in range(dimension):
+                if (polar_columns[h_index][input_basis_index] >> output_bit) & 1:
+                    row |= 1 << h_index
+            equations.append(row)
+    radical_basis = _nullspace_basis(equations, dimension)
+
+    # Independently check the radical property on every input point.
+    size = 1 << dimension
+    for h in radical_basis:
+        ah = table[h]
+        if any(table[x ^ h] != (table[x] ^ ah) for x in range(size)):
+            return None
+    return radical_basis
+
+
 def _symplectic_pair(form_rows, left, right):
     value = 0
     for i, row in enumerate(form_rows):
@@ -87,25 +150,19 @@ def recover_additive_root_quotient(addresses, form_rows, dimension):
     if _rank(tuple(form_rows), dimension) != dimension:
         return None
 
-    roots = []
-    for h in range(1, size):
-        ah = addresses[h]
-        if all(addresses[x ^ h] == (addresses[x] ^ ah)
-               for x in range(size)):
-            roots.append(h)
-
-    root_basis = []
-    for h in roots:
-        if _rank(root_basis + [h], dimension) > len(root_basis):
-            root_basis.append(h)
+    # Since the observed address map is quadratic on the certified
+    # Gold-cube family, its additive roots are exactly the radical of its
+    # bilinear polar map. Recover that radical by one O(k^3) linear system
+    # instead of testing all 2^k shifts against all 2^k inputs.
+    root_basis = list(_quadratic_polar_radical(addresses, dimension) or ())
     root_dimension = len(root_basis)
     if root_dimension * 2 != dimension:
         return None
 
-    # The complete root set must be exactly the span of its basis.
+    # The polar radical is a subspace by bilinearity. The independent
+    # pointwise checks in _quadratic_polar_radical certify each basis vector;
+    # bilinearity then certifies every vector in its span.
     root_span = _span_table(root_basis)
-    if set(roots) != set(root_span[1:]):
-        return None
 
     root_address_basis = tuple(addresses[h] for h in root_basis)
     if _rank(root_address_basis, dimension) != root_dimension:
@@ -138,20 +195,13 @@ def recover_additive_root_quotient(addresses, form_rows, dimension):
     if quotient_table[0] != 0:
         return None
 
-    # The pairing must be constant on every physical coset of R.
-    for qmask, representative in enumerate(quotient_representatives):
-        base_value = quotient_table[qmask]
-        for rmask, root_vector in enumerate(root_span):
-            if addresses[representative ^ root_vector] == (
-                    addresses[representative] ^ addresses[root_vector]):
-                candidate = 0
-                address = addresses[representative ^ root_vector]
-                for i, root_address in enumerate(root_address_basis):
-                    candidate |= (_symplectic_pair(
-                        form_rows, address, root_address) << i)
-                if candidate != base_value:
-                    return None
-            else:
+    # Verify the affine-root identity on every coset. There are exactly
+    # 2^k physical vectors in total, so this is linear in the table size.
+    for representative in quotient_representatives:
+        base_address = addresses[representative]
+        for root_vector in root_span:
+            if addresses[representative ^ root_vector] != (
+                    base_address ^ addresses[root_vector]):
                 return None
 
     if not _is_quadratic_table(quotient_table, root_dimension):
