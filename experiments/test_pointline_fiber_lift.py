@@ -174,7 +174,8 @@ def test_dimension(t):
     quotient = result["quotient_equivalence"]["source_quotient"]
     group = gold_cube_source_automorphism_generators(
         source_addresses, rows, quotient, modulus,
-        unary_values=[0] * size, binary_values=source_binary)
+        unary_values=[0] * size, binary_values=source_binary,
+        diagnostics=True)
     assert group is not None
     generators = group["generators"]
     identity_map = tuple(range(size))
