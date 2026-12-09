@@ -63,9 +63,12 @@ def adaptive_exact_pointline_transport(
     Binary tables are square and symmetric. Only nonzero unary entries and
     unordered distinct nonzero binary entries constrain the map.
 
-    The deterministic source basis defaults to the standard bit basis.
-    At depth j, every target basis extension is tested against the complete
-    unary/binary tables on the new 2^(j+1)-vector subspace.
+    If source_basis is supplied, its order is respected. Otherwise the next
+    source vector is selected adaptively: among all vectors outside the
+    current source span, choose one with the fewest target vectors matching
+    its unary and complete pair signature against the current span (ties are
+    broken by vector value). The exact extension check then certifies each
+    surviving candidate on the full new subspace.
 
     Returns:
       {
@@ -91,14 +94,15 @@ def adaptive_exact_pointline_transport(
     if any(len(row) != size for row in target_binary):
         return None
 
-    if source_basis is None:
-        source_basis = tuple(1 << i for i in range(dimension))
-    else:
+    fixed_source_basis = source_basis is not None
+    if fixed_source_basis:
         source_basis = tuple(source_basis)
-    if (len(source_basis) != dimension or
-            _rank(source_basis, dimension) != dimension or
-            any(value <= 0 or value >= size for value in source_basis)):
-        return None
+        if (len(source_basis) != dimension or
+                _rank(source_basis, dimension) != dimension or
+                any(value <= 0 or value >= size for value in source_basis)):
+            return None
+    else:
+        source_basis = ()
 
     nodes_by_depth = [0] * (dimension + 1)
     max_branching = [0] * dimension
@@ -108,16 +112,21 @@ def adaptive_exact_pointline_transport(
     representative_inverse = None
     source_generators = []
     automorphism_order = 0
+    pivot_choices_by_depth = [None] * dimension
 
-    def visit(depth, target_columns, target_span, target_span_set):
+    def signature(unary, binary, vector, span):
+        return (unary[vector],) + tuple(
+            binary[vector][span[mask]] for mask in range(1, len(span)))
+
+    def visit(depth, source_columns, source_span, source_span_set,
+              target_columns, target_span, target_span_set):
         nonlocal candidate_tests, target_scans, representative
         nonlocal representative_inverse, automorphism_order
 
         if depth == dimension:
             mapping = [0] * size
-            source_values = _span_table(source_basis)
             source_coordinates = {
-                value: mask for mask, value in enumerate(source_values)
+                value: mask for mask, value in enumerate(source_span)
             }
             if len(source_coordinates) != size:
                 return
@@ -129,7 +138,7 @@ def adaptive_exact_pointline_transport(
             if not _tables_agree(
                     source_unary, target_unary,
                     source_binary, target_binary,
-                    source_values, target_span):
+                    source_span, target_span):
                 return
 
             automorphism_order += 1
@@ -147,29 +156,62 @@ def adaptive_exact_pointline_transport(
                 ))
             return
 
-        source_new_columns = source_basis[:depth + 1]
+        if fixed_source_basis:
+            next_source = source_basis[depth]
+        else:
+            # Build a histogram of target signatures once. The signature
+            # records unary data and all pair values against the current span.
+            target_histogram = defaultdict(list)
+            for target_value in range(1, size):
+                target_scans += 1
+                if target_value in target_span_set:
+                    continue
+                target_histogram[signature(
+                    target_unary, target_binary,
+                    target_value, target_span)].append(target_value)
+
+            # Select the source vector with the rarest compatible target
+            # signature. This is an exact ordering heuristic: no candidate
+            # that could extend a transporter is discarded.
+            best = None
+            for source_value in range(1, size):
+                if source_value in source_span_set:
+                    continue
+                source_signature = signature(
+                    source_unary, source_binary,
+                    source_value, source_span)
+                count = len(target_histogram.get(source_signature, ()))
+                key = (count, source_value)
+                if best is None or key < best[0]:
+                    best = (key, source_value, source_signature)
+            if best is None:
+                return
+            _, next_source, selected_signature = best
+            pivot_choices_by_depth[depth] = (
+                next_source if pivot_choices_by_depth[depth] is None
+                else pivot_choices_by_depth[depth])
+
+        source_new_columns = source_columns + (next_source,)
         source_new_span = _span_table(source_new_columns)
-        source_old_span = _span_table(source_basis[:depth])
-        next_source = source_basis[depth]
-        # next_source is outside the current source span by the basis contract.
-        if next_source in source_new_span[:1 << depth]:
-            return
+
+        if fixed_source_basis:
+            selected_signature = signature(
+                source_unary, source_binary, next_source, source_span)
+            target_candidates = []
+            for target_value in range(1, size):
+                target_scans += 1
+                if target_value in target_span_set:
+                    continue
+                if signature(
+                        target_unary, target_binary,
+                        target_value, target_span) == selected_signature:
+                    target_candidates.append(target_value)
+        else:
+            target_candidates = target_histogram.get(
+                selected_signature, ())
 
         candidates = []
-        for target_value in range(1, size):
-            target_scans += 1
-            if target_value in target_span_set:
-                continue
-            if source_unary[next_source] != target_unary[target_value]:
-                continue
-            pair_signature_matches = True
-            for mask in range(1, len(source_old_span)):
-                if (source_binary[next_source][source_old_span[mask]] !=
-                        target_binary[target_value][target_span[mask]]):
-                    pair_signature_matches = False
-                    break
-            if not pair_signature_matches:
-                continue
+        for target_value in target_candidates:
             candidate_tests += 1
             new_columns = target_columns + (target_value,)
             new_span = _span_table(new_columns)
@@ -186,12 +228,15 @@ def adaptive_exact_pointline_transport(
         for target_value, new_span in candidates:
             visit(
                 depth + 1,
+                source_new_columns,
+                source_new_span,
+                set(source_new_span),
                 target_columns + (target_value,),
                 new_span,
                 set(new_span),
             )
 
-    visit(0, tuple(), (0,), {0})
+    visit(0, tuple(), (0,), {0}, tuple(), (0,), {0})
 
     return {
         "isomorphic": representative is not None,
@@ -204,5 +249,7 @@ def adaptive_exact_pointline_transport(
             "candidate_tests": candidate_tests,
             "target_scans": target_scans,
             "leaf_maps": automorphism_order,
+            "source_pivots_by_depth": tuple(pivot_choices_by_depth),
+            "pivot_strategy": "rarest-exact-signature" if not fixed_source_basis else "fixed",
         },
     }
