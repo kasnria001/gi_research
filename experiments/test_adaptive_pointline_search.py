@@ -57,6 +57,8 @@ def test_unique_unary_prunes():
     assert result["stats"]["max_branching_by_depth"] == (1,) * dimension
     assert result["stats"]["nodes_by_depth"] == (
         0, 1, 1, 1, 1, 1)
+    assert result["stats"]["pivot_strategy"] == "rarest-exact-signature"
+    assert result["stats"]["source_pivots_by_depth"] == (1, 2, 4, 8, 16)
     print(f"unique unary: {result['stats']['candidate_tests']} candidate tests; "
           f"branching profile={result['stats']['max_branching_by_depth']}")
 
