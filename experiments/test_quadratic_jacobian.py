@@ -70,6 +70,10 @@ def check_dimension(t):
         _apply(a_columns, source[_apply(b_columns, x)])
         for x in range(q)
     ), f"returned maps do not verify in dimension {t}"
+    nonquadratic = tuple((x & 1) * ((x >> 1) & 1) * ((x >> 2) & 1)
+                         for x in range(q))
+    assert recover_quadratic_linear_equivalence(
+        source, nonquadratic, t) is None
     print(f"dimension {t}: rigid probe {source_probe}; target probe "
           f"{target_probe}; exact truth-table verification PASS")
 
