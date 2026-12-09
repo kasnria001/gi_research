@@ -128,7 +128,19 @@ def test_complete_group_small_dimension():
         unary, unary, binary, binary, dimension)
     assert result is not None and result["isomorphic"]
     assert result["automorphism_order"] == 168
-    assert len(result["automorphism_generators"]) == 167
+    assert result["stats"]["orbit_pruned_candidates"] > 0
+    assert len(result["automorphism_generators"]) < 167
+    # The returned compact generator set must still generate all 168 maps.
+    identity = tuple(range(size))
+    generated = {identity}
+    queue = [identity]
+    for current in queue:
+        for generator in result["automorphism_generators"]:
+            candidate = tuple(generator[current[x]] for x in range(size))
+            if candidate not in generated:
+                generated.add(candidate)
+                queue.append(candidate)
+    assert len(generated) == result["automorphism_order"] == 168
     print("constant unary: all GL(3,2)=168 maps recovered exactly")
 
 
