@@ -17,7 +17,7 @@
 result = solve_pointline_hybrid(
     source_graph,
     target_graph,
-    exact_fallback=legacy_exact_solver,
+    exact_fallback=legacy_exact_solver,  # optional override; adaptive fallback is default
     field_modulus=None,
     partial_symplectic_terminal=partial_terminal,
     quadratic_fiber_terminal=quadratic_terminal,
