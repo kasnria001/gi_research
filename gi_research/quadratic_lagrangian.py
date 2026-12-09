@@ -335,8 +335,6 @@ def _map_physical_coordinates(
     size = 1 << (2 * t)
     source_m = source_quotient["fiber_offset"]["M_rows"]
     target_m = target_quotient["fiber_offset"]["M_rows"]
-    source_h = source_quotient["fiber_offset"]["H_rows"]
-    target_h = target_quotient["fiber_offset"]["H_rows"]
     inverse_output = _inverse(output_map, t)
     inverse_input = _inverse(input_map, t)
     if inverse_output is None or inverse_input is None:
@@ -386,8 +384,6 @@ def _map_physical_coordinates(
         a = coordinates & (q - 1)
         z = coordinates >> t
         a ^= _apply_matrix_rows(source_m, z)
-        source_f = source_quotient["quotient_table"][z]
-        a ^= _apply_matrix_rows(source_h, source_f)
         a_target = _apply_columns(root_map, a)
         z_target = _apply_columns(quotient_map, z)
         if epsilon:
@@ -395,8 +391,6 @@ def _map_physical_coordinates(
             if scalar:
                 a_target ^= epsilon_vector
         a_target ^= _apply_matrix_rows(target_m, z_target)
-        target_f = target_quotient["quotient_table"][z_target]
-        a_target ^= _apply_matrix_rows(target_h, target_f)
         target_coordinates = a_target | (z_target << t)
         if target_coordinates >= size:
             return None
