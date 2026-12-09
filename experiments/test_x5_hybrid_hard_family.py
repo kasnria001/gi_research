@@ -247,6 +247,13 @@ def main():
         addresses, rows, quotient, MODULUS, diagnostics=True)
     assert group is not None and "error" in group, group
 
+    # The generalized Gold-power terminal must now accept x^5 itself.
+    gold5 = gold_cube_source_automorphism_generators(
+        addresses, rows, quotient, MODULUS,
+        primitive_element=2, diagnostics=True, gold_exponent_index=2)
+    assert gold5 is not None and "error" not in gold5, gold5
+    assert gold5["group_order"] == T * (Q - 1) == 155
+
     # No nonzero translations are conjugated to translations by x -> x^5.
     ok, witness = no_translation_conjugacy(sigma5)
     assert ok, witness
