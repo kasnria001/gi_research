@@ -136,9 +136,12 @@ A decline is never treated as a non-isomorphism answer. The per-input running
 time is therefore
 \[
 T(P,Q)=T_{\rm Gold}(P,Q)
-+\mathbf1_{\{\rm Gold\ declines\}}
- \left(T_{\rm quadratic}(P,Q)
- +\mathbf1_{\{\rm quadratic\ declines\}}T_{\rm exact}(P,Q)\right).
++\mathbf1_{\{\rm Gold\ declines\}}\left(
+T_{\rm partial}(P,Q)
++\mathbf1_{\{\rm partial\ declines\}}\left(
+T_{\rm quadratic}(P,Q)
++\mathbf1_{\{\rm quadratic\ declines\}}T_{\rm exact}(P,Q)
+\right)\right).
 \]
 On certified Gold-cube instances, the executable raw-graph terminal costs
 \(O(n\operatorname{polylog}n)\) and returns a complete transporter and source
