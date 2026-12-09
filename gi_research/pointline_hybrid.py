@@ -55,14 +55,14 @@ def solve_pointline_hybrid(
         quadratic_fiber_terminal = quadratic_lagrangian_graph_transport
     if not callable(quadratic_fiber_terminal):
         raise TypeError("quadratic_fiber_terminal must be callable or None")
-        quadratic = quadratic_fiber_terminal(
-            source_graph, target_graph,
-            source_colors=source_colors,
-            target_colors=target_colors,
-        )
-        if quadratic is not None:
-            return {"method": "quadratic-lagrangian-fiber",
-                    "result": quadratic}
+    quadratic = quadratic_fiber_terminal(
+        source_graph, target_graph,
+        source_colors=source_colors,
+        target_colors=target_colors,
+    )
+    if quadratic is not None:
+        return {"method": "quadratic-lagrangian-fiber",
+                "result": quadratic}
 
     exact = exact_fallback(
         source_graph, target_graph,
