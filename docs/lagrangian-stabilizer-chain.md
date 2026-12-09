@@ -2,14 +2,24 @@
 
 ## Scope and status
 
-This is an optimization prototype for a structured PointLine family. It does **not** establish a better worst-case bound for the complete GI algorithm. The previous Gold-cube lower-bound family is deliberately not accepted by this new recognizer, so the \(2^{\Theta((\log n)^2)}\) worst-case result for the exhaustive-GL branch remains a valid global bound.
+The algebraic recognizer, exact quotient-pair classification, PointLine fiber
+lift, compact source generators, and raw-graph terminal are now executable in:
 
-The contribution has two parts:
+- \`gi_research/quadratic_lagrangian.py\`;
+- \`gi_research/pointline_graph.py\` (\`quadratic_lagrangian_graph_transport\`);
+- \`gi_research/pointline_hybrid.py\` (the default quadratic-fiber stage).
 
-1. a compact BSGS representation of the \(GL(t,2)\) partial-map tree;
-2. an exact algebraic classification of the linear maps compatible with one recognizable quadratic fiber permutation.
+The finite prototype remains as an independent verifier in
+\`experiments/lagrangian_stabilizer_chain.py\`. Production regressions are
+\`experiments/test_quadratic_lagrangian.py\`,
+\`experiments/test_quadratic_lagrangian_lift.py\`, and
+\`experiments/test_quadratic_lagrangian_graph.py\`.
 
-The finite verifier is experiments/lagrangian_stabilizer_chain.py.
+This terminal solves the specified quadratic Lagrangian-fiber family, not
+arbitrary quadratic APN permutations. The \(x^5\) family is explicitly
+rejected by the rank-one-hyperplane profile and supplies the matching
+worst-case lower bound for the frozen Gold/quadratic/adaptive hybrid; see
+\`docs/gold-augmented-tight-bound.md\`.
 
 ## 1. A compact stabilizer chain for \(GL(t,2)\)
 
