@@ -390,13 +390,13 @@ def _field_frobenius_columns(dimension, modulus):
 def gold_cube_source_automorphism_generators(
         addresses, form_rows, quotient, field_modulus=None,
         primitive_element=None, unary_values=None, binary_values=None,
-        diagnostics=False):
-    """Construct the complete two-generator Gold-cube source vector group.
+        diagnostics=False, gold_exponent_index=1):
+    """Construct the complete two-generator Gold-power source vector group.
 
-    This is certified when the extracted quotient is linearly equivalent to
-    x^3, the field modulus defines F_(2^t), the fiber equations are solvable,
-    and the final exact table checks pass. The returned group order is
-    t*(2^t-1), as proved by the Gold EL-equivalence classification.
+    The quotient is canonicalized to x^(2^i+1), where i=gold_exponent_index
+    and gcd(i,t)=1. The field modulus defines F_(2^t), the fiber equations
+    must be solvable, and the final exact table checks must pass. The Gold
+    EL-equivalence classification gives group order t*(2^t-1).
     """
     from .quadratic_jacobian import recover_quadratic_linear_equivalence
 
@@ -409,6 +409,10 @@ def gold_cube_source_automorphism_generators(
         return decline('dimension precondition')
     q = 1 << t
     size = 1 << k
+    from math import gcd
+    if (gold_exponent_index < 1 or gold_exponent_index >= t or
+            gcd(gold_exponent_index, t) != 1):
+        return decline('Gold exponent index must be coprime to field degree')
     if field_modulus is None:
         field_modulus = find_irreducible_binary_polynomial(t)
     if (len(addresses) != size or field_modulus is None or
@@ -434,17 +438,18 @@ def gold_cube_source_automorphism_generators(
         sum(((trace_rows[i] >> j) & 1) << i for i in range(t))
         for j in range(t)
     )
+    gold_exponent = (1 << gold_exponent_index) + 1
     standard = tuple(
         _apply_columns(
-            trace_columns, _gf_pow(x, 3, t, field_modulus))
+            trace_columns, _gf_pow(x, gold_exponent, t, field_modulus))
         for x in range(q)
     )
     if len(set(standard)) != q:
-        return decline('trace-coordinate Gold cube is not a permutation')
+        return decline('trace-coordinate Gold power is not a permutation')
     canonical = recover_quadratic_linear_equivalence(
         quotient["quotient_table"], standard, t)
     if canonical is None:
-        return decline('quotient is not rigidly linearly equivalent to cube')
+        return decline('quotient is not rigidly linearly equivalent to requested Gold power')
     output_columns, input_columns, _, _ = canonical
 
     fiber = solve_linear_fiber_offset(addresses, form_rows, quotient)
@@ -456,12 +461,12 @@ def gold_cube_source_automorphism_generators(
         t, field_modulus, primitive_element)
     if alpha is None:
         return decline('no primitive field element')
-    alpha_inv3 = _gf_pow(
-        alpha, ((1 << t) - 1) - 3, t, field_modulus)
+    alpha_inverse_exponent = _gf_pow(
+        alpha, ((1 << t) - 1) - gold_exponent, t, field_modulus)
 
-    # Standard Gold-cube generators on (u,xi):
-    # (u,xi)->(alpha^-3 u, alpha xi), and (u,xi)->(u^2,xi^2).
-    root_mul = _field_linear_columns(alpha_inv3, t, field_modulus)
+    # Standard Gold-power generators on (u,xi):
+    # (u,xi)->(alpha^-(2^i+1) u, alpha xi), and (u,xi)->(u^2,xi^2).
+    root_mul = _field_linear_columns(alpha_inverse_exponent, t, field_modulus)
     quotient_mul = _field_linear_columns(alpha, t, field_modulus)
     frobenius = _field_frobenius_columns(t, field_modulus)
     standard_generators = []
@@ -541,6 +546,8 @@ def gold_cube_source_automorphism_generators(
     return {
         "generators": tuple(generators),
         "group_order": t * ((1 << t) - 1),
+        "gold_exponent_index": gold_exponent_index,
+        "gold_exponent": gold_exponent,
         "canonicalizer_output": output_columns,
         "canonicalizer_input": input_columns,
         "fiber_offset": fiber,
