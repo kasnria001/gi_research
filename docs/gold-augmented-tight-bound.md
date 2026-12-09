@@ -9,13 +9,12 @@ lower-bound family for the augmented algorithm.
 
 This note gives a replacement family:
 \[
-\sigma_5(x)=x^5=x^{2^2+1}
+\sigma_5(x)=x^9=x^{2^2+1}
 \quad\text{on }\mathbb F_{2^t},\qquad t\ge5\text{ odd}.
 \]
 The frozen PointLine hybrid considered here runs, in order:
 
-1. the raw-graph Gold-cube terminal, which returns only after full graph and
-   source-group verification;
+1. the raw-graph Gold-power terminals for indices \\(i=1,2\\), which return only after full graph and source-group verification;
 2. the optional partial symplectic-component terminal;
 3. the built-in quadratic Lagrangian-fiber recognizer described in
    \`docs/lagrangian-stabilizer-chain.md\`;
@@ -40,7 +39,7 @@ Let \(K=\mathbb F_{2^t}\), \(t\ge5\) odd, and \(k=2t\). Set
 \omega((u,\xi),(v,\eta))
 =\operatorname{Tr}(\xi v+\eta u).
 \]
-The map \(x\mapsto x^5\) is a permutation of \(K\), because
+The map \(x\mapsto x^9\) is a permutation of \(K\), because
 \[
 \gcd(5,2^t-1)=1
 \]
@@ -64,7 +63,7 @@ the nonlinear map
 (u,\eta)\longmapsto(u+\xi,\eta),
 \qquad \xi=(\cdot)^{1/5}(\eta),
 \]
-a linear symplectic map. This would force \(x\mapsto x^5\) to be linear,
+a linear symplectic map. This would force \(x\mapsto x^9\) to be linear,
 which it is not.
 
 The graph order is
@@ -79,11 +78,11 @@ and pad both graphs with \(n-n_t\) isolated vertices; the outer component
 matcher must still compare the unique large hard component. Hence \(n_t=\Theta(n)\)
 and the lower bound extends to all sufficiently large orders.
 
-## 2. The Gold-cube terminal declines
+## 2. The Gold-power terminal declines
 
 The terminal's final source-group certificate canonicalizes the quotient
 against \(x^3\). The quotient in this family is linearly equivalent to
-\(x^5\), not \(x^3\).
+\(x^9\), not \(x^3\).
 
 For Gold functions \(G_i(x)=x^{2^i+1}\) on \(\mathbb F_{2^t}\), with
 \(\gcd(i,t)=1\), the linear-equivalence classification says
@@ -98,10 +97,10 @@ and the related classification in
 [Kaspers, Section 5.1](https://d-nb.info/1232911283/34).
 
 Here \(i=2\) and \(j=1\). For odd \(t\ge5\), \(2\not\equiv\pm1\pmod t\).
-Therefore \(x^5\) is not linearly equivalent to \(x^3\), and the Gold-cube
+Therefore \(x^9\) is not linearly equivalent to \(x^3\), and the Gold-power
 source-group certificate declines. The earlier paired quotient recovery
-may still find an equivalence between the two \(x^5\)-based inputs; the
-terminal cannot return a Gold-cube group certificate and consequently
+may still find an equivalence between the two \(x^9\)-based inputs; the
+terminal cannot return a Gold-power group certificate and consequently
 declines safely.
 
 ## 3. The quadratic Lagrangian-fiber terminal declines
@@ -114,7 +113,7 @@ J_{\sigma}(x):y\longmapsto
 \]
 has rank at most one.
 
-For \(\sigma_5(x)=x^5\),
+For \(\sigma_5(x)=x^9\),
 \[
 J_{\sigma_5}(x)y=x^4y+xy^4.
 \]
@@ -137,7 +136,7 @@ The executable precheck is
 \`gi_research/quadratic_fiber_profile.py\`; its regression verifies the full
 rank profile on the \(t=5\) instance.
 
-The production terminal is stronger than this precheck: `recognize_quadratic_lagrangian_fiber` also reconstructs the cyclic basis, recovers the primitive minimal polynomial, and verifies the complete normal-form identity. `lift_quadratic_lagrangian_pointline_transport` classifies every quotient equivalence pair, solves the physical fiber offsets, and returns a compact generating set for the full source group. `quadratic_lagrangian_graph_transport` lifts and verifies the raw graph map. The end-to-end regression is `experiments/test_quadratic_lagrangian_graph.py`; the (x^5) regression explicitly checks that the exact normal-form recognizer declines.
+The production terminal is stronger than this precheck: `recognize_quadratic_lagrangian_fiber` also reconstructs the cyclic basis, recovers the primitive minimal polynomial, and verifies the complete normal-form identity. `lift_quadratic_lagrangian_pointline_transport` classifies every quotient equivalence pair, solves the physical fiber offsets, and returns a compact generating set for the full source group. `quadratic_lagrangian_graph_transport` lifts and verifies the raw graph map. The end-to-end regression is `experiments/test_quadratic_lagrangian_graph.py`; the (x^9) regression explicitly checks that the exact normal-form recognizer declines.
 
 ## 4. The symplectic transvection paths decline
 
@@ -148,7 +147,7 @@ If
 \]
 then \(\sigma_5(x+c)+\sigma_5(x)=b\) for all \(x\). But
 \[
-(x+c)^5+x^5=cx^4+c^4x+c^5.
+(x+c)^5+x^9=cx^4+c^4x+c^5.
 \]
 For \(c\ne0\) this is a nonconstant polynomial of degree four, strictly
 less than \(2^t\), so it cannot be constant on \(K\). If \(c=0\), then
@@ -215,7 +214,7 @@ one extension at each level, then every \(\rho_j=1\), the search has only
 \`experiments/test_adaptive_pointline_search.py\` checks this case and
 compares the complete \(GL(3,2)\) group on a fully symmetric table.
 
-## 6.1 Exact linear automorphism group and orbit-pruning limit
+## 6.1 Exact linear automorphism group and orbit-pruning limit for x^9
 
 The adaptive search now prunes a target candidate only when a previously
 certified **linear** target automorphism fixes the current target span
@@ -223,7 +222,7 @@ pointwise and sends that candidate into an already explored branch. This is
 safe, but it changes the hard-family node count: we must divide the old
 \(|GL(t,2)|\) count by the largest possible linear automorphism orbit.
 
-For \(\sigma_5(x)=x^5\), the complete linear PointLine automorphism group is
+For \(\sigma_5(x)=x^9\), the complete linear PointLine automorphism group is
 \[
 G_5=\left\{
 (u,\xi)\longmapsto
@@ -240,11 +239,11 @@ symmetric shear \(S\). The polar map is
 \]
 For \(x\ne0\), writing \(y=xz\) gives
 \[
-\beta_5(x,xz)=x^5(z+z^4).
+\beta_5(x,xz)=x^9(z+z^4).
 \]
 Since \(t\) is odd, the fixed field of Frobenius-squared is
 \(\mathbb F_2\); hence \(z\mapsto z+z^4\) has a trace-zero hyperplane as
-its image. Since \(x^5\) permutes \(K^\times\), these images include
+its image. Since \(x^9\) permutes \(K^\times\), these images include
 distinct hyperplanes and span \(K\). The condition that the conjugated
 shear remain linear therefore forces \(S\beta_5=0\), hence \(S=0\).
 The remaining diagonal blocks are exactly the linear-equivalence
@@ -275,7 +274,7 @@ these orbits smaller. Consequently at least
 \]
 representative branches remain.
 
-## 6.2 The x^5 family forces the adaptive fallback to be quasi-polynomial
+## 6.2 The x^9 family forces the adaptive fallback to be quasi-polynomial
 
 Use the physical point ordering from
 \`docs/tight-worst-case-bound.md\`, so the deterministic PointLine coordinate
@@ -298,7 +297,7 @@ For any source vector \(d=(u,\xi)\), its binary signature against
 \[
 w\longmapsto \operatorname{Tr}(\xi^5w).
 \]
-Because \(x\mapsto x^5\) permutes \(K\), every functional on \(W\) has
+Because \(x\mapsto x^9\) permutes \(K\), every functional on \(W\) has
 exactly \(2^{t-j}\) preimages \(\xi\). With the free \(u\)-coordinate, every
 signature has \(2^{2t-j}\) target vectors before excluding \(W'\). For the
 zero signature, the current target span \(W'\subseteq U\) contributes
@@ -347,7 +346,7 @@ for the frozen hybrid,
 \]
 The lower bound is for this specified PointLine algorithm, not for GI itself.
 The Gold terminal still gives \(O(n\operatorname{polylog}n)\) on certified
-Gold-cube inputs, while the adaptive fallback gives a much smaller
+Gold-power inputs, while the adaptive fallback gives a much smaller
 input-dependent bound whenever the \(\rho_j\) profile is small.
 The raw-graph Gold terminal and adaptive PointLine fallback are executable;
 the optional partial-symplectic/quadratic-fiber callbacks and the outer
