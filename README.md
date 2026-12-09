@@ -15,20 +15,22 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [Tight worst-case bound](docs/tight-worst-case-bound.md) | Matching upper and lower bounds for the legacy deterministic PointLine-GL branch |
 | [Instance-wise optimization audit](docs/instancewise-optimization.md) | Gold-cube fast-path complexity, legacy lower-bound scope, hybrid bound, and next certified optimization target |
 | [Quadratic Jacobian implementation](docs/quadratic-jacobian-implementation.md) | Executable truth-table recovery API, completeness theorem, complexity, and integration boundary |
-| [Quadratic-fiber rank profile](gi_research/quadratic_fiber_profile.py) | Exact polar-rank precheck for the quadratic Lagrangian-fiber recognizer |
+| [Quadratic Lagrangian-fiber terminal](docs/lagrangian-stabilizer-chain.md) | Exact rank-one-hyperplane normal form, quotient transporter classification, fiber lift, and compact source generators |
 | [PointLine quotient extraction](docs/pointline-quotient-extraction.md) | Additive-root recovery, Lagrangian verification, quotient truth-table construction, and tests |
 | [PointLine quotient transport](docs/pointline-quotient-transport.md) | Paired source/target quotient extraction and exact Jacobian equivalence recovery |
 | [PointLine fiber lift](docs/pointline-fiber-lift.md) | Linear fiber-offset equations, verified vector transporter, and complete Gold-cube source generators |
 | [PointLine graph lift](docs/pointline-graph-lift.md) | Lift the verified vector map to root, point, line, and private-mate graph vertices |
-| [PointLine hybrid dispatcher](gi_research/pointline_hybrid.py) | Per-input Gold fast path, optional quadratic-fiber terminal, and mandatory exact fallback |
+| [PointLine hybrid dispatcher](gi_research/pointline_hybrid.py) | Per-input Gold fast path, built-in quadratic-fiber terminal, and adaptive exact fallback |
 | [Raw-graph Gold-cube terminal](docs/pointline-raw-graph-terminal.md) | End-to-end PointLine recognition, quotient recovery, transporter, and source group verification |
 | [Gold-augmented tight bound](docs/gold-augmented-tight-bound.md) | Replacement x^5 hard family and matching worst-case bound for the Gold-augmented hybrid |
 | [PointLine hybrid dispatcher](docs/pointline-hybrid-dispatcher.md) | Per-input running-time decomposition and exact fallback contract |
-| [Adaptive exact PointLine search](docs/pointline-adaptive-search.md) | Complete partial-basis pruning, transporter correctness, and per-input branching bound |
+| [Adaptive exact PointLine search](docs/pointline-adaptive-search.md) | Complete partial-basis pruning, transporter correctness, measured per-input search-tree bound, and worst-case analysis |
 
 For graphs of order $n$, maximum degree $d$, and largest stable color class size $b$, the bit-time bound has the factor $n^{O(\log(\min(d,b)+2))}$ after polynomial input costs. The general bound is $n^{O(\log(n+2))}$.
 
 The PointLine pipeline retains the observed-address symplectic terminal and the specialized block-signature / sparse-basis fast paths. In this tight-bound branch, its active exact fallback is exhaustive linear-map transport: enumerate every ordered basis image in GL(k,2), check the full unary/binary table, and return a transporter plus the complete source automorphism group. Since k=Theta(log n), this gives an n^{O(log n)} PointLine upper bound. The explicit Lagrangian-fiber family in [the tight worst-case proof](docs/tight-worst-case-bound.md) forces the same fallback to visit all 2^{k^2+O(1)} basis images, giving the matching lower bound. Thus this deterministic branch has W(n)=2^{Theta((log n)^2)}=n^{Theta(log n)}. The unbudgeted Bliss transporter remains available for optional experiments but is not called by the tight-bound algorithm; enabling it changes the algorithm and invalidates this theorem.
+
+A newer, separately frozen PointLine hybrid is documented in [gold-augmented-tight-bound.md](docs/gold-augmented-tight-bound.md). It runs the raw-graph Gold terminal, the built-in quadratic Lagrangian-fiber terminal, then the adaptive exact search. Its per-input running time is bounded by the measured adaptive search tree; the (x^5) family bypasses both algebraic terminals and gives the matching (2^{\Theta((\log n)^2)}) worst-case lower bound. This is a PointLine-algorithm theorem, not a lower bound for general Graph Isomorphism.
 
 ## Exact Bliss backend check
 
