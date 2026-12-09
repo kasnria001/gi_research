@@ -5,7 +5,11 @@ import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from gi_research.pointline_graph import gold_cube_graph_transport
+from gi_research.pointline_graph import (
+    adaptive_pointline_graph_transport,
+    gold_cube_graph_transport,
+    recover_pointline_coordinates,
+)
 from gi_research.pointline_hybrid import solve_pointline_hybrid
 
 
@@ -140,6 +144,40 @@ if __name__ == "__main__":
         primitive_element=2)
     assert dispatched["method"] == "gold-cube"
     assert dispatched["result"]["vertex_map"] == result["vertex_map"]
+
+    source_coordinates = recover_pointline_coordinates(source)
+    target_coordinates = recover_pointline_coordinates(target)
+    assert source_coordinates is not None and target_coordinates is not None
+    point_base = 1 + N * (N - 1) // 6
+    source_colors = [0] * len(source)
+    target_colors = [0] * len(target)
+    target_point_mask = {
+        vertex: mask
+        for mask, vertex in enumerate(target_coordinates["point_vertices"])
+        if mask
+    }
+    for source_mask in range(1, N + 1):
+        source_point = source_coordinates["point_vertices"][source_mask]
+        physical = source_point - point_base + 1
+        u, xi = split_vector(physical)
+        target_physical = (u ^ xi) | (xi << T)
+        target_point = point_base + target_physical - 1
+        target_mask = target_point_mask[target_point]
+        source_private = source_coordinates["private_vertices"][source_mask]
+        target_private = target_coordinates["private_vertices"][target_mask]
+        source_colors[source_point] = 1000 + source_mask
+        source_colors[source_private] = 2000 + source_mask
+        target_colors[target_point] = 1000 + source_mask
+        target_colors[target_private] = 2000 + source_mask
+
+    adaptive = adaptive_pointline_graph_transport(
+        source, target, source_colors, target_colors)
+    assert adaptive is not None and adaptive["isomorphic"]
+    assert adaptive["automorphism_order"] == 1
+    assert adaptive["search_stats"]["max_branching_by_depth"] == (1,) * K
+    print(f"adaptive raw PointLine fallback: branch profile="
+          f"{adaptive['search_stats']['max_branching_by_depth']}; "
+          f"candidate scans={adaptive['search_stats']['target_scans']}")
     print(f"raw PointLine Gold-cube graph: {len(source)} vertices; "
           f"complete transporter verified; source group order="
           f"{result['automorphism_order']}; generators="
