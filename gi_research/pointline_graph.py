@@ -198,8 +198,10 @@ def recover_pointline_coordinates(graph, vertex_colors=None):
             private_graph[x].add(y)
             private_graph[y].add(x)
 
-    if len(line_at_index) != point_count * (point_count - 1) // 6:
-        # Number of two-dimensional subspaces in F_2^k.
+    if (len(line_at_index) != point_count * (point_count - 1) // 2 or
+            len(set(line_at_index.values())) !=
+            point_count * (point_count - 1) // 6):
+        # Every point pair has a line, with three pairs per 2D subspace.
         return None
     if len(private_graph) != point_count + 1:
         return None
