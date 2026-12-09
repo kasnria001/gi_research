@@ -543,7 +543,13 @@ def lift_quadratic_lagrangian_pointline_transport(
             return decline('source generator input inverse')
         a_gen = _compose(
             source_normal["output_linear"],
-            _compose(c_gen, source_normal["output_linear_inverse"]))
+            _compose(
+                source_normal["basis"],
+                _compose(
+                    c_gen,
+                    _compose(
+                        source_normal["basis_inverse"],
+                        source_normal["output_linear_inverse"]))))
         b_obs = _compose(
             source_normal["basis"],
             _compose(b_gen_inverse, source_normal["basis_inverse"]))
