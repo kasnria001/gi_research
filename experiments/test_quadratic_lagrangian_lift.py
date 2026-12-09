@@ -58,13 +58,68 @@ def form_rows(t):
     )
 
 
-def make_addresses(t, modulus):
+def inverse(columns, dimension):
+    rows = []
+    for i in range(dimension):
+        left = sum(((columns[j] >> i) & 1) << j
+                   for j in range(dimension))
+        rows.append(left | (1 << (dimension + i)))
+    for col in range(dimension):
+        pivot = next((r for r in range(col, dimension)
+                      if (rows[r] >> col) & 1), None)
+        if pivot is None:
+            return None
+        rows[col], rows[pivot] = rows[pivot], rows[col]
+        for r in range(dimension):
+            if r != col and ((rows[r] >> col) & 1):
+                rows[r] ^= rows[col]
+    return tuple(
+        sum(((rows[i] >> (dimension + j)) & 1) << i
+            for i in range(dimension))
+        for j in range(dimension)
+    )
+
+
+def rank(vectors, dimension):
+    pivots = [0] * dimension
+    result = 0
+    for value in vectors:
+        x = value
+        while x:
+            bit = x.bit_length() - 1
+            if pivots[bit]:
+                x ^= pivots[bit]
+            else:
+                pivots[bit] = x
+                result += 1
+                break
+    return result
+
+
+def random_gl(dimension, seed):
+    columns = []
+    x = seed
+    while len(columns) < dimension:
+        x = (1103515245 * x + 12345) & 0x7fffffff
+        value = (x ^ (x >> 7) ^ (1 << (len(columns) % dimension))) & (
+            (1 << dimension) - 1)
+        if rank(columns + [value], dimension) > len(columns):
+            columns.append(value)
+    return tuple(columns)
+
+
+def make_addresses(t, modulus, input_columns, output_columns):
     size = 1 << (2 * t)
+    output_inverse = inverse(output_columns, t)
+    assert output_inverse is not None
     addresses = [0] * size
     for x in range(size):
         u = x & ((1 << t) - 1)
         xi = x >> t
-        addresses[x] = u | (sigma(xi, modulus, t - 1) << t)
+        quotient_input = apply(input_columns, xi)
+        quotient_output = apply(
+            output_inverse, sigma(quotient_input, modulus, t - 1))
+        addresses[x] = u | (quotient_output << t)
     return addresses
 
 
@@ -86,10 +141,15 @@ def test_dimension(t):
     modulus = PRIMITIVE[s]
     size = 1 << (2 * t)
     rows = form_rows(t)
-    source_addresses = make_addresses(t, modulus)
-    target_addresses = [
-        source_addresses[rho(x, t)] for x in range(size)
-    ]
+    source_input = random_gl(t, 17 + t)
+    source_output = random_gl(t, 29 + t)
+    target_input = random_gl(t, 43 + t)
+    target_output = random_gl(t, 71 + t)
+    source_addresses = make_addresses(
+        t, modulus, source_input, source_output)
+    target_base = make_addresses(
+        t, modulus, target_input, target_output)
+    target_addresses = [target_base[rho(x, t)] for x in range(size)]
     source_binary = binary_table(source_addresses, rows)
     target_binary = binary_table(target_addresses, rows)
     unary = [0] * size
