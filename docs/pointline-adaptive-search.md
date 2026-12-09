@@ -65,8 +65,17 @@ N^3\operatorname{poly}(k)
 \left[1+\sum_{j=0}^{k-1}\prod_{i=0}^{j}\rho_i(P,Q)\right]
 \right).
 \]
-For inputs with unique unary labels, every \(\rho_j=1\); the search has
-\(O(k)\) nodes and \(O(kN^2\operatorname{poly}(k))\) work. This is
+The implementation reports the exact visited-node count
+\[
+S(P,Q)=1+\sum_{j=1}^{k}\texttt{nodes\_by\_depth}[j].
+\]
+Therefore a directly measurable per-input bound is
+\[
+T(P,Q)=O\!\left(N^3\operatorname{poly}(k)\,S(P,Q)\right).
+\]
+The branching-profile expression is a closed-form upper bound on this
+measured tree. For inputs with unique unary labels, every \(\rho_j=1\); the
+search has \(O(k)\) nodes and \(O(kN^2\operatorname{poly}(k))\) work. This is
 substantially smaller than \(2^{k^2}\) on such instances.
 
 In the worst case \(\rho_j=2^k-2^j\), giving
