@@ -2,17 +2,17 @@
 
 ## Scope and version
 
-This note audits the control flow at commit `a79b960c5b9c521c7fb53294576f42f64e3f6611` on `pointline-gold-cube`.
+This note audits the control flow at commit \`a79b960c5b9c521c7fb53294576f42f64e3f6611\` on \`pointline-gold-cube\`.
 
-The active pseudocode in `docs/point-line.md` calls
-`QuadraticLagrangianFiberTransport` before constructing the pending basis cases
-and before `EnumerateAllLinearPointLineTransports`. The Gold-cube terminal is
-specified in `docs/gold-cube-group-intersection.md`, including quotient
+The active pseudocode in \`docs/point-line.md\` calls
+\`QuadraticLagrangianFiberTransport\` before constructing the pending basis cases
+and before \`EnumerateAllLinearPointLineTransports\`. The Gold-cube terminal is
+specified in \`docs/gold-cube-group-intersection.md\`, including quotient
 canonicalization, the three-probe rigidity lemma, the physical lift, and the
 complete source-group generators.
 
-By contrast, `docs/tight-worst-case-bound.md` analyzes a control flow whose
-first specialized call is `PartialSymplecticComponentTransport`, and whose
+By contrast, \`docs/tight-worst-case-bound.md\` analyzes a control flow whose
+first specialized call is \`PartialSymplecticComponentTransport\`, and whose
 next stages go through the signature and sparse paths directly to exhaustive
 GL enumeration. Its lower-bound construction is itself a Gold-cube fiber
 construction. Consequently that construction is not a lower bound for the
@@ -25,33 +25,33 @@ the Gold-cube-augmented algorithm.
 
 ## Instance-sensitive bound
 
-Let (q=2^t), let (N=q^2-1) be the number of nonzero vectors in the
-(2t)-dimensional PointLine address space, and let (n=Theta(N^2)=Theta(q^4))
+Let \(q=2^t\), let \(N=q^2-1\) be the number of nonzero vectors in the
+\(2t\)-dimensional PointLine address space, and let \(n=\Theta(N^2)=\Theta(q^4)\)
 be the physical graph order in the Gold-cube family.
 
 The Gold-cube recognition route has the following deterministic work budget,
 provided all of its algebraic preconditions are verified:
 
 1. Recover the observed symplectic addresses and the additive-root subspace.
-   The direct all-shifts test costs (O(N^2)) field/bit operations up to
-   polynomial factors in (t).
-2. Construct the quotient truth table of size (q).
+   The direct all-shifts test costs \(O(N^2)\) field/bit operations up to
+   polynomial factors in \(t\).
+2. Construct the quotient truth table of size \(q\).
 3. Search for a rigid source probe triple and enumerate target triples.
-   There are at most (q^3) ordered triples. Each Jacobian system has
-   (2t^2) binary unknowns and polynomially many equations; exact
-   elimination and a full truth-table check cost (operatorname{poly}(t)q)
+   There are at most \(q^3\) ordered triples. Each Jacobian system has
+   \(2t^2\) binary unknowns and polynomially many equations; exact
+   elimination and a full truth-table check cost \(\operatorname{poly}(t)q\)
    per candidate.
 4. Solve the linear fiber-offset equations and construct the physical lift.
-   These are polynomial in (q,t), followed by exact verification of the
+   These are polynomial in \(q,t\), followed by exact verification of the
    transporter and the two source generators.
 
 Thus the conservative bound for this certified terminal is
-[
-T_{m Gold}(n)=O(q^4operatorname{poly}(t))
-              =O(noperatorname{polylog}n).
-]
+\[
+T_{\rm Gold}(n)=O(q^4\operatorname{poly}(t))
+              =O(n\operatorname{polylog}n).
+\]
 This is an input-family guarantee: it applies when the recovered quotient is
-linearly equivalent to (x^3), the rigid-probe search succeeds, the fiber
+linearly equivalent to \(x^3\), the rigid-probe search succeeds, the fiber
 equations are consistent, and the final physical verification passes.
 
 For an arbitrary PointLine input, the safe control flow is:
@@ -62,13 +62,13 @@ For an arbitrary PointLine input, the safe control flow is:
 - on every unsupported or failed precondition, continue to the exact
   general transporter.
 
-If the exact fallback enumerates (GL(k,2)), where (k=Theta(log n)),
+If the exact fallback enumerates \(GL(k,2)\), where \(k=\Theta(\log n)\),
 then the resulting certified per-input envelope is
-[
-T(P,Q)le T_{m GoldCheck}(P,Q)
- + {f1}_{{	ext{Gold terminal declines}}}
-   ,2^{O((log n)^2)}operatorname{poly}(n).
-]
+\[
+T(P,Q)\le T_{\rm GoldCheck}(P,Q)
+ + {\bf1}_{\{\text{Gold terminal declines}\}}
+   \,2^{O((\log n)^2)}\operatorname{poly}(n).
+\]
 In particular, recognized Gold-cube instances receive a polynomial bound,
 while all other instances retain the legacy quasi-polynomial bound. This
 does not by itself improve the worst-case upper bound of the hybrid.
@@ -77,7 +77,7 @@ does not by itself improve the worst-case upper bound of the hybrid.
 
 The Gold-cube group-intersection classification and the three-probe rigidity
 argument are mathematical statements in
-`docs/gold-cube-group-intersection.md`. They do not establish a polynomial
+\`docs/gold-cube-group-intersection.md\`. They do not establish a polynomial
 algorithm for arbitrary quadratic APN permutations, arbitrary PointLine
 tables, or Graph Isomorphism in general.
 
@@ -87,36 +87,36 @@ recognizes and solves that family before exhaustive GL enumeration.
 
 At this commit, the repository contains detailed algorithm pseudocode and
 finite verification scripts, but not a production implementation of the
-complete `Graph/Compare/SolvePointLine` driver. In particular, the existence
+complete \`Graph/Compare/SolvePointLine\` driver. In particular, the existence
 of the pseudocode call is not evidence that an executable end-to-end solver
 already invokes it. The finite script
-`experiments/gold_cube_group_intersection.py` verifies the group
+\`experiments/gold_cube_group_intersection.py\` verifies the group
 classification and Jacobian identities on finite fields; it is not an
 end-to-end test of the physical graph recognizer and lift.
 
 Accordingly, the following claims are justified:
 
-- Legacy algorithm: (W_{m legacy}(n)=2^{Theta((log n)^2)}), under the
+- Legacy algorithm: \(W_{\rm legacy}(n)=2^{\Theta((\log n)^2)}\), under the
   exact control flow and bit-cost assumptions in
-  `docs/tight-worst-case-bound.md`.
+  \`docs/tight-worst-case-bound.md\`.
 - Gold-cube subfamily: a deterministic polynomial-time recognition and
   transporter route is mathematically specified, conditional on implementing
   the stated address recovery and physical lift.
 - Gold-cube-augmented hybrid: upper bound
-  (2^{O((log n)^2)}), with a polynomial bound on certified Gold-cube
+  \(2^{O((\log n)^2)}\), with a polynomial bound on certified Gold-cube
   instances.
 
 The matching lower bound for the augmented hybrid is **open**. A valid new
 lower-bound family must make the Gold-cube terminal decline (or prove that
 its preconditions are unavailable), make every other specialized terminal
 decline, and still force the exact fallback to perform
-(2^{Omega((log n)^2)}) work. It must be analyzed against the actual
+\(2^{\Omega((\log n)^2)}\) work. It must be analyzed against the actual
 ordered control flow, not merely against the last fallback in isolation.
 
 ## Next algorithmic target
 
 The next useful generalization is not another exhaustive enumeration of
-(GL(k,2)). It is a certified quadratic-quotient terminal:
+\(GL(k,2)\). It is a certified quadratic-quotient terminal:
 
 1. Detect quadraticity and APN/permutation conditions directly from the
    recovered quotient table.
