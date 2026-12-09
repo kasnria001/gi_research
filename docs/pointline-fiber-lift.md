@@ -72,7 +72,9 @@ two generators
 \]
 and conjugates them through the recovered quotient and fiber coordinate
 changes. Here \(\alpha\) is a primitive element of the supplied
-\(\mathbb F_{2^t}\) representation. The field polynomial and primitive
+\(\mathbb F_{2^t}\) representation. If no field polynomial is supplied, the terminal deterministically finds
+an irreducible degree-\(t\) polynomial using Rabin's criterion; it then
+finds and verifies a primitive element. The field polynomial and primitive
 element are checked before use.
 
 The Gold EL-equivalence classification proves that these two generators
