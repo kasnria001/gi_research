@@ -67,10 +67,20 @@ and in the worst case
 \(T_{\rm adaptive}=2^{O(k^2)}\operatorname{poly}(n)
 =2^{O((\log n)^2)}\).
 
-For inputs with unique unary labels, every level has one candidate,
-\(\rho_j=1\), and the search tree has only \(O(k)\) nodes. The regression
-\`experiments/test_adaptive_pointline_search.py\` verifies this pruning and
-also verifies complete \(GL(3,2)\) recovery on a fully symmetric table.
+The implementation also reports the exact number of visited nodes:
+\[
+S(P,Q)=1+\sum_{j=1}^{k}\texttt{nodes\_by\_depth}[j].
+\]
+Consequently a direct measured per-input bound is
+\[
+T(P,Q)=O\!\left(N^3\operatorname{poly}(k)\,S(P,Q)\right).
+\]
+The branching-profile expression above is a closed-form upper bound on this
+measured tree. For inputs with unique unary labels, every level has one
+candidate, \(\rho_j=1\), and the search tree has only \(O(k)\) nodes. The
+regression \`experiments/test_adaptive_pointline_search.py\` verifies this
+pruning and also verifies complete \(GL(3,2)\) recovery on a fully symmetric
+table.
 
 ## Matching worst-case bound
 
