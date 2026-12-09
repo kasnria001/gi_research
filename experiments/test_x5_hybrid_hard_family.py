@@ -6,6 +6,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gi_research.pointline_quotient import recover_additive_root_quotient
+from gi_research.adaptive_pointline_search import (
+    _select_rarest_signature_pivot, _span_table, _tables_agree,
+)
 from gi_research.quadratic_fiber_profile import (
     polar_rank_profile,
     recognize_quadratic_lagrangian_fiber_profile,
@@ -100,6 +103,43 @@ def no_translation_conjugacy(sigma):
     return True, None
 
 
+def verify_adaptive_hard_subtree(addresses, rows):
+    unary = [("constant",)] * SIZE
+    binary = [[(0, 0) for _ in range(SIZE)] for _ in range(SIZE)]
+    for x in range(1, SIZE):
+        for y in range(x + 1, SIZE):
+            edge = symplectic_pair(rows, addresses[x], addresses[y])
+            binary[x][y] = binary[y][x] = (edge, 0)
+
+    for depth in range(T):
+        source_basis = tuple(1 << i for i in range(depth))
+        source_span = _span_table(source_basis)
+        source_set = set(source_span)
+        target_span = source_span
+        target_set = source_set
+        selected = _select_rarest_signature_pivot(
+            unary, unary, binary, binary,
+            source_span, source_set, target_span, target_set)
+        pivot, signature, candidates, _ = selected
+        assert pivot == (1 << depth), (depth, pivot)
+        assert len(candidates) == (1 << (2 * T - depth)) - (1 << depth)
+
+        source_extended = _span_table(source_basis + (pivot,))
+        # The entire U-valued branch survives the complete subspace test.
+        for target_value in range(1, Q):
+            if target_value in target_set:
+                continue
+            assert target_value in candidates
+            target_extended = _span_table(
+                source_basis + (target_value,))
+            assert _tables_agree(
+                unary, unary, binary, binary,
+                source_extended, target_extended)
+    print("x^5 adaptive ordering: rarest-signature pivots remain in U; "
+          "all |GL(5,2)| U-branches survive")
+
+
+
 def main():
     sigma5 = tuple(gf_pow(x, 5) for x in range(Q))
     sigma3 = tuple(gf_pow(x, 3) for x in range(Q))
@@ -121,6 +161,7 @@ def main():
 
     rows = form_rows()
     addresses = make_addresses()
+    verify_adaptive_hard_subtree(addresses, rows)
     quotient = recover_additive_root_quotient(addresses, rows, K)
     assert quotient is not None
     assert recover_quadratic_linear_equivalence(
