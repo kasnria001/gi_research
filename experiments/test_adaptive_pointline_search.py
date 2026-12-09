@@ -68,7 +68,7 @@ def test_complete_group_small_dimension():
     binary = [[("sentinel",) for _ in range(size)] for _ in range(size)]
     for x in range(1, size):
         for y in range(x + 1, size):
-            binary[x][y] = binary[y][x] = ("edge", (x * y) & 1)
+            binary[x][y] = binary[y][x] = ("edge",)
 
     result = adaptive_exact_pointline_transport(
         unary, unary, binary, binary, dimension)
