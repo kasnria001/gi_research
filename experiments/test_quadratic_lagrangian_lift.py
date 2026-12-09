@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Test quadratic Lagrangian PointLine vector transport and source group."""
+
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from gi_research.quadratic_lagrangian import (
+    lift_quadratic_lagrangian_pointline_transport,
+)
+
+
+PRIMITIVE = {2: 0b111, 3: 0b1011}
+
+
+def apply(columns, value):
+    result = 0
+    bit = 0
+    while value:
+        if value & 1:
+            result ^= columns[bit]
+        value >>= 1
+        bit += 1
+    return result
+
+
+def poly_mul_mod(a, b, modulus, degree):
+    result = 0
+    while b:
+        if b & 1:
+            result ^= a
+        b >>= 1
+        a <<= 1
+        if a & (1 << degree):
+            a ^= modulus
+    return result
+
+
+def m_apply(value, modulus, degree):
+    return poly_mul_mod(value, 2, modulus, degree)
+
+
+def sigma(x, modulus, s):
+    a, z = x & 1, x >> 1
+    return a | ((z ^ (m_apply(z, modulus, s) if a else 0)) << 1)
+
+
+def rho(x, t):
+    mask = (1 << t) - 1
+    u, xi = x & mask, x >> t
+    return (u ^ xi) | (xi << t)
+
+
+def form_rows(t):
+    return tuple(
+        1 << (i + t if i < t else i - t)
+        for i in range(2 * t)
+    )
+
+
+def make_addresses(t, modulus):
+    size = 1 << (2 * t)
+    addresses = [0] * size
+    for x in range(size):
+        u = x & ((1 << t) - 1)
+        xi = x >> t
+        addresses[x] = u | (sigma(xi, modulus, t - 1) << t)
+    return addresses
+
+
+def binary_table(addresses, rows):
+    size = len(addresses)
+    table = [[0] * size for _ in range(size)]
+    for x in range(size):
+        for y in range(x + 1, size):
+            value = 0
+            for i, row in enumerate(rows):
+                if (addresses[x] >> i) & 1:
+                    value ^= (row & addresses[y]).bit_count() & 1
+            table[x][y] = table[y][x] = value
+    return table
+
+
+def test_dimension(t):
+    s = t - 1
+    modulus = PRIMITIVE[s]
+    size = 1 << (2 * t)
+    rows = form_rows(t)
+    source_addresses = make_addresses(t, modulus)
+    target_addresses = [
+        source_addresses[rho(x, t)] for x in range(size)
+    ]
+    source_binary = binary_table(source_addresses, rows)
+    target_binary = binary_table(target_addresses, rows)
+    unary = [0] * size
+
+    result = lift_quadratic_lagrangian_pointline_transport(
+        source_addresses, rows,
+        target_addresses, rows, 2 * t,
+        unary, unary, source_binary, target_binary)
+    assert result is not None, f"quadratic fiber lift failed for t={t}"
+    mapping = result["vector_map"]
+    assert sorted(mapping) == list(range(size))
+    assert mapping[0] == 0
+    for x in range(size):
+        for y in range(size):
+            assert mapping[x ^ y] == (mapping[x] ^ mapping[y])
+            assert source_binary[x][y] == target_binary[mapping[x]][mapping[y]]
+
+    generators = result["source_generators"]
+    assert len(generators) == s + 2
+    for generator in generators:
+        assert sorted(generator) == list(range(size))
+        for x in range(size):
+            for y in range(x + 1, size):
+                assert source_binary[x][y] == source_binary[generator[x]][generator[y]]
+
+    identity = tuple(range(size))
+    seen = {identity}
+    queue = [identity]
+    for current in queue:
+        for generator in generators:
+            candidate = tuple(generator[current[x]] for x in range(size))
+            if candidate not in seen:
+                seen.add(candidate)
+                queue.append(candidate)
+    expected = (1 << t) * ((1 << s) - 1)
+    assert len(seen) == result["automorphism_order"] == expected
+    print(f"t={t}: quotient normal form, fiber lift and {len(generators)} "
+          f"generators verified; source group order={expected}")
+
+
+if __name__ == "__main__":
+    test_dimension(3)
+    test_dimension(4)
