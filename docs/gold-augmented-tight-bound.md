@@ -16,11 +16,16 @@ The frozen PointLine hybrid considered here runs, in order:
 
 1. the raw-graph Gold-cube terminal, which returns only after full graph and
    source-group verification;
-2. the partial symplectic-component terminal;
-3. the quadratic Lagrangian-fiber recognizer described in
+2. the optional partial symplectic-component terminal;
+3. the optional quadratic Lagrangian-fiber recognizer described in
    \`docs/lagrangian-stabilizer-chain.md\`;
-4. the full transvection, signature, sparse, and small-index procedures;
-5. the exact exhaustive \(GL(k,2)\) transporter.
+4. the adaptive exact PointLine basis search in
+   \`gi_research/adaptive_pointline_search.py\`.
+
+The last stage is exact and returns the complete cross-transporter and source
+automorphism group. It replaces the old no-pruning exhaustive-\(GL(k,2)\)
+fallback; its per-input bound is expressed by the surviving branching
+profile \(\rho_j(P,Q)\).
 
 The theorem is conditional on these being the active ordered stages and on
 the signature search using the explicit node budget in
