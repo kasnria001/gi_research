@@ -128,8 +128,9 @@ The branch now has an explicit per-input dispatcher in
 \`gi_research/pointline_hybrid.py\`:
 
 1. run the verified raw-graph Gold-cube terminal;
-2. optionally run a supplied quadratic Lagrangian-fiber terminal;
-3. always invoke the exact fallback if all specialized terminals decline.
+2. optionally run the partial symplectic-component terminal;
+3. optionally run a supplied quadratic Lagrangian-fiber terminal;
+4. always invoke the exact fallback if all specialized terminals decline.
 
 A decline is never treated as a non-isomorphism answer. The per-input running
 time is therefore
