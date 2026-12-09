@@ -21,9 +21,9 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [PointLine quotient transport](docs/pointline-quotient-transport.md) | Paired source/target quotient extraction and exact Jacobian equivalence recovery |
 | [PointLine fiber lift](docs/pointline-fiber-lift.md) | Linear fiber-offset equations, verified vector transporter, and complete Gold-cube source generators |
 | [PointLine graph lift](docs/pointline-graph-lift.md) | Lift the verified vector map to root, point, line, and private-mate graph vertices |
-| [PointLine hybrid dispatcher](gi_research/pointline_hybrid.py) | Per-input Gold fast path, built-in quadratic-fiber terminal, and adaptive exact fallback |
+| [PointLine hybrid dispatcher](gi_research/pointline_hybrid.py) | Gold x^3/x^5 fast paths, built-in quadratic-fiber terminal, and orbit-pruned adaptive exact fallback |
 | [Raw-graph Gold-cube terminal](docs/pointline-raw-graph-terminal.md) | End-to-end PointLine recognition, quotient recovery, transporter, and source group verification |
-| [Gold-augmented tight bound](docs/gold-augmented-tight-bound.md) | Replacement x^5 hard family and matching worst-case bound for the Gold-augmented hybrid |
+| [Gold-augmented tight bound](docs/gold-augmented-tight-bound.md) | Replacement x^9 hard family and matching worst-case bound after x^3/x^5 Gold-power terminals |
 | [PointLine hybrid dispatcher](docs/pointline-hybrid-dispatcher.md) | Per-input running-time decomposition and exact fallback contract |
 | [Adaptive exact PointLine search](docs/pointline-adaptive-search.md) | Joint 1-WL, rarest-signature pivots, certified stabilizer-orbit pruning, compact generators, and measured per-input bound |
 
