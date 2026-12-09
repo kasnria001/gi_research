@@ -177,7 +177,7 @@ def test_dimension(t):
     root_map = transpose(inverse(output_map, t), t)
     expected = [0] * size
     for x in range(size):
-        u, z = x & (Q - 1), x >> t
+        u, z = x & (q - 1), x >> t
         z_target = apply(quotient_inverse, z)
         u_target = apply(root_map, u) ^ z_target
         expected[x] = u_target | (z_target << t)
