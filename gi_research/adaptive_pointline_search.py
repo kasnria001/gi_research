@@ -304,6 +304,8 @@ def adaptive_exact_pointline_transport(
     source_group_closure_complete = True
     source_group_closure_cap = 10000
     target_automorphism_generators = []
+    target_group_closure = {tuple(range(size))}
+    target_group_closure_complete = True
     orbit_pruned_candidates = 0
     orbit_work = 0
     stabilizer_filter_work = 0
@@ -364,11 +366,25 @@ def adaptive_exact_pointline_transport(
                         target_automorphism_generators.append(target_generator)
                         target_automorphism_generators.append(
                             _permutation_inverse(target_generator))
+                        if source_group_closure_complete:
+                            target_trial = _small_permutation_group_closure(
+                                target_automorphism_generators, size,
+                                source_group_closure_cap)
+                            if target_trial is None:
+                                target_group_closure_complete = False
+                                target_group_closure = set()
+                            else:
+                                target_group_closure = target_trial
+                        else:
+                            target_group_closure_complete = False
+                            target_group_closure = set()
                 else:
                     source_generators.append(source_generator)
                     target_automorphism_generators.append(target_generator)
                     target_automorphism_generators.append(
                         _permutation_inverse(target_generator))
+                    target_group_closure_complete = False
+                    target_group_closure = set()
             return 1
 
         if fixed_source_basis:
@@ -420,18 +436,31 @@ def adaptive_exact_pointline_transport(
         explored_branches = 0
         total_leaf_maps = 0
         for target_value in target_candidates:
-            stabilizer_filter_work += (
-                len(target_automorphism_generators) *
-                max(1, len(target_columns)))
-            stabilizer_generators = [
-                generator for generator in target_automorphism_generators
-                if all(generator[basis_vector] == basis_vector
-                       for basis_vector in target_columns)
-            ]
-            orbit = _permutation_orbit(
-                target_value, stabilizer_generators)
-            orbit_work += (len(stabilizer_generators) *
-                           (len(target_columns) + len(orbit)))
+            if target_group_closure_complete:
+                stabilizer_generators = [
+                    generator for generator in target_group_closure
+                    if all(generator[basis_vector] == basis_vector
+                           for basis_vector in target_columns)
+                ]
+                stabilizer_filter_work += (
+                    len(target_group_closure) *
+                    max(1, len(target_columns)))
+                orbit = {generator[target_value]
+                         for generator in stabilizer_generators}
+                orbit_work += len(stabilizer_generators)
+            else:
+                stabilizer_filter_work += (
+                    len(target_automorphism_generators) *
+                    max(1, len(target_columns)))
+                stabilizer_generators = [
+                    generator for generator in target_automorphism_generators
+                    if all(generator[basis_vector] == basis_vector
+                           for basis_vector in target_columns)
+                ]
+                orbit = _permutation_orbit(
+                    target_value, stabilizer_generators)
+                orbit_work += (len(stabilizer_generators) *
+                               (len(target_columns) + len(orbit)))
             previous = [value for value in orbit
                         if value in processed_branch_counts]
             if previous:
@@ -492,6 +521,7 @@ def adaptive_exact_pointline_transport(
             "stabilizer_filter_work": stabilizer_filter_work,
             "discovered_target_automorphism_generators": len(target_automorphism_generators),
             "source_group_closure_complete": source_group_closure_complete,
+            "target_group_closure_complete": target_group_closure_complete,
             "source_group_closure_size": (len(source_group_closure)
                                           if source_group_closure_complete else None),
             "source_pivots_by_depth": tuple(pivot_choices_by_depth),
