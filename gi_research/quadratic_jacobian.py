@@ -191,6 +191,24 @@ def _solve_probe_system(source, target, dimension, source_probe,
     return a_columns, y_columns
 
 
+def _is_quadratic_table(table, dimension):
+    """Check algebraic degree at most two using the Boolean Mobius transform."""
+    size = 1 << dimension
+    for output_bit in range(dimension):
+        coefficients = [
+            (table[x] >> output_bit) & 1 for x in range(size)
+        ]
+        for bit in range(dimension):
+            step = 1 << bit
+            for mask in range(size):
+                if mask & step:
+                    coefficients[mask] ^= coefficients[mask ^ step]
+        if any(coefficients[mask] for mask in range(size)
+               if mask.bit_count() > 2):
+            return False
+    return True
+
+
 def recover_quadratic_linear_equivalence(source, target, dimension):
     """Return (A_columns, B_columns, source_probe, target_probe), or None.
 
@@ -204,6 +222,8 @@ def recover_quadratic_linear_equivalence(source, target, dimension):
     if dimension < 3 or len(source) != size or len(target) != size:
         return None
     if source[0] != 0 or target[0] != 0:
+        return None
+    if not _is_quadratic_table(source, dimension) or not _is_quadratic_table(target, dimension):
         return None
     if any(value < 0 or value >= size
            for value in tuple(source) + tuple(target)):
