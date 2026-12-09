@@ -170,12 +170,12 @@ def test_dimension(t):
         print('target normal', recognize_quadratic_lagrangian_fiber(
             tq["quotient_table"], t) is not None)
         print('target fiber', solve_linear_fiber_offset(
-            target_addresses, rows, tq) is not None)
+            target_addresses, rows, tq))
     if sq is not None:
         print('source normal', recognize_quadratic_lagrangian_fiber(
             sq["quotient_table"], t) is not None)
         print('source fiber', solve_linear_fiber_offset(
-            source_addresses, rows, sq) is not None)
+            source_addresses, rows, sq))
     result = lift_quadratic_lagrangian_pointline_transport(
         source_addresses, rows,
         target_addresses, rows, 2 * t,
