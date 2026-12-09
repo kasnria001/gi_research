@@ -44,8 +44,10 @@ jobs:
         run: python3 experiments/test_quadratic_lagrangian_graph.py
       - name: Test quadratic Lagrangian PointLine lift
         run: python3 experiments/test_quadratic_lagrangian_lift.py
-      - name: Test x^5 hard family bypasses Gold and quadratic-fiber fast paths
+      - name: Test x^5 is handled by generalized Gold-power terminal
         run: python3 experiments/test_x5_hybrid_hard_family.py
+      - name: Test x^9 hard family bypasses x^3, x^5, and quadratic-fiber fast paths
+        run: python3 experiments/test_x9_hybrid_hard_family.py
       - name: Test adaptive exact PointLine search and instance-sensitive pruning
         run: python3 experiments/test_adaptive_pointline_search.py
       - name: Test per-input PointLine hybrid dispatcher
