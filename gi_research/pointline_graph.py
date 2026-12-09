@@ -299,7 +299,8 @@ def _verify_raw_vertex_map(source, target, mapping, diagnostics=False):
         return (False, 'vertex count mismatch') if diagnostics else False
     if sorted(mapping) != list(range(len(mapping))):
         return (False, 'mapping is not a permutation') if diagnostics else False
-    for v, image in enumerate(mapping):
+    for v in range(len(mapping)):
+        image = mapping[v]
         if source_colors[v] != target_colors[image]:
             return (False, f'color mismatch at source vertex {v}') if diagnostics else False
         mapped_neighbours = {mapping[u] for u in source_adj[v]}
