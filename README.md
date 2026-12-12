@@ -4,6 +4,8 @@ A deterministic serial specification for finite simple graph isomorphism, specif
 
 The general deterministic problem is currently known in quasi-polynomial time, not worst-case polynomial time. The executable [forest algorithm](docs/polynomial-forest-gi.md) is an exact deterministic polynomial-time result for trees and forests, with a proof and tests. It is intentionally presented as a restricted result rather than as a solution of the open general case.
 
+The parallel research audit and its hard counterexamples are recorded in [research/synthesis.md](research/synthesis.md).
+
 | Document | Contents |
 | --- | --- |
 | [Main flow](docs/algorithm.md) | Graph entry, color refinement, shared residual transport, and full coset lifting |
