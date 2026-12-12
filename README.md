@@ -1,6 +1,8 @@
 # Graph Isomorphism Research
 
-A deterministic serial algorithm for finite simple graph isomorphism, specified in complete pseudocode. `Graph(X, Y, colors, pins)` returns either `[]` or an isomorphism and generators of the source graph's automorphism group. The driver integrates this project's parity clouds, synchronized table deletion, triangle-fiber compression, point–line equations, and color-cell transport. The remaining string requests use the Hajiaghayi–JafariRaviz inherited decomposition.
+A deterministic serial specification for finite simple graph isomorphism, specified in complete pseudocode. `Graph(X, Y, colors, pins)` returns either `[]` or an isomorphism and generators of the source graph's automorphism group. The driver integrates this project's parity clouds, synchronized table deletion, triangle-fiber compression, point–line equations, and color-cell transport. The remaining string requests use the Hajiaghayi–JafariRaviz inherited decomposition.
+
+The general deterministic problem is currently known in quasi-polynomial time, not worst-case polynomial time. The executable [forest algorithm](docs/polynomial-forest-gi.md) is an exact deterministic polynomial-time result for trees and forests, with a proof and tests. It is intentionally presented as a restricted result rather than as a solution of the open general case.
 
 | Document | Contents |
 | --- | --- |
@@ -9,6 +11,7 @@ A deterministic serial algorithm for finite simple graph isomorphism, specified 
 | [Point–line transport](docs/point-line.md) and [spectral support](docs/spectral-support.md) | Coordinate recovery, shear equations, and certified support transport |
 | [Inherited recursion](docs/inherited-decomposition.md) and [procedure tables](docs/procedures.md) | Ball extension and exact instructions for the remaining group and string operations |
 | [Correctness and complexity](docs/complexity.md) | Composition proof, bounds, and research references |
+| [Polynomial forest algorithm](docs/polynomial-forest-gi.md) | Executable AHU algorithm, proof, and worst-case bound for forests |
 | [Research paper](paper/gi-research.pdf) | The uniform algorithm and the parameters it retains |
 | [Sources and license](docs/NOTICE.md) | Provenance of the pseudocode and third-party notices |
 
