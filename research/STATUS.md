@@ -4,3 +4,12 @@
 - Existing repository main flow: deterministic quasi-polynomial specification with bound `n^{O(log n)}`.
 - Existing local addition: an exact polynomial-time forest algorithm. It is a restricted result and does not meet the root target.
 - Do not merge a claim of a general polynomial result without independent adversarial review.
+
+## Third-phase status
+
+- The bounded-variable rank route and the low-support tensor route both have fully specified sound candidates with budget `exp(O((log n)^2 / log log n))`. Their completeness is unproved and CFI-style pairs remain an explicit obstruction.
+- The balanced incidence construction is an exact complete-coset reduction for unary relations on fixed-size subset domains. Its pair-domain specialization is only a linear-size reformulation of arbitrary graph isomorphism.
+- For a Johnson domain, unary data `x(S)` and binary data `A(S,T)` must be separated. The latter has natural arity `2t`, so the balanced construction gives no strict shrink for the hard binary residual.
+- The root-level recurrence still contains an explicit `exp(Theta((log n)^2))` possible cost. Changing the shrink factor or memoization does not remove that cost.
+
+The repository now records these claims with pseudocode, soundness proofs, bit-cost accounting, and the exact missing completeness statements. No document in this repository claims a solved general polynomial-time or sub-quadratic-logarithmic GI algorithm.
