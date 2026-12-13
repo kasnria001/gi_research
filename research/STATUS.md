@@ -22,3 +22,11 @@ The repository now records these claims with pseudocode, soundness proofs, bit-c
 - An independent max audit corrected the exchangeable-moment accounting by replacing total moment order with weighted order. The corrected certificate retains the target budget but remains incomplete.
 
 The remaining mathematical gap is a compact complete certificate with full coset lifting, or an equally strong transfer theorem for the non-abelian quotient. No such theorem was proved in the fifth phase.
+
+## Sixth-phase status
+
+- The base-size route has an exact `Sym(m)` on 2-subsets encoding of arbitrary GI, so a large-base branch cannot be declared easy from group size alone.
+- The groupoid route proves that safe memoization requires an expansion-complete key. Omitting the residual relation merges non-equivalent synchronized-matching states.
+- The norm route gives a complete orbit object only at `n!` scale. Low-degree norm compression returns to bounded-support moments, and compact circuit comparison still needs a specialized deterministic PIT theorem.
+
+These results are summarized in `research/SIXTH_PHASE_STATUS.md`.
