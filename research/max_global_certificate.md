@@ -24,7 +24,7 @@ p_G(z,X)=\det(zI-A-\operatorname{diag}(X)).
 M_a(G)=\mathbb E\left[\prod_{j=1}^r c_j(G,X)^{a_j}\right].
 \]
 
-只保留总矩阶 `|a|≤D`，并把所有系数写成有限域或整数的规范编码。
+定义加权矩阶 `wt(a)=sum(j*a[j] for j=1,...,D)`，只保留 `wt(a)≤D` 的指标，并把所有系数写成有限域或整数的规范编码。
 
 ```text
 ExchangeableMomentCertificate(G, D, q):
@@ -33,11 +33,10 @@ ExchangeableMomentCertificate(G, D, q):
     C <- first D nonconstant coefficients of
          CharacteristicCoefficientDAG(A, X_1,...,X_n)
     Cert <- empty map
-    for r in 0,...,D:
-        for a in all compositions of r over indices j=1,...,D:
+    for every nonnegative a=(a_1,...,a_D) satisfying wt(a) <= D:
             Q <- Product_j C[j]^(a[j])
             # Expand only by equality patterns of the variables X_i.
-            # A pattern is a set partition of the at most O(r^2) active indices.
+            # The weighted degree bounds the active support by D.
             Cert[a] <- ExchangeableExpectation(Q, q)
     return CanonicalSort(Cert)
 
@@ -49,7 +48,7 @@ ExchangeableMomentGI(G,H,D,q):
     return CONDITIONAL_EXACT_LIFT(G,H)
 ```
 
-`CharacteristicCoefficientDAG` 使用 Berkowitz 型行列式电路。这里明确只使用前 `D` 个特征多项式系数，并把总矩阶限制为 `D`。`ExchangeableExpectation` 不枚举顶点标签，只枚举当前展开项中的变量相等模式，再用等价类的大小乘权重。于是一个矩项最多涉及 `s(D)=O(D^2)` 个活动顶点，模式数至多是 `Bell(s(D))`。
+`CharacteristicCoefficientDAG` 使用 Berkowitz 型行列式电路。这里明确只使用前 `D` 个特征多项式系数，并把加权矩阶限制为 `D`。因为 `c_j` 的变量总次数至多为 `j`，每个矩项最多涉及 `s(D)≤D` 个活动顶点。`ExchangeableExpectation` 不枚举顶点标签，只枚举当前展开项中的变量相等模式，再用等价类的大小乘权重。
 
 ## 2. 声音性
 
@@ -70,22 +69,22 @@ p_H(z,X\circ φ)=p_G(z,X).
 
 ## 3. 次平方对数预算
 
-取低系数和低矩阶
+取低系数和加权低矩阶
 
 \[
 D=\left\lceil\frac{\log(n+2)}{(\log\log(n+3))^2}\right\rceil.
 \]
 
-行列式系数 `c_j` 只取 `j≤D`。对总矩阶 `D` 的项，把所有活跃指标显式保留会产生 `s(D)=O(D^2)` 个位置。因而
+行列式系数 `c_j` 只取 `j≤D`。对满足 `wt(a)≤D` 的项，所有活跃指标显式保留至多 `s(D)=D` 个位置。因而
 
 \[
-\log Bell(s(D))=O(D^2\log D),
+\log Bell(s(D))=O(D\log D),
 \]
 
-而每个位置的矩阵运算和有限域运算是 `n^{O(D)}`。保守的显式枚举上界为
+而每个支持模式的图计算和有限域运算是 `n^{O(D)}`。保守的显式枚举上界为
 
 \[
-\exp\!\left(O(D\log n+D^2\log D)\right)
+\exp\!\left(O(D\log n+D\log D)\right)
 =\exp\!\left(O\!\left(\frac{(\log n)^2}{(\log\log n)^2}\right)\right).
 \]
 
@@ -125,7 +124,7 @@ FullReynoldsOrbit(G):
 
 要得到目标算法，必须证明以下新命题。
 
-> **低阶交换矩完备性命题。** 存在 `D=o(log n)`，使所有非同构 `n` 点图的交换权重特征多项式矩在总阶不超过 `D` 时必然不同，并且相等证书可以返回完整自同构陪集。
+> **低阶交换矩完备性命题。** 存在 `D=o(log n)`，使所有非同构 `n` 点图的交换权重特征多项式矩在加权阶 `wt(a)≤D` 时必然不同，并且相等证书可以返回完整自同构陪集。
 
 目前没有该命题。固定支持的矩展开为有限顶点模式计数。若每个矩项最多使用 `s(D)=o(n)` 个顶点，则 CFI 图族可以选择足够大的基图，使所有这些模式和由它们构造的有限秩标签相同。于是有限阶交换矩会碰撞。该论证只针对有界支持矩族，不声称所有可能的秩逻辑都被 CFI 排除。
 

@@ -14,7 +14,7 @@
 
 ### 交换矩与全局权重
 
-`research/max_global_certificate.md` 给出 `ExchangeableMomentCertificate`。只计算前 `D` 个特征多项式系数和总矩阶，因此可达到
+`research/max_global_certificate.md` 给出 `ExchangeableMomentCertificate`。经过独立审计，证书改为加权矩阶 `wt(a)=∑j a_j≤D`，从而显式支持至多 `D` 个顶点。只计算前 `D` 个特征多项式系数，因此可达到
 
 \[
 \exp\!\left(O\!\left(\frac{(\log n)^2}{(\log\log n)^2}\right)\right).

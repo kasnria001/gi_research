@@ -19,5 +19,6 @@ The repository now records these claims with pseudocode, soundness proofs, bit-c
 - Max-strength agents audited exchangeable moments, homomorphism vectors, Sylow and nilpotent lifts, reconstruction decks, Sherali–Adams and SDP certificates, and non-abelian module certificates.
 - Each route has a sound sub-quadratic-logarithmic partial certificate or a complete but too-large certificate. The non-abelian quotient `Q = Sym(m)` remains a direct general-GI instance.
 - The new reports distinguish bounded-support collisions from statements about arbitrary rank logic. They do not overstate CFI lower bounds.
+- An independent max audit corrected the exchangeable-moment accounting by replacing total moment order with weighted order. The corrected certificate retains the target budget but remains incomplete.
 
 The remaining mathematical gap is a compact complete certificate with full coset lifting, or an equally strong transfer theorem for the non-abelian quotient. No such theorem was proved in the fifth phase.
