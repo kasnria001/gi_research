@@ -13,3 +13,11 @@
 - The root-level recurrence still contains an explicit `exp(Theta((log n)^2))` possible cost. Changing the shrink factor or memoization does not remove that cost.
 
 The repository now records these claims with pseudocode, soundness proofs, bit-cost accounting, and the exact missing completeness statements. No document in this repository claims a solved general polynomial-time or sub-quadratic-logarithmic GI algorithm.
+
+## Fifth-phase status
+
+- Max-strength agents audited exchangeable moments, homomorphism vectors, Sylow and nilpotent lifts, reconstruction decks, Sherali–Adams and SDP certificates, and non-abelian module certificates.
+- Each route has a sound sub-quadratic-logarithmic partial certificate or a complete but too-large certificate. The non-abelian quotient `Q = Sym(m)` remains a direct general-GI instance.
+- The new reports distinguish bounded-support collisions from statements about arbitrary rank logic. They do not overstate CFI lower bounds.
+
+The remaining mathematical gap is a compact complete certificate with full coset lifting, or an equally strong transfer theorem for the non-abelian quotient. No such theorem was proved in the fifth phase.
