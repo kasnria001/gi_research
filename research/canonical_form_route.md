@@ -113,7 +113,7 @@ which is square-free, so the adjacency spectrum is simple. Vertices `0` and `4` 
 x(x + 1)(x^2 + x - 1)(x^3 - 2x^2 - 4x + 7).
 ```
 
-The graph has trivial automorphism group, so `0` and `4` are not in the same automorphism orbit. The equality of the deleted polynomials implies equality of all projector diagonals. Indeed,
+The graph has trivial automorphism group, so `0` and `4` are not in the same automorphism orbit. This can be checked without relying on a numerical computation. Vertex `2` is the unique degree-4 vertex. Among the two degree-3 vertices, `3` is the one adjacent to `2`, so `3` and then `1` are fixed. The degree-2 vertices adjacent to both `1,3`, to both `2,3`, and to both `1,2` are respectively `0`, `7`, and `6`, so those vertices are fixed. The remaining vertices `4,5` are then fixed by their adjacency to the already fixed vertices `2` and `1`. The equality of the deleted polynomials implies equality of all projector diagonals. Indeed,
 
 ```
 ((xI-A)^(-1))[u,u] = det(xI-A_{-u}) / det(xI-A)
