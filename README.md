@@ -4,7 +4,7 @@ A deterministic serial specification for finite simple graph isomorphism, specif
 
 The general deterministic problem is currently known in quasi-polynomial time, not worst-case polynomial time. The executable [forest algorithm](docs/polynomial-forest-gi.md) is an exact deterministic polynomial-time result for trees and forests, with a proof and tests. It is intentionally presented as a restricted result rather than as a solution of the open general case.
 
-The parallel research audit and its hard counterexamples are recorded in [research/synthesis.md](research/synthesis.md).
+The parallel research audit and its hard counterexamples are recorded in [research/synthesis.md](research/synthesis.md). The third-phase status and the exact pair-domain compression boundary are recorded in [research/THIRD_PHASE_STATUS.md](research/THIRD_PHASE_STATUS.md) and [research/residual_encoding.md](research/residual_encoding.md).
 
 | Document | Contents |
 | --- | --- |
@@ -14,6 +14,8 @@ The parallel research audit and its hard counterexamples are recorded in [resear
 | [Inherited recursion](docs/inherited-decomposition.md) and [procedure tables](docs/procedures.md) | Ball extension and exact instructions for the remaining group and string operations |
 | [Correctness and complexity](docs/complexity.md) | Composition proof, bounds, and research references |
 | [Polynomial forest algorithm](docs/polynomial-forest-gi.md) | Executable AHU algorithm, proof, and worst-case bound for forests |
+| [Third-phase research status](research/THIRD_PHASE_STATUS.md) | Proven partial routes and the unresolved completeness theorem |
+| [Pair-domain residual encoding](research/residual_encoding.md) | Complete-coset reduction and its general-GI boundary |
 | [Research paper](paper/gi-research.pdf) | The uniform algorithm and the parameters it retains |
 | [Sources and license](docs/NOTICE.md) | Provenance of the pseudocode and third-party notices |
 
