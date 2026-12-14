@@ -6,6 +6,8 @@ The general deterministic problem is currently known in quasi-polynomial time, n
 
 The parallel research audit and its hard counterexamples are recorded in [research/synthesis.md](research/synthesis.md). The third-phase status and the exact pair-domain compression boundary are recorded in [research/THIRD_PHASE_STATUS.md](research/THIRD_PHASE_STATUS.md) and [research/residual_encoding.md](research/residual_encoding.md). Fifth-phase max-strength audits are summarized in [research/FIFTH_PHASE_STATUS.md](research/FIFTH_PHASE_STATUS.md), with the sixth-, seventh-, and eighth-phase global-transfer audits in [research/SIXTH_PHASE_STATUS.md](research/SIXTH_PHASE_STATUS.md), [research/SEVENTH_PHASE_STATUS.md](research/SEVENTH_PHASE_STATUS.md), and [research/EIGHTH_PHASE_STATUS.md](research/EIGHTH_PHASE_STATUS.md).
 
+The ninth-phase exact branch audits and the repaired bit-complexity interface are collected in [research/NINTH_PHASE_STATUS.md](research/NINTH_PHASE_STATUS.md), [research/sym_relation_route.md](research/sym_relation_route.md), [research/srg_relation_dichotomy.md](research/srg_relation_dichotomy.md), [research/algebraic_exact_compression.md](research/algebraic_exact_compression.md), [research/logic_model_theory_route.md](research/logic_model_theory_route.md), and [research/adaptive_entropy_input_audit.md](research/adaptive_entropy_input_audit.md). These documents keep `UNRESOLVED` explicit whenever the universal relation-resolving theorem is unavailable.
+
 | Document | Contents |
 | --- | --- |
 | [Main flow](docs/algorithm.md) | Graph entry, color refinement, shared residual transport, and full coset lifting |
@@ -20,6 +22,7 @@ The parallel research audit and its hard counterexamples are recorded in [resear
 | [Sixth-phase global-transfer status](research/SIXTH_PHASE_STATUS.md) | Base-size, groupoid, and orbit-norm compression audits |
 | [Seventh-phase obstacle synthesis](research/SEVENTH_PHASE_STATUS.md) | Common obstruction, AdaptiveOrbitCoset, and EntropyTransfer interface |
 | [Eighth-phase EntropyTransfer status](research/EIGHTH_PHASE_STATUS.md) | Focused recurrence, integrated branches, and counterexamples |
+| [Ninth-phase exact branch status](research/NINTH_PHASE_STATUS.md) | Exact support, SRG, algebraic, logic, and bit-complexity audits |
 | [Research paper](paper/gi-research.pdf) | The uniform algorithm and the parameters it retains |
 | [Sources and license](docs/NOTICE.md) | Provenance of the pseudocode and third-party notices |
 
