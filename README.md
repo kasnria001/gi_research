@@ -4,7 +4,7 @@ A deterministic serial specification for finite simple graph isomorphism, specif
 
 The general deterministic problem is currently known in quasi-polynomial time, not worst-case polynomial time. The executable [forest algorithm](docs/polynomial-forest-gi.md) is an exact deterministic polynomial-time result for trees and forests, with a proof and tests. It is intentionally presented as a restricted result rather than as a solution of the open general case.
 
-The parallel research audit and its hard counterexamples are recorded in [research/synthesis.md](research/synthesis.md). The third-phase status and the exact pair-domain compression boundary are recorded in [research/THIRD_PHASE_STATUS.md](research/THIRD_PHASE_STATUS.md) and [research/residual_encoding.md](research/residual_encoding.md). Fifth-phase max-strength audits are summarized in [research/FIFTH_PHASE_STATUS.md](research/FIFTH_PHASE_STATUS.md), with the sixth-phase global-transfer audit in [research/SIXTH_PHASE_STATUS.md](research/SIXTH_PHASE_STATUS.md).
+The parallel research audit and its hard counterexamples are recorded in [research/synthesis.md](research/synthesis.md). The third-phase status and the exact pair-domain compression boundary are recorded in [research/THIRD_PHASE_STATUS.md](research/THIRD_PHASE_STATUS.md) and [research/residual_encoding.md](research/residual_encoding.md). Fifth-phase max-strength audits are summarized in [research/FIFTH_PHASE_STATUS.md](research/FIFTH_PHASE_STATUS.md), with the sixth- and seventh-phase global-transfer audits in [research/SIXTH_PHASE_STATUS.md](research/SIXTH_PHASE_STATUS.md) and [research/SEVENTH_PHASE_STATUS.md](research/SEVENTH_PHASE_STATUS.md).
 
 | Document | Contents |
 | --- | --- |
@@ -18,6 +18,7 @@ The parallel research audit and its hard counterexamples are recorded in [resear
 | [Pair-domain residual encoding](research/residual_encoding.md) | Complete-coset reduction and its general-GI boundary |
 | [Fifth-phase max-strength status](research/FIFTH_PHASE_STATUS.md) | Global certificate, homomorphism, Sylow, reconstruction, and LP/SDP route audits |
 | [Sixth-phase global-transfer status](research/SIXTH_PHASE_STATUS.md) | Base-size, groupoid, and orbit-norm compression audits |
+| [Seventh-phase obstacle synthesis](research/SEVENTH_PHASE_STATUS.md) | Common obstruction, AdaptiveOrbitCoset, and EntropyTransfer interface |
 | [Research paper](paper/gi-research.pdf) | The uniform algorithm and the parameters it retains |
 | [Sources and license](docs/NOTICE.md) | Provenance of the pseudocode and third-party notices |
 

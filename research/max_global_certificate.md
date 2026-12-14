@@ -18,10 +18,10 @@ p_G(z,X)=\det(zI-A-\operatorname{diag}(X)).
 
 ## 1. 交换权重证书
 
-令 `c_j(G,X)` 表示 `p_G(z,X)` 中 `z^{n-j}` 的系数。取一个有限交换权重分布，例如 `X_i` 独立均匀取自 `F_q`。对多重指标 `a=(a_1,...,a_r)` 定义
+令 `c_j(G,X)` 表示 `p_G(z,X)` 中 `z^{n-j}` 的系数。取一个有限交换权重分布，例如 `X_i` 独立均匀取自 `F_q`。对多重指标 `a=(a_1,...,a_D)` 定义
 
 \[
-M_a(G)=\mathbb E\left[\prod_{j=1}^r c_j(G,X)^{a_j}\right].
+M_a(G)=\mathbb E\left[\prod_{j=1}^D c_j(G,X)^{a_j}\right].
 \]
 
 定义加权矩阶 `wt(a)=sum(j*a[j] for j=1,...,D)`，只保留 `wt(a)≤D` 的指标，并把所有系数写成有限域或整数的规范编码。

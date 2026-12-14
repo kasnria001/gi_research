@@ -30,3 +30,9 @@ The remaining mathematical gap is a compact complete certificate with full coset
 - The norm route gives a complete orbit object only at `n!` scale. Low-degree norm compression returns to bounded-support moments, and compact circuit comparison still needs a specialized deterministic PIT theorem.
 
 These results are summarized in `research/SIXTH_PHASE_STATUS.md`.
+
+## Seventh-phase status
+
+The common obstruction is now formalized as `Compact Complete Orbit Transfer`. The new `AdaptiveOrbitCoset` framework has complete pseudocode, soundness, and a conditional target-level complexity proof. Its only unresolved input-dependent step is the `EntropyTransfer` lemma. That lemma includes the natural `Sym(m)` action with arbitrary adjacency residual, so it is equivalent in strength to the requested general-GI breakthrough.
+
+The synthesis is in `research/SEVENTH_PHASE_STATUS.md` and `research/seventh_obstacle_synthesis.md`.
