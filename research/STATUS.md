@@ -36,3 +36,7 @@ These results are summarized in `research/SIXTH_PHASE_STATUS.md`.
 The common obstruction is now formalized as `Compact Complete Orbit Transfer`. The new `AdaptiveOrbitCoset` framework has complete pseudocode, soundness, and a conditional target-level complexity proof. Its only unresolved input-dependent step is the `EntropyTransfer` lemma. That lemma includes the natural `Sym(m)` action with arbitrary adjacency residual, so it is equivalent in strength to the requested general-GI breakthrough.
 
 The synthesis is in `research/SEVENTH_PHASE_STATUS.md` and `research/seventh_obstacle_synthesis.md`.
+
+## Eighth-phase status
+
+The work is now focused on `EntropyTransfer`. Its conditional recurrence has been proved, and the integrated algorithm has complete pseudocode for all certified branches. The remaining relation-resolving dichotomy must handle arbitrary adjacency residuals under natural `Sym(m)` action. The detailed report is `research/EIGHTH_PHASE_STATUS.md`.
