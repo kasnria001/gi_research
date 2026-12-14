@@ -72,3 +72,5 @@ UNRESOLVED
 ## 验证状态
 
 森林实现的六个测试继续通过。研究报告均使用精确整数或显式关系扫描，不依赖随机 PIT、浮点特征向量或未声明的群同构预言机。最新的代码和报告已经提交到主分支，后续只需在 `RelationResolvingDichotomy` 上取得新的可证突破才能删除 `UNRESOLVED`。
+
+公开基准也应保持准确。2026 年的公开预印本 [Deterministic n^{O(log n)} Graph Isomorphism Algorithm via Inherited Decompositions](https://arxiv.org/abs/2611.01399) 明确给出一般图的 `exp(O((log n)^2))` 确定性上界。它没有给出本报告所需的 `exp(o((log n)^2))` 结构性二分，因此不能用来填补这里的缺口。
